@@ -168,6 +168,33 @@ describe("main code editor isolation and immutable save", () => {
       useStore.getState().vfs[useStore.getState().liveId!][0].content,
     ).toBe("<h1>edited</h1>");
   });
+  it("keeps every open tab and the active file after Ctrl+S", async () => {
+    const names = ["index.html", "src/App.tsx", "src/index.css"];
+    useStore.setState({
+      vfs: {
+        s1: names.map((name) => ({ name, content: "/* " + name + " */", modified: false })),
+      },
+    });
+    render(<CodePane />);
+    await input();
+    for (const name of names.slice(1))
+      fireEvent.click(screen.getByRole("button", { name: "Otvoriť " + name }));
+    fireEvent.click(screen.getByRole("tab", { name: /src\/App\.tsx/ }));
+    expect(useStore.getState().edFile).toBe("src/App.tsx");
+    const box = screen.getByRole("textbox", { name: "Úprava src/App.tsx" });
+    fireEvent.change(box, { target: { value: "export const saved = 1;" } });
+    fireEvent.keyDown(box, { key: "s", ctrlKey: true });
+    await waitFor(() => expect(useStore.getState().snapshots).toHaveLength(2));
+    await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(3));
+    expect(screen.getByRole("tab", { name: /src\/App\.tsx/ })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    expect(
+      screen.getByRole("textbox", { name: "Úprava src/App.tsx" }),
+    ).toHaveValue("export const saved = 1;");
+    await waitFor(() => expect(useStore.getState().codeDraftDirty).toBe(false));
+  });
   it("clears synchronously when scope changes, even before store hydration, and restores only the matching owner", async () => {
     const alice = "alice-" + serial;
     render(<CodePane />);

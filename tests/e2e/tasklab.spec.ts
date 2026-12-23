@@ -20,7 +20,7 @@ async function waitForServer(url: string) {
   for (let attempt = 0; attempt < 100; attempt++) {
     try {
       if ((await fetch(url)).ok) return;
-    } catch {}
+    } catch { /* server is still starting */ }
     await new Promise(resolvePromise => setTimeout(resolvePromise, 100));
   }
   throw new Error('Standalone TaskLab server did not start');
@@ -35,7 +35,11 @@ test.beforeAll(async () => {
     await mkdir(resolve(target, '..'), { recursive: true });
     await writeFile(target, file.content);
   }
-  await writeFile(join(tempDir, 'vite.config.mjs'), `export default { cacheDir: ${JSON.stringify(join(tempDir, '.vite-cache'))} };\n`);
+  // Prebundle everything up front: a dependency found late makes Vite reload the page in the middle of a test.
+  await writeFile(join(tempDir, 'vite.config.mjs'), `export default ${JSON.stringify({
+    cacheDir: join(tempDir, '.vite-cache'),
+    optimizeDeps: { include: ['react', 'react-dom/client', 'react/jsx-dev-runtime'] },
+  })};\n`);
   await symlink(resolve('node_modules'), join(tempDir, 'node_modules'), 'dir');
   viteProcess = spawn(process.execPath, [resolve('node_modules/vite/bin/vite.js'), '--config', join(tempDir, 'vite.config.mjs'), '--host', '127.0.0.1', '--port', '4180', '--strictPort'], {
     cwd: tempDir,
