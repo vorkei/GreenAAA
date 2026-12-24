@@ -4,6 +4,7 @@
  */
 
 import { apiUrl } from '../../lib/api';
+import { apiHeaders } from '../../lib/csrf';
 
 export interface InstantShareResponse {
   ok: boolean;
@@ -21,9 +22,8 @@ export async function createInstantShare(
   const url = apiUrl('/api/share/create');
   const res = await fetch(url, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json'
-    },
+    // apiHeaders pridá X-CSRF-Token z lov_csrf cookie (auth režim ho vyžaduje).
+    headers: apiHeaders(),
     body: JSON.stringify({
       projectId,
       title,

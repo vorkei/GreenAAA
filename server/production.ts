@@ -65,6 +65,9 @@ export function productionRuntimeViolations(env: Readonly<Record<string, string 
   /* Billing and public publish stay OFF until separately verified in production. */
   need(env.BILLING_ENABLED !== '1', 'BILLING_ENABLED', 'stays off until Stripe webhook idempotency and test/live separation are verified');
   need(env.PUBLICPUBLISH_ENABLED !== '1', 'PUBLICPUBLISH_ENABLED', 'stays off until artifact isolation, CSP and withdrawal are verified');
+  /* P0: legacy instant share je na verejných inštanciách vypnutý kill-switchom;
+     zapnúť ho možno až po samostatnom overení ownership/expirácie/CSP. */
+  need(env.SHARE_ENABLED !== '1', 'SHARE_ENABLED', 'stays off on public instances until share ownership, expiry and CSP isolation are verified');
 
   /* AI generation (if enabled) needs at least one real server-side provider key. */
   if (env.AI_GENERATION_ENABLED !== '0') {

@@ -1,16 +1,39 @@
-import { Hono } from 'hono';
+import { Hono, type Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
+import crypto from 'node:crypto';
 import type { DbLike } from '../db/pool';
+import { getUserFromContext } from '../auth/middleware';
+
+/* P0 hardening (forenzná diagnostika F-01/F-02/F-03/F-07/F-10/F-11/F-13/F-17):
+   - create vyžaduje prihláseného vlastníka; projectId od klienta sa NIKDY
+     nepoužije na výber cudzieho záznamu (update filtruje owner_id),
+   - embed HTML do <script> escapuje '<' (JSON.stringify neescapuje </script>),
+   - /p/ stránka: iframe sandbox bez allow-same-origin, CSP s frame-ancestors 'none',
+     connect-src len na esm.sh; ?raw=1 režim je odstránený,
+   - shareId z CSPRNG, expirácia, kvóty na vlastníka, rate limit nie z client hlavičiek,
+   - kill-switch SHARE_ENABLED (predvolene VYPNUTÉ); legacy riadky bez
+     owner_id/expires_at sa nevrátia (zámerne — neowned obsah bez expiráace). */
 
 export interface InstantShareRow {
   share_id: string;
   project_id: string;
+  owner_id: string | null;
   title: string;
   html: string;
+  expires_at: Date | null;
   created_at: Date;
   updated_at: Date;
   views_count: number;
 }
+
+const MAX_HTML_BYTES = 3_000_000;   // zhodné s publish maxArtifactBytes
+const MAX_SHARES_PER_OWNER = 20;    // zhodné s publish maxArtifacts
+const MAX_OWNER_BYTES = 30_000_000; // zhodné s publish maxOwnerBytes
+const SHARE_TTL_MS = 30 * 86_400_000; // 30 dní
+const SHARE_ID_RE = /^[a-zA-Z0-9_-]{3,64}$/;
+const PROJECT_ID_RE = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,199}$/;
+const encoder = new TextEncoder();
+const byteLen = (s: string): number => encoder.encode(s).byteLength;
 
 function escapeHtml(str: string): string {
   return str
@@ -21,29 +44,115 @@ function escapeHtml(str: string): string {
     .replace(/'/g, '&#039;');
 }
 
+/** CSPRNG shareId — capability URL nesmie byť z Math.random(). */
 function generateShareId(): string {
   const chars = 'abcdefghjkmnpqrstuvwxyz23456789';
   let out = 'sh_';
-  for (let i = 0; i < 10; i++) {
-    out += chars.charAt(Math.floor(Math.random() * chars.length));
-  }
+  for (let i = 0; i < 10; i++) out += chars[crypto.randomInt(chars.length)];
   return out;
+}
+
+/** Bezpečný embed reťazca do inline <script>: JSON.stringify neescapuje </script>,
+ *  preto sa '<' (a oddeľovače riadkov) prepíšu na unicode úniky. */
+function embedJson(value: string): string {
+  return JSON.stringify(value)
+    .replace(/</g, '\\u003c')
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029');
+}
+
+/** Verejná URL podľa konfigurácie, nie podľa client Host hlavičky. */
+function shareUrlFor(shareId: string): string {
+  const base = (process.env.LOV_APP_URL || '').trim().replace(/\/+$/, '');
+  return base ? `${base}/p/${shareId}` : `/p/${shareId}`;
+}
+
+/** Rate-limit kľúč: IP zo socketu; X-Forwarded-For len za dôveryhodným proxy (TRUST_PROXY=1). */
+function clientKey(c: Context): string {
+  if (process.env.TRUST_PROXY === '1') {
+    const fwd = c.req.header('x-forwarded-for');
+    if (fwd) return fwd.split(',')[0].trim();
+  }
+  const env = (c as unknown as { env?: { incoming?: { socket?: { remoteAddress?: string } } } }).env;
+  return env?.incoming?.socket?.remoteAddress ?? 'unknown';
+}
+
+function isActive(row: InstantShareRow, now: Date): boolean {
+  return row.expires_at !== null && row.expires_at.getTime() > now.getTime();
 }
 
 const memoryShares = new Map<string, InstantShareRow>();
 
-export function shareRouter(db?: DbLike | null, allow: (key: string) => boolean = () => true) {
+async function readShare(db: DbLike | null | undefined, shareId: string, now: Date): Promise<InstantShareRow | null> {
+  if (db) {
+    try {
+      // expires_at > now() zámerne vylučuje aj NULL (legacy neowned riadky).
+      const res = await db.query(
+        'SELECT share_id, project_id, owner_id, title, html, expires_at, created_at, updated_at, views_count FROM public_instant_shares WHERE share_id = $1 AND expires_at > now()',
+        [shareId]
+      );
+      if (res.rows.length) {
+        db.query('UPDATE public_instant_shares SET views_count = views_count + 1 WHERE share_id = $1', [shareId]).catch(() => {});
+        return res.rows[0] as InstantShareRow;
+      }
+    } catch (err) {
+      console.error('[ShareRouter] Postgres share read failed, checking memory:', err);
+    }
+  }
+  const row = memoryShares.get(shareId);
+  if (row && isActive(row, now)) {
+    row.views_count++;
+    return row;
+  }
+  return null;
+}
+
+export interface ShareRouterOptions {
+  /** Kill-switch; predvolene sa číta z SHARE_ENABLED (predvolene vypnuté). */
+  enabled?: boolean;
+  now?: () => Date;
+}
+
+export function shareRouter(
+  db?: DbLike | null,
+  allow: (key: string) => boolean = () => true,
+  options: ShareRouterOptions = {}
+) {
+  const enabled = options.enabled ?? (process.env.SHARE_ENABLED === '1');
+  const now = options.now ?? (() => new Date());
   const router = new Hono();
 
-  // Limit body size na 10MB pre veľké projekty
-  router.use('/api/share/*', bodyLimit({ maxSize: 10_000_000, onError: c => c.json({ error: 'payload_too_large' }, 413) }));
+  /* Kill-switch: vypnutý router odpovedá 404 na všetko (ani neprezrádza existenciu). */
+  router.use('/api/share/*', async (c, next) => {
+    if (!enabled) return c.json({ error: 'share_disabled' }, 404);
+    await next();
+  });
+  router.use('/p/*', async (c, next) => {
+    if (!enabled) return c.notFound();
+    await next();
+  });
 
-  // 1. POST /api/share/create — vytvorenie alebo aktualizácia zdieľaného odkazu
+  router.use('/api/share/*', async (c, next) => {
+    c.header('Cache-Control', 'no-store');
+    c.header('X-Content-Type-Options', 'nosniff');
+    await next();
+  });
+  router.use('/p/*', async (c, next) => {
+    c.header('Cache-Control', 'no-store');
+    c.header('X-Content-Type-Options', 'nosniff');
+    c.header('Referrer-Policy', 'no-referrer');
+    await next();
+  });
+
+  // Limit tela: 3 MB HTML + JSON obal (skutočný limit sa kontroluje po parsovaní).
+  router.use('/api/share/*', bodyLimit({ maxSize: 4_500_000, onError: c => c.json({ error: 'payload_too_large' }, 413) }));
+
+  // 1. POST /api/share/create — vytvorenie alebo update VLASTNÉHO share
   router.post('/api/share/create', async c => {
-    const ip = c.req.header('x-real-ip') || c.req.header('x-forwarded-for') || 'anon';
-    if (!allow('share_create:' + ip)) {
-      return c.json({ error: 'rate_limit' }, 429);
-    }
+    const user = getUserFromContext(c);
+    if (!user) return c.json({ error: 'unauthenticated' }, 401);
+    // Limit per používateľ (nie per client-IP hlavička — tá sa dá falzifikovať).
+    if (!allow('share_create:' + user.id)) return c.json({ error: 'rate_limit' }, 429);
 
     let body: { projectId?: string; title?: string; html?: string };
     try {
@@ -53,106 +162,101 @@ export function shareRouter(db?: DbLike | null, allow: (key: string) => boolean 
     }
 
     const html = (body.html || '').trim();
-    if (!html) {
-      return c.json({ error: 'html_required' }, 400);
+    if (!html) return c.json({ error: 'html_required' }, 400);
+    const htmlBytes = byteLen(html);
+    if (htmlBytes > MAX_HTML_BYTES) {
+      return c.json({ error: 'html_too_large' }, 413);
     }
 
-    const projectId = (body.projectId || '').trim() || 'anon-' + Date.now();
-    const title = (body.title || '').trim() || 'VORKEI Aplikácia';
+    const projectId = (body.projectId || '').trim();
+    if (!PROJECT_ID_RE.test(projectId)) return c.json({ error: 'invalid_project_id' }, 400);
+    const title = (body.title || '').trim().slice(0, 200) || 'VORKEI Aplikácia';
+    const expiresAt = new Date(now().getTime() + SHARE_TTL_MS);
 
-    let shareId = generateShareId();
     if (db) {
       try {
+        // Update iba vlastného aktívneho share pre tento projekt (zachová URL).
         const existing = await db.query(
-          'SELECT share_id FROM public_instant_shares WHERE project_id = $1 ORDER BY updated_at DESC LIMIT 1',
-          [projectId]
+          'SELECT share_id FROM public_instant_shares WHERE project_id = $1 AND owner_id = $2 AND expires_at > now()',
+          [projectId, user.id]
         );
         if (existing.rows.length > 0) {
-          shareId = (existing.rows[0] as { share_id: string }).share_id;
-          await db.query(
-            'UPDATE public_instant_shares SET title = $1, html = $2, updated_at = now() WHERE share_id = $3',
-            [title, html, shareId]
+          const shareId = existing.rows[0].share_id as string;
+          const usage = await db.query(
+            'SELECT COALESCE(SUM(octet_length(html)),0) AS bytes FROM public_instant_shares WHERE owner_id = $1 AND expires_at > now() AND share_id <> $2',
+            [user.id, shareId]
           );
-        } else {
+          if (Number(usage.rows[0]?.bytes ?? 0) + htmlBytes > MAX_OWNER_BYTES) {
+            return c.json({ error: 'share_quota_exceeded' }, 429);
+          }
           await db.query(
-            'INSERT INTO public_instant_shares (share_id, project_id, title, html, created_at, updated_at, views_count) VALUES ($1, $2, $3, $4, now(), now(), 0)',
-            [shareId, projectId, title, html]
+            'UPDATE public_instant_shares SET title=$1, html=$2, expires_at=$3, updated_at=now() WHERE share_id=$4 AND owner_id=$5',
+            [title, html, expiresAt.toISOString(), shareId, user.id]
           );
+          return c.json({ ok: true, shareId, shareUrl: shareUrlFor(shareId), title });
         }
+
+        // Nový share: kvóta počtu aj súčtu bytov na vlastníka.
+        const usage = await db.query(
+          'SELECT COUNT(*) AS n, COALESCE(SUM(octet_length(html)),0) AS bytes FROM public_instant_shares WHERE owner_id = $1 AND expires_at > now()',
+          [user.id]
+        );
+        if (Number(usage.rows[0]?.n ?? 0) >= MAX_SHARES_PER_OWNER) {
+          return c.json({ error: 'share_quota_exceeded' }, 429);
+        }
+        if (Number(usage.rows[0]?.bytes ?? 0) + htmlBytes > MAX_OWNER_BYTES) {
+          return c.json({ error: 'share_quota_exceeded' }, 429);
+        }
+
+        const shareId = generateShareId();
+        await db.query(
+          'INSERT INTO public_instant_shares (share_id, project_id, owner_id, title, html, expires_at, created_at, updated_at, views_count) VALUES ($1,$2,$3,$4,$5,$6,now(),now(),0)',
+          [shareId, projectId, user.id, title, html, expiresAt.toISOString()]
+        );
+        return c.json({ ok: true, shareId, shareUrl: shareUrlFor(shareId), title });
       } catch (err) {
         console.error('[ShareRouter] Postgres share write failed, using memory fallback:', err);
-        memoryShares.set(shareId, {
-          share_id: shareId,
-          project_id: projectId,
-          title,
-          html,
-          created_at: new Date(),
-          updated_at: new Date(),
-          views_count: 0
-        });
       }
-    } else {
-      // Memory fallback
-      for (const [id, row] of memoryShares.entries()) {
-        if (row.project_id === projectId) {
-          shareId = id;
-          break;
-        }
-      }
-      memoryShares.set(shareId, {
-        share_id: shareId,
-        project_id: projectId,
-        title,
-        html,
-        created_at: new Date(),
-        updated_at: new Date(),
-        views_count: 0
-      });
     }
 
-    const host = c.req.header('host') || 'lov.vorkei.com';
-    const proto = c.req.header('x-forwarded-proto') || (host.includes('localhost') ? 'http' : 'https');
-    const shareUrl = `${proto}://${host}/p/${shareId}`;
-
-    return c.json({
-      ok: true,
-      shareId,
-      shareUrl,
-      title
+    // Memory fallback (pilot bez funkčnej DB) — rovnaké pravidlá owner/expirácia/kvóta.
+    const mine = [...memoryShares.values()].filter(r => r.owner_id === user.id && isActive(r, now()));
+    const existingEntry = mine.find(r => r.project_id === projectId);
+    if (existingEntry) {
+      const otherBytes = mine.filter(r => r.share_id !== existingEntry.share_id).reduce((s, r) => s + byteLen(r.html), 0);
+      if (otherBytes + htmlBytes > MAX_OWNER_BYTES) return c.json({ error: 'share_quota_exceeded' }, 429);
+      memoryShares.set(existingEntry.share_id, { ...existingEntry, title, html, expires_at: expiresAt, updated_at: now() });
+      return c.json({ ok: true, shareId: existingEntry.share_id, shareUrl: shareUrlFor(existingEntry.share_id), title });
+    }
+    if (mine.length >= MAX_SHARES_PER_OWNER) return c.json({ error: 'share_quota_exceeded' }, 429);
+    if (mine.reduce((s, r) => s + byteLen(r.html), 0) + htmlBytes > MAX_OWNER_BYTES) {
+      return c.json({ error: 'share_quota_exceeded' }, 429);
+    }
+    const shareId = generateShareId();
+    memoryShares.set(shareId, {
+      share_id: shareId,
+      project_id: projectId,
+      owner_id: user.id,
+      title,
+      html,
+      expires_at: expiresAt,
+      created_at: now(),
+      updated_at: now(),
+      views_count: 0
     });
+    return c.json({ ok: true, shareId, shareUrl: shareUrlFor(shareId), title });
   });
 
-  // 2. GET /api/share/:shareId — získanie detailu zdieľaného projektu
+  // 2. GET /api/share/:shareId — detail (v auth režime chráni middleware; dáta sú rovnaké ako verejná /p/ stránka)
   router.get('/api/share/:shareId', async c => {
     const shareId = c.req.param('shareId');
-    if (!shareId || !/^[a-zA-Z0-9_-]{3,64}$/.test(shareId)) {
+    if (!shareId || !SHARE_ID_RE.test(shareId)) {
       return c.json({ error: 'invalid_share_id' }, 400);
     }
+    if (!allow('share_read:' + clientKey(c))) return c.json({ error: 'rate_limit' }, 429);
 
-    let row: InstantShareRow | null = null;
-    if (db) {
-      try {
-        const res = await db.query(
-          'SELECT share_id, project_id, title, html, created_at, updated_at, views_count FROM public_instant_shares WHERE share_id = $1',
-          [shareId]
-        );
-        if (res.rows.length) {
-          row = res.rows[0] as InstantShareRow;
-          db.query('UPDATE public_instant_shares SET views_count = views_count + 1 WHERE share_id = $1', [shareId]).catch(() => {});
-        }
-      } catch (err) {
-        console.error('[ShareRouter] Postgres share read failed, checking memory:', err);
-      }
-    }
-
-    if (!row && memoryShares.has(shareId)) {
-      row = memoryShares.get(shareId)!;
-      row.views_count++;
-    }
-
-    if (!row) {
-      return c.json({ error: 'share_not_found' }, 404);
-    }
+    const row = await readShare(db, shareId, now());
+    if (!row) return c.json({ error: 'share_not_found' }, 404);
 
     return c.json({
       ok: true,
@@ -161,76 +265,60 @@ export function shareRouter(db?: DbLike | null, allow: (key: string) => boolean 
       title: row.title,
       html: row.html,
       createdAt: row.created_at,
-      viewsCount: Number(row.views_count) + 1
+      expiresAt: row.expires_at,
+      viewsCount: Number(row.views_count)
     });
   });
 
-  // 3. GET /p/:shareId — Standalone Fullscreen verejný náhľad pre klientov bez prihlasovania
+  // 3. GET /p/:shareId — verejný standalone náhľad. Žiadne query stringy (raw režim odstránený).
   router.get('/p/:shareId', async c => {
+    if (new URL(c.req.url).search) return c.notFound();
     const shareId = c.req.param('shareId');
-    if (!shareId || !/^[a-zA-Z0-9_-]{3,64}$/.test(shareId)) {
+    if (!shareId || !SHARE_ID_RE.test(shareId)) {
       return c.text('Neplatný formát odkazu.', 400);
     }
+    if (!allow('share_page:' + clientKey(c))) return c.json({ error: 'rate_limit' }, 429);
 
-    try {
-      let row: InstantShareRow | null = null;
-      if (db) {
-        try {
-          const res = await db.query(
-            'SELECT share_id, project_id, title, html, created_at, views_count FROM public_instant_shares WHERE share_id = $1',
-            [shareId]
-          );
-          if (res.rows.length) {
-            row = res.rows[0] as InstantShareRow;
-            db.query('UPDATE public_instant_shares SET views_count = views_count + 1 WHERE share_id = $1', [shareId]).catch(() => {});
-          }
-        } catch (err) {
-          console.error('[ShareRouter] Postgres share page read failed, checking memory:', err);
-        }
-      }
-
-      if (!row && memoryShares.has(shareId)) {
-        row = memoryShares.get(shareId)!;
-        row.views_count++;
-      }
-
-      if (!row) {
-        return c.html(`<!DOCTYPE html>
+    const row = await readShare(db, shareId, now());
+    if (!row) {
+      c.header('Content-Security-Policy', "frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
+      return c.html(`<!DOCTYPE html>
 <html lang="sk">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Odkaz nenájdený · VORKEI</title>
   <style>
-    body { background: #0c0d10; color: #f4f4f5; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; display: flex; align-items: center; justify-content: center; height: 100vh; margin: 0; }
-    .card { background: #18191e; border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; padding: 32px; max-width: 440px; text-align: center; }
-    h2 { margin-top: 0; color: #fb7185; }
-    p { color: #a1a1aa; font-size: 14px; line-height: 1.5; }
-    a { display: inline-block; margin-top: 16px; background: #27272a; color: #fff; text-decoration: none; padding: 8px 16px; border-radius: 6px; font-size: 13px; font-weight: 500; }
+    body { background: #0c0d10; color: #f4f4f5; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; display: flex; align-items: center; justify-content: center; height: 100vh; margin: 0; }
+    .card { background: #18181b; border: 1px solid rgba(255,255,255,0.1); border-radius: 16px; padding: 32px; max-width: 440px; text-align: center; }
+    h2 { color: #fb7185; }
+    p { color: #a1a1aa; line-height: 1.6; }
+    a { display: inline-block; margin-top: 16px; background: #27272a; color: #fff; text-decoration: none; padding: 10px 18px; border-radius: 10px; font-size: 14px; }
   </style>
 </head>
 <body>
   <div class="card">
     <h2>404 · Náhľad nenájdený</h2>
-    <p>Tento verejný odkaz na projekt buď neexistuje, alebo bol nahradený novou verziou.</p>
+    <p>Tento verejný odkaz na projekt buď neexistuje, vypršal, alebo bol nahradený novou verziou.</p>
     <a href="/">Prejsť do VORKEI Builder</a>
   </div>
 </body>
 </html>`, 404);
-      }
+    }
 
-      const isRaw = c.req.query('raw') === '1';
-      if (isRaw) {
-        c.header('Content-Type', 'text/html; charset=utf-8');
-        c.header('Content-Security-Policy', "sandbox allow-scripts allow-forms allow-popups; default-src 'none'; script-src 'unsafe-inline' https:; style-src 'unsafe-inline' https:; img-src data: blob: https:; font-src data: https:; connect-src https: blob:;");
-        return c.body(row.html);
-      }
+    const escapedTitle = escapeHtml(row.title);
+    const appBase = (process.env.LOV_APP_URL || '').trim().replace(/\/+$/, '');
+    const homeUrl = appBase || '/';
 
-      const escapedTitle = escapeHtml(row.title);
-      const host = c.req.header('host') || 'lov.vorkei.com';
-      const homeUrl = (host.includes('localhost') ? 'http://' : 'https://') + host;
+    /* CSP wrapperu: frame-ancestors 'none' (anti-clickjacking), connect-src len esm.sh
+       (žiadna ľubovoľná exfiltrácia), object/base/form zakázané. srcdoc iframe dedí
+       túto politiku; samotný obsah má vlastnú meta CSP z kompilátora. */
+    c.header(
+      'Content-Security-Policy',
+      "script-src 'unsafe-inline' https://esm.sh; style-src 'unsafe-inline' https://esm.sh; img-src data: blob: https:; font-src data: https://esm.sh; connect-src https://esm.sh; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+    );
 
-      const pageHtml = `<!DOCTYPE html>
+    const pageHtml = `<!DOCTYPE html>
 <html lang="sk">
 <head>
   <meta charset="utf-8">
@@ -245,14 +333,14 @@ export function shareRouter(db?: DbLike | null, allow: (key: string) => boolean 
       height: 100%;
       overflow: hidden;
       background: #090a0f;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     }
     #frame-container {
       width: 100%;
       height: 100%;
       display: flex;
-      justify-content: center;
       align-items: center;
+      justify-content: center;
       background: #090a0f;
     }
     #client-preview-frame {
@@ -261,7 +349,7 @@ export function shareRouter(db?: DbLike | null, allow: (key: string) => boolean 
       border: none;
       display: block;
       background: #ffffff;
-      transition: width 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease;
+      transition: width 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1);
     }
     #client-preview-frame.mode-mobile {
       width: 390px;
@@ -269,7 +357,7 @@ export function shareRouter(db?: DbLike | null, allow: (key: string) => boolean 
       height: min(844px, calc(100vh - 60px));
       border-radius: 28px;
       border: 8px solid #1f2028;
-      box-shadow: 0 25px 60px rgba(0,0,0,0.85), 0 0 30px rgba(74, 222, 128, 0.15);
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.85), 0 0 30px rgba(74, 222, 128, 0.15);
     }
     #client-preview-frame.mode-tablet {
       width: 768px;
@@ -277,7 +365,7 @@ export function shareRouter(db?: DbLike | null, allow: (key: string) => boolean 
       height: min(1024px, calc(100vh - 60px));
       border-radius: 20px;
       border: 6px solid #1f2028;
-      box-shadow: 0 25px 60px rgba(0,0,0,0.85);
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.85);
     }
     #vorkei-watermark {
       position: fixed;
@@ -289,39 +377,27 @@ export function shareRouter(db?: DbLike | null, allow: (key: string) => boolean 
       align-items: center;
       gap: 12px;
       padding: 6px 16px;
-      background: rgba(18, 19, 24, 0.88);
+      background: rgba(18, 18, 24, 0.88);
       border: 1px solid rgba(255, 255, 255, 0.12);
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
-      border-radius: 9999px;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.6), 0 0 15px rgba(74, 222, 128, 0.12);
+      border-radius: 999px;
+      box-shadow: 0 4px 24px rgba(0, 0, 0, 0.6), 0 0 20px rgba(74, 222, 128, 0.12);
       color: #fafafa;
       font-size: 12px;
       user-select: none;
     }
     .watermark-link {
-      display: inline-flex;
+      display: flex;
       align-items: center;
       gap: 6px;
       color: #e4e4e7;
       text-decoration: none;
-      font-weight: 500;
-      transition: color 0.15s ease;
+      font-size: 12px;
     }
-    .watermark-link:hover {
-      color: #4ade80;
-    }
-    .bolt {
-      color: #4ade80;
-      font-weight: 700;
-    }
-    .vp-toggles {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      border-left: 1px solid rgba(255, 255, 255, 0.15);
-      padding-left: 10px;
-    }
+    .watermark-link:hover { color: #4ade80; }
+    .bolt { color: #4ade80; font-weight: 700; }
+    .vp-toggles { display: flex; align-items: center; gap: 4px; border-left: 1px solid rgba(255,255,255,0.15); padding-left: 8px; }
     .vp-btn {
       background: transparent;
       border: 1px solid rgba(255,255,255,0.12);
@@ -330,32 +406,21 @@ export function shareRouter(db?: DbLike | null, allow: (key: string) => boolean 
       padding: 3px 8px;
       font-size: 11px;
       cursor: pointer;
-      transition: all 0.15s ease;
     }
-    .vp-btn.active, .vp-btn:hover {
-      color: #ffffff;
-      border-color: #4ade80;
-      background: rgba(74, 222, 128, 0.12);
-    }
+    .vp-btn.active, .vp-btn:hover { color: #ffffff; border-color: #4ade80; background: rgba(74, 222, 128, 0.12); }
     @media (max-width: 600px) {
-      #vorkei-watermark {
-        bottom: 8px;
-        padding: 5px 12px;
-        font-size: 11px;
-      }
-      .vp-toggles {
-        display: none;
-      }
+      #vorkei-watermark { bottom: 8px; padding: 6px 12px; }
+      .vp-toggles { display: none; }
     }
   </style>
 </head>
 <body>
   <div id="frame-container">
-    <iframe id="client-preview-frame" sandbox="allow-scripts allow-forms allow-popups" title="${escapedTitle}"></iframe>
+    <iframe id="client-preview-frame" sandbox="allow-scripts" title="${escapedTitle}"></iframe>
   </div>
 
   <div id="vorkei-watermark">
-    <a class="watermark-link" href="${homeUrl}" target="_blank" rel="noopener noreferrer">
+    <a class="watermark-link" href="${escapeHtml(homeUrl)}" target="_blank" rel="noopener noreferrer">
       <span class="bolt">⚡</span> Built with <strong>VORKEI AI</strong> · Postav si vlastnú appku →
     </a>
     <div class="vp-toggles">
@@ -366,7 +431,7 @@ export function shareRouter(db?: DbLike | null, allow: (key: string) => boolean 
   </div>
 
   <script>
-    var rawHtml = ${JSON.stringify(row.html)};
+    var rawHtml = ${embedJson(row.html)};
     var iframe = document.getElementById('client-preview-frame');
     iframe.srcdoc = rawHtml;
 
@@ -380,13 +445,7 @@ export function shareRouter(db?: DbLike | null, allow: (key: string) => boolean 
 </body>
 </html>`;
 
-      c.header('Content-Type', 'text/html; charset=utf-8');
-      c.header('Content-Security-Policy', "frame-ancestors 'self' https: http:;");
-      return c.html(pageHtml);
-    } catch (err) {
-      console.error('[ShareRouter] Chyba pri servovaní share stránky:', err);
-      return c.text('Nastala chyba pri načítaní verejného náhľadu.', 500);
-    }
+    return c.html(pageHtml);
   });
 
   return router;

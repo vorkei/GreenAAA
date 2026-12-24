@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import 'fake-indexeddb/auto';
+import { Hono, type Context, type Next } from 'hono';
 import { useStore } from '../../src/stores/useAppStore';
 import { shareRouter } from '../../server/share/routes';
 import { TopBar } from '../../src/components/TopBar';
@@ -8,6 +9,7 @@ import { ShareModal } from '../../src/components/ShareModal';
 import * as shareService from '../../src/services/share/shareService';
 
 beforeEach(() => {
+  vi.stubEnv('LOV_APP_URL', '');
   useStore.getState().newProject();
   useStore.setState({
     mode: 'work',
@@ -16,26 +18,37 @@ beforeEach(() => {
     liveHtml: '<!doctype html><html><body><h1>Moje CRM</h1></body></html>',
     shareModalOpen: false,
     lastShareUrl: null,
-    lastShareId: null,
+    lastShareId: null
   });
 });
 
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  vi.unstubAllEnvs();
 });
 
 describe('🔗 1-Click Instant Shareable Link (Verejný náhľad pre klientov)', () => {
-  describe('1. Backend Share Router (server/share/routes.ts)', () => {
+  describe('1. Backend Share Router (server/share/routes.ts) — P0 hardening', () => {
+    /* Router sám kontroluje getUserFromContext; plná middleware+CSRF cesta je
+       pokrytá v tests/unit/server/shareSecurity.test.ts. */
+    const authAs = (userId: string) => async (c: Context, next: Next) => {
+      c.set('authUser', { id: userId, email: `${userId}@example.test`, plan: 'free' });
+      await next();
+    };
+    const buildShareApp = () => {
+      const app = new Hono();
+      app.use('/api/*', authAs('alice'));
+      app.route('/', shareRouter(null, () => true, { enabled: true }));
+      return app;
+    };
+
     it('POST /api/share/create úspešne vygeneruje verejný shareId a shareUrl', async () => {
-      const app = shareRouter(null, () => true);
+      const app = buildShareApp();
 
       const res = await app.request('/api/share/create', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Host': 'lov.2.29.52.59.sslip.io'
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           projectId: 'proj-xyz',
           title: 'Kaviareň Web',
@@ -46,13 +59,27 @@ describe('🔗 1-Click Instant Shareable Link (Verejný náhľad pre klientov)',
       expect(res.status).toBe(200);
       const data = await res.json();
       expect(data.ok).toBe(true);
-      expect(data.shareId).toMatch(/^sh_[a-z0-9_-]+$/);
-      expect(data.shareUrl).toBe(`https://lov.2.29.52.59.sslip.io/p/${data.shareId}`);
+      expect(data.shareId).toMatch(/^sh_[a-z0-9]{10}$/);
+      // LOV_APP_URL je v teste prázdne → relatívna URL (žiadny client Host header).
+      expect(data.shareUrl).toBe(`/p/${data.shareId}`);
       expect(data.title).toBe('Kaviareň Web');
     });
 
+    it('POST /api/share/create bez prihlásenia vráti 401', async () => {
+      const app = new Hono();
+      app.route('/', shareRouter(null, () => true, { enabled: true }));
+
+      const res = await app.request('/api/share/create', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ projectId: 'proj-1', html: '<div>x</div>' })
+      });
+
+      expect(res.status).toBe(401);
+    });
+
     it('POST /api/share/create odmietne prázdne HTML s kódom 400', async () => {
-      const app = shareRouter(null, () => true);
+      const app = buildShareApp();
 
       const res = await app.request('/api/share/create', {
         method: 'POST',
@@ -66,7 +93,7 @@ describe('🔗 1-Click Instant Shareable Link (Verejný náhľad pre klientov)',
     });
 
     it('GET /api/share/:shareId vráti uložené HTML a metadáta', async () => {
-      const app = shareRouter(null, () => true);
+      const app = buildShareApp();
 
       // Najprv vytvoríme share
       const createRes = await app.request('/api/share/create', {
@@ -88,10 +115,11 @@ describe('🔗 1-Click Instant Shareable Link (Verejný náhľad pre klientov)',
       expect(data.shareId).toBe(shareId);
       expect(data.title).toBe('Portfólio 2026');
       expect(data.html).toBe('<h1>Moje práce</h1>');
+      expect(data.expiresAt).toBeTruthy();
     });
 
-    it('GET /p/:shareId vráti standalone HTML shell s watermarkom a viewport toggle', async () => {
-      const app = shareRouter(null, () => true);
+    it('GET /p/:shareId vráti standalone HTML shell s watermarkom, viewport toggle a tvrdeným CSP', async () => {
+      const app = buildShareApp();
 
       const createRes = await app.request('/api/share/create', {
         method: 'POST',
@@ -107,10 +135,14 @@ describe('🔗 1-Click Instant Shareable Link (Verejný náhľad pre klientov)',
       const pageRes = await app.request(`/p/${shareId}`);
       expect(pageRes.status).toBe(200);
       expect(pageRes.headers.get('Content-Type')).toContain('text/html');
+      const csp = pageRes.headers.get('Content-Security-Policy') ?? '';
+      expect(csp).toContain("frame-ancestors 'none'");
 
       const html = await pageRes.text();
       expect(html).toContain('E-Shop Nábytok · VORKEI Client Preview');
       expect(html).toContain('client-preview-frame');
+      expect(html).toContain('sandbox="allow-scripts"');
+      expect(html).not.toContain('allow-same-origin');
       expect(html).toContain('Built with <strong>VORKEI AI</strong>');
       expect(html).toContain('Postav si vlastnú appku →');
       expect(html).toContain('btn-mobile');
@@ -118,7 +150,7 @@ describe('🔗 1-Click Instant Shareable Link (Verejný náhľad pre klientov)',
     });
 
     it('GET /p/:shareId vráti 404 pre neexistujúci odkaz', async () => {
-      const app = shareRouter(null, () => true);
+      const app = buildShareApp();
       const res = await app.request('/p/sh_nonexistent99');
       expect(res.status).toBe(404);
       const text = await res.text();
