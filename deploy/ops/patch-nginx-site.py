@@ -1,0 +1,66 @@
+#!/usr/bin/env python3
+"""Idempotently patch the LOV-DEVIL nginx site, validate it and reload nginx.
+
+- /p/ is public (auth_basic off); /api/share/ needs a login and gets no exception,
+- every proxied location appends the real client IP, which the rate limits rely on,
+- the app itself may not be framed by other sites.
+The original file is restored when `nginx -t` rejects the result.
+"""
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+XFF = "proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;"
+FRAME = "add_header X-Frame-Options SAMEORIGIN always;"
+PUBLIC = """    location /p/ {
+        auth_basic off;
+        proxy_pass http://127.0.0.1:8788;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        %s
+    }
+
+""" % XFF
+API = re.compile(r"^[ \t]*location /api/ \{", re.M)
+# A location body without nested blocks, which is all this site uses.
+LOCATION = re.compile(r"(location [^{}]*\{)([^{}]*)(\})")
+
+
+def patch(text: str) -> str:
+    # Older deploys opened /api/share/ to anonymous visitors.
+    text = re.sub(r"^[ \t]*location /api/share/ \{[^{}]*\}\n*", "", text, flags=re.M)
+    first = API.search(text)
+    if first and "location /p/ {" not in text:
+        text = text[: first.start()] + PUBLIC + text[first.start():]
+        first = API.search(text)
+    if first and FRAME not in text:
+        text = text[: first.start()] + "    " + FRAME + "\n\n" + text[first.start():]
+
+    def add_ip(match: "re.Match[str]") -> str:
+        head, body, tail = match.groups()
+        if "proxy_pass " not in body or "X-Forwarded-For" in body:
+            return match.group(0)
+        return head + re.sub(r"([ \t]*)(proxy_pass [^;]+;)", r"\1\2\n\1" + XFF.replace("\\", r"\\"), body, count=1) + tail
+
+    return LOCATION.sub(add_ip, text)
+
+
+def main() -> int:
+    site = Path(sys.argv[1])
+    original = site.read_text()
+    updated = patch(original)
+    if updated == original:
+        print("nginx: bez zmeny")
+        return 0
+    site.write_text(updated)
+    if subprocess.run(["nginx", "-t"]).returncode != 0:
+        site.write_text(original)
+        print("nginx: neplatná konfigurácia, pôvodný súbor obnovený", file=sys.stderr)
+        return 1
+    return subprocess.run(["systemctl", "reload", "nginx"]).returncode
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -90,6 +90,31 @@
 | `APP_UPSTREAM` | – (managed) | – | `http://<api-host>:8787` | Render/Railway interné DNS |
 | `VITE_API_PROXY_TARGET` | – | `http://127.0.0.1:8787` | netreba | len dev proxy |
 
+### Kontajner beží ako `node`, nie root
+
+Volume vytvorený starším obrazom patrí rootovi a API by doň nevedelo zapisovať. Pred prvým
+štartom nového obrazu raz zmeň vlastníka (`vps-redeploy.sh` to robí automaticky):
+
+```bash
+docker compose --env-file ../.env run --rm --user 0 --cap-add CHOWN --entrypoint chown app -R node:node /data/sessions
+```
+
+Platformy, ktoré volume pripájajú ako root (napr. Railway), potrebujú rovnakú úpravu práv
+alebo vlastné nastavenie používateľa služby.
+
+### Zrušenie účtov (GDPR)
+
+Žiadosť používateľa má 30-dňovú lehotu. Mazanie spúšťa operátor alebo cron:
+
+```bash
+npm run account:closure-queue        # čo čaká a prečo je blokované (iba čítanie)
+npm run account:erase                # náhľad, nič nemaže
+npm run account:erase -- --apply     # nevratné vymazanie
+```
+
+Účet s otvoreným predplatným alebo bežiacou úlohou sa preskočí a vypíše. Zákazníka
+z poľa `stripeCustomerId` treba zmazať v Stripe osobitne.
+
 ## 5. Ktoré súbory boli vygenerované
 
 ```

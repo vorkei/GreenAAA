@@ -10,11 +10,23 @@ handle /api/* {
 	reverse_proxy {$APP_UPSTREAM:http://app:8787}
 }
 
+# Verejné zdieľané náhľady (server vracia 404, kým nie je SHARE_ENABLED=1)
+handle /p/* {
+	reverse_proxy {$APP_UPSTREAM:http://app:8787}
+}
+
 # Caddy pri reverse_proxy automaticky pripája X-Forwarded-For s IP klienta.
 # Pre rate limity (server/security/clientIp.ts) nastav v .env TRUSTED_PROXIES
 # na IP platformového proxy, inak si klienti za proxy zdieľajú bucket.
 
 handle {
+	# Iba statický obsah: /api a /p si vlastné CSP nastavujú samy.
+	header {
+		Content-Security-Policy "frame-ancestors 'self'"
+		X-Frame-Options SAMEORIGIN
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+	}
 	try_files {path} /index.html
 	file_server
 }

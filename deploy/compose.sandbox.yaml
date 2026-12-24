@@ -19,6 +19,9 @@ services:
       SANDBOX_RUNNER_TOKEN: ${SANDBOX_RUNNER_TOKEN:?set a private random runner token}
       SANDBOX_WORKER_IMAGE: lov-devil-sandbox:ws4
     volumes:
+      # Prístup k tomuto socketu = plná kontrola nad jeho Docker daemonom. Na produkcii nastav
+      # SANDBOX_DOCKER_SOCKET na rootless daemon (napr. /run/user/1000/docker.sock), aby
+      # kompromitovaný runner nezískal root na hostiteľovi.
       - ${SANDBOX_DOCKER_SOCKET:-/var/run/docker.sock}:/var/run/docker.sock
     networks:
       - sandbox-control

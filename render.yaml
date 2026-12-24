@@ -31,6 +31,9 @@ services:
         sync: false
       - key: DATABASE_SCHEMA_SHA256
         sync: false
+      # Bez kľúča sa neodošle obnovenie hesla ani overenie e-mailu.
+      - key: RESEND_API_KEY
+        sync: false
       - key: MISTRAL_API_KEY
         sync: false
       - key: MISTRAL_MODEL
