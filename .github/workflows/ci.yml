@@ -82,3 +82,66 @@ jobs:
           path: tests/e2e/test-results/
           retention-days: 14
           if-no-files-found: warn
+
+  # Náročnejšie overenia pred releasom: spúšťajú sa iba ručne (Run workflow), nie pri push ani PR.
+  postgres:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: lov_test
+        ports:
+          - 127.0.0.1:5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 2s --health-timeout 5s --health-retries 30
+    env:
+      PROJECTS_PG_E2E: "1"
+      PROJECTS_TEST_DATABASE_URL: postgres://postgres@127.0.0.1:5432/lov_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm ci
+      - name: Integration tests on real PostgreSQL
+        run: npx vitest run Postgres.test.ts --reporter=default --reporter=json --outputFile.json=postgres.json
+      - name: Fail when a suite was skipped
+        run: node tools/ci/assert-no-skips.mjs postgres.json
+
+  sandbox-docker:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SANDBOX_DOCKER_E2E: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm ci
+      - name: Build the sandbox worker image
+        run: docker build -t lov-devil-sandbox:ws4 -f deploy/Dockerfile.sandbox .
+      - name: Real Docker isolation tests
+        run: npx vitest run tests/integration/sandboxDocker.test.ts --reporter=default --reporter=json --outputFile.json=sandbox.json
+      - name: Fail when a suite was skipped
+        run: node tools/ci/assert-no-skips.mjs sandbox.json
+
+  deploy-rehearsal:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm ci
+      - name: Upgrade, failed deploy with rollback, successful deploy
+        run: ./tools/ci/deploy-smoke.sh
