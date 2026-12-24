@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
-# LOV-DEVIL VPS redeploy — build frontendu + rsync kódu + docker build + migrácie + výmena kontajnera + Nginx + health check.
+# LOV-DEVIL VPS redeploy — build frontendu + rsync kódu + docker build + záloha DB + migrácie + výmena kontajnera + Nginx + health check.
 # Použitie: ./deploy/vps-redeploy.sh [ssh-host]   (default: root@2.29.52.59)
 # Poradie je zámerné: migrácie bežia z nového obrazu ešte pred výmenou, takže ich zlyhanie
-# nechá starú verziu bežať. Ak nová verzia neprejde health checkom, obnoví sa predošlý kontajner.
+# nechá starú verziu bežať. Pred migráciami sa vytvorí overená záloha; bez nej sa nepokračuje.
+# Ak nová verzia neprejde health checkom, predošlá sa spustí z pôvodného obrazu a prostredia,
+# s odtlačkom schémy vypočítaným starým kódom ešte pred odstávkou. Migrácie sa nevracajú.
 set -euo pipefail
 
 SSH_HOST="${1:-${SSH_HOST:-root@2.29.52.59}}"
@@ -39,7 +41,11 @@ chmod 600 $REMOTE_DIR/.env"
 echo "==> 4/7 Docker build API obrazu (lov-devil-api)"
 remote "docker build -t lov-devil-api -f $REMOTE_DIR/deploy/Dockerfile $REMOTE_DIR/"
 
-echo "==> 5/7 Databázové migrácie z nového obrazu (starý kontajner stále beží)"
+echo "==> 5/7 Záloha databázy a migrácie z nového obrazu (starý kontajner stále beží)"
+remote "python3 $REMOTE_DIR/deploy/ops/backup-database.py" || {
+  echo "STOP: záloha databázy zlyhala, migrácie sa nespustili a stará verzia beží ďalej." >&2
+  exit 1
+}
 remote "docker run --rm --network lov-net --env-file $REMOTE_DIR/.env lov-devil-api node_modules/.bin/tsx server/db/migrate.ts"
 # Server s pripnutou schémou pri nezhode nenaštartuje. Radšej skončíme tu, kým stará verzia beží.
 remote "bash -s" <<REMOTE
@@ -47,6 +53,10 @@ set -eu
 pin=\$(sed -n 's/^DATABASE_SCHEMA_SHA256=//p' $REMOTE_DIR/.env | tail -n 1)
 [ -n "\$pin" ] || exit 0
 actual=\$(docker run --rm --network lov-net --env-file $REMOTE_DIR/.env lov-devil-api node_modules/.bin/tsx server/db/migrate.ts --schema-fingerprint | grep -Eo '^[0-9a-f]{64}\$' | tail -n 1)
+if [ -z "\$actual" ]; then
+  echo 'STOP: odtlačok schémy sa nepodarilo zistiť. Stará verzia beží ďalej; nereštartuj ju.'
+  exit 1
+fi
 if [ "\$pin" != "\$actual" ]; then
   echo "STOP: schéma sa zmenila. Skontroluj migrácie, nastav DATABASE_SCHEMA_SHA256=\$actual v $REMOTE_DIR/.env a spusti deploy znova."
   echo "Stará verzia beží ďalej, ale do dokončenia deployu ju nereštartuj."
@@ -56,45 +66,88 @@ REMOTE
 
 echo "==> 6/7 Výmena kontajnera lov-devil-api (port ${HOST_PORT}:${CONTAINER_PORT})"
 remote "bash -s" <<REMOTE
+# Funkcia zaručí, že sa skript načíta celý skôr, než sa čokoľvek zastaví.
+swap() {
 set -eu
+umask 077
 sandbox_network=''
 if grep -qx 'SANDBOX_MODE=isolated' $REMOTE_DIR/.env; then
   test "\$(docker network inspect -f '{{.Internal}}' lov-sandbox-control)" = true
   sandbox_network='--network lov-sandbox-control'
 fi
-docker rm -f lov-devil-api-previous >/dev/null 2>&1 || true
+hardening='--cap-drop ALL --security-opt no-new-privileges:true'
+healthy() {
+  for _ in \$(seq 1 30); do
+    if curl -sf http://127.0.0.1:${HOST_PORT}/api/health >/dev/null; then return 0; fi
+    sleep 2
+  done
+  return 1
+}
+# start_api <obraz> <env súbor> <ďalšie prepínače…>
+start_api() {
+  image=\$1; env_file=\$2; shift 2
+  docker run -d --name lov-devil-api --restart unless-stopped --network lov-net \$sandbox_network \\
+    --env-file "\$env_file" \\
+    -e AGENT_JOBS_WORKER=1 \\
+    -v lov-devil-sessions:/data/sessions \\
+    -p 127.0.0.1:${HOST_PORT}:${CONTAINER_PORT} \\
+    --memory 700m --pids-limit 256 "\$@" \\
+    "\$image" >/dev/null
+}
+# Prerušený deploy mohol nechať predošlý kontajner iba pod záložným menom.
+if ! docker container inspect lov-devil-api >/dev/null 2>&1 && docker container inspect lov-devil-api-previous >/dev/null 2>&1; then
+  docker rename lov-devil-api-previous lov-devil-api
+fi
 had_previous=0
+previous_env=''
+trap '[ -z "\$previous_env" ] || rm -f "\$previous_env"' EXIT
 if docker container inspect lov-devil-api >/dev/null 2>&1; then
-  docker stop lov-devil-api >/dev/null
-  docker rename lov-devil-api lov-devil-api-previous
   had_previous=1
+  previous_image=\$(docker inspect -f '{{.Image}}' lov-devil-api)
+  previous_caps=\$(docker inspect -f '{{.HostConfig.CapDrop}}' lov-devil-api)
+  # Staršie obrazy bežia ako root a bez capabilities by neprečítali volume používateľa node.
+  previous_hardening=''
+  case "\$previous_caps" in *ALL*) previous_hardening=\$hardening ;; esac
+  previous_env=\$(mktemp)
+  docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' lov-devil-api | sed '/^\$/d' > "\$previous_env"
+  if grep -q '^DATABASE_SCHEMA_SHA256=' "\$previous_env"; then
+    # Odtlačok závisí od schémy aj od zoznamu migrácií v obraze, preto ho počíta starý obraz.
+    previous_pin=\$(docker run --rm --network lov-net --env-file "\$previous_env" "\$previous_image" \\
+      node_modules/.bin/tsx server/db/migrate.ts --schema-fingerprint | grep -Eo '^[0-9a-f]{64}\$' | tail -n 1) || previous_pin=''
+    if [ -z "\$previous_pin" ]; then
+      echo 'STOP: návrat na predošlú verziu sa nedá pripraviť, výmena sa nezačala. Predošlá verzia beží ďalej; nereštartuj ju.'
+      exit 1
+    fi
+    sed -i.bak "s/^DATABASE_SCHEMA_SHA256=.*/DATABASE_SCHEMA_SHA256=\$previous_pin/" "\$previous_env"
+    rm -f "\$previous_env.bak"
+  fi
 fi
 rollback() {
   echo 'CHYBA: nová verzia nenabehla, obnovujem predošlú.'
   docker logs --tail 40 lov-devil-api 2>&1 || true
   docker rm -f lov-devil-api >/dev/null 2>&1 || true
   if [ "\$had_previous" = 1 ]; then
-    docker rename lov-devil-api-previous lov-devil-api
-    docker start lov-devil-api >/dev/null
+    if start_api "\$previous_image" "\$previous_env" \$previous_hardening && healthy; then
+      docker rm -f lov-devil-api-previous >/dev/null 2>&1 || true
+      echo 'Predošlá verzia opäť beží.'
+    else
+      echo 'KRITICKÉ: predošlá verzia nenabehla, služba je mimo prevádzky. Pozri: docker logs lov-devil-api'
+    fi
   fi
   exit 1
 }
+docker rm -f lov-devil-api-previous >/dev/null 2>&1 || true
+if [ "\$had_previous" = 1 ]; then
+  docker rename lov-devil-api lov-devil-api-previous
+  docker stop lov-devil-api-previous >/dev/null || rollback
+fi
 # API beží ako používateľ node; volume zo starších verzií patrí rootovi. Starý kontajner (root) ho prečíta aj po zmene.
 docker run --rm --user 0 --entrypoint chown -v lov-devil-sessions:/data/sessions lov-devil-api -R node:node /data/sessions || rollback
-docker run -d --name lov-devil-api --restart unless-stopped --network lov-net \$sandbox_network \\
-  --env-file $REMOTE_DIR/.env \\
-  -e AGENT_JOBS_WORKER=1 \\
-  -v lov-devil-sessions:/data/sessions \\
-  -p 127.0.0.1:${HOST_PORT}:${CONTAINER_PORT} \\
-  --memory 700m --pids-limit 256 --cap-drop ALL --security-opt no-new-privileges:true \\
-  lov-devil-api >/dev/null || rollback
-healthy=0
-for _ in \$(seq 1 30); do
-  if curl -sf http://127.0.0.1:${HOST_PORT}/api/health >/dev/null; then healthy=1; break; fi
-  sleep 2
-done
-[ "\$healthy" = 1 ] || rollback
+start_api lov-devil-api $REMOTE_DIR/.env \$hardening || rollback
+healthy || rollback
 docker rm lov-devil-api-previous >/dev/null 2>&1 || true
+}
+swap
 REMOTE
 
 echo "==> 7/7 Nginx (verejné /p/, IP klienta, ochrana proti vloženiu do iframe) a kontrola"
