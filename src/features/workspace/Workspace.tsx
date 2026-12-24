@@ -205,6 +205,9 @@ export function Workspace() {
 
   useEffect(() => {
     const onMessage = (ev: MessageEvent) => {
+      // Iba náš preview iframe. Jeho origin je "null" (sandbox), preto sa overuje okno, nie ev.origin.
+      const preview = document.getElementById('previewFrame') as HTMLIFrameElement | null;
+      if (!preview?.contentWindow || ev.source !== preview.contentWindow) return;
       if (!ev.data || typeof ev.data !== 'object') return;
 
       // 1. Inšpektor elementov

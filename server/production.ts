@@ -84,3 +84,12 @@ export function assertProductionRuntime(env: Readonly<Record<string, string | un
   if (violations.length)
     throw new Error('Production runtime prerequisites missing:\n - ' + violations.join('\n - '));
 }
+
+/** Outside the production profile an unauthenticated API may listen on loopback only.
+ *  Without this, forgetting NODE_ENV=production on a public host exposes paid AI to anyone. */
+export function assertNoAnonymousPublicBind(env: Readonly<Record<string, string | undefined>>): void {
+  const bind = env.BIND?.trim() || '127.0.0.1';
+  if (['127.0.0.1', 'localhost', '::1'].includes(bind) || env.AUTH_ENABLED === '1' || env.ALLOW_ANONYMOUS_PUBLIC_BIND === '1') return;
+  throw new Error(`BIND=${bind} bez AUTH_ENABLED=1 by sprístupnil API bez prihlásenia. ` +
+    'Zapni AUTH_ENABLED=1, použi BIND=127.0.0.1, alebo v izolovanej sieti nastav ALLOW_ANONYMOUS_PUBLIC_BIND=1.');
+}
