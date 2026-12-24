@@ -62,6 +62,7 @@ share_block = \"\"\"    location /p/ {
         proxy_http_version 1.1;
         proxy_set_header Host \$host;
         proxy_set_header X-Forwarded-Proto \$scheme;
+        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
     }
 
     location /api/share/ {
@@ -70,8 +71,14 @@ share_block = \"\"\"    location /p/ {
         proxy_http_version 1.1;
         proxy_set_header Host \$host;
         proxy_set_header X-Forwarded-Proto \$scheme;
+        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
     }
 \"\"\"
+# P0: proxy MUSÍ pripojiť skutočnú IP klienta do X-Forwarded-For, inak rate
+# limity (server/security/clientIp.ts) zdieľajú jeden bucket pre všetkých
+# a TRUSTED_PROXIES by sa dalo obísť falšovanou hlavičkou.
+if \"proxy_set_header X-Forwarded-For\" not in content:
+    content = content.replace(\"proxy_set_header Host \$host;\", \"proxy_set_header Host \$host;\n        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;\")
 if \"location /p/ {\" not in content:
     content = content.replace(\"location /api/ {\", share_block + \"\n    location /api/ {\")
     with open(\"/etc/nginx/sites-available/lov-devil\", \"w\") as f:

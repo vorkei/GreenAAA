@@ -11,6 +11,10 @@ handle /api/* {
 	reverse_proxy app:8787
 }
 
+# Caddy pri reverse_proxy automaticky pripája X-Forwarded-For s IP klienta.
+# Pre rate limity (server/security/clientIp.ts) nastav v .env TRUSTED_PROXIES
+# na IP tohto proxy (docker network), inak si klienti za proxy zdieľajú bucket.
+
 # SPA fallback pre React Router bez deep 404
 handle {
 	try_files {path} /index.html

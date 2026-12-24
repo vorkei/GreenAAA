@@ -1,8 +1,9 @@
-import { Hono, type Context } from 'hono';
+import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import crypto from 'node:crypto';
 import type { DbLike } from '../db/pool';
 import { getUserFromContext } from '../auth/middleware';
+import { clientIp } from '../security/clientIp';
 
 /* P0 hardening (forenzná diagnostika F-01/F-02/F-03/F-07/F-10/F-11/F-13/F-17):
    - create vyžaduje prihláseného vlastníka; projectId od klienta sa NIKDY
@@ -67,16 +68,8 @@ function shareUrlFor(shareId: string): string {
   return base ? `${base}/p/${shareId}` : `/p/${shareId}`;
 }
 
-/** Rate-limit kľúč: IP zo socketu; X-Forwarded-For len za dôveryhodným proxy (TRUST_PROXY=1). */
-function clientKey(c: Context): string {
-  if (process.env.TRUST_PROXY === '1') {
-    const fwd = c.req.header('x-forwarded-for');
-    if (fwd) return fwd.split(',')[0].trim();
-  }
-  const env = (c as unknown as { env?: { incoming?: { socket?: { remoteAddress?: string } } } }).env;
-  return env?.incoming?.socket?.remoteAddress ?? 'unknown';
-}
-
+/* Rate-limit kľúč pre čítanie: clientIp() z trusted-proxy helpera
+   (server/security/clientIp.ts) — viď komentár tam. */
 function isActive(row: InstantShareRow, now: Date): boolean {
   return row.expires_at !== null && row.expires_at.getTime() > now.getTime();
 }
@@ -253,7 +246,7 @@ export function shareRouter(
     if (!shareId || !SHARE_ID_RE.test(shareId)) {
       return c.json({ error: 'invalid_share_id' }, 400);
     }
-    if (!allow('share_read:' + clientKey(c))) return c.json({ error: 'rate_limit' }, 429);
+    if (!allow('share_read:' + clientIp(c))) return c.json({ error: 'rate_limit' }, 429);
 
     const row = await readShare(db, shareId, now());
     if (!row) return c.json({ error: 'share_not_found' }, 404);
@@ -277,7 +270,7 @@ export function shareRouter(
     if (!shareId || !SHARE_ID_RE.test(shareId)) {
       return c.text('Neplatný formát odkazu.', 400);
     }
-    if (!allow('share_page:' + clientKey(c))) return c.json({ error: 'rate_limit' }, 429);
+    if (!allow('share_page:' + clientIp(c))) return c.json({ error: 'rate_limit' }, 429);
 
     const row = await readShare(db, shareId, now());
     if (!row) {

@@ -10,6 +10,10 @@ handle /api/* {
 	reverse_proxy {$APP_UPSTREAM:http://app:8787}
 }
 
+# Caddy pri reverse_proxy automaticky pripája X-Forwarded-For s IP klienta.
+# Pre rate limity (server/security/clientIp.ts) nastav v .env TRUSTED_PROXIES
+# na IP platformového proxy, inak si klienti za proxy zdieľajú bucket.
+
 handle {
 	try_files {path} /index.html
 	file_server
