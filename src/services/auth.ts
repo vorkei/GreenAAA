@@ -64,6 +64,8 @@ export const authApi = {
   register: (email: string, password: string) => post('/api/auth/register', { email, password }),
   forgotPassword: (email: string) => post('/api/auth/forgot-password', { email }),
   resetPassword: (token: string, password: string) => post('/api/auth/reset-password', { token, password }),
+  verifyEmail: (token: string) => post('/api/auth/verify-email', { token }),
+  resendVerification: () => post('/api/auth/resend-verification', {}),
   logout: () => post('/api/auth/logout', {}),
   googleStatus: async (): Promise<{ configured: boolean; clientId: string | null }> => {
     try {

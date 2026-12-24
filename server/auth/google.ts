@@ -24,6 +24,7 @@ interface UserRow {
   password_hash: string;
   plan: string;
   plan_expires_at?: unknown;
+  email_verified_at?: unknown;
 }
 
 function cookieOpts(maxAgeSeconds: number) {
@@ -180,12 +181,17 @@ export function googleAuthRouter(deps: GoogleAuthDeps, env: Record<string, strin
     } else {
       // 2. Look up existing user by email
       const emailResult = await deps.db.query(
-        'SELECT id, email, password_hash, plan, plan_expires_at FROM users WHERE email = $1',
+        'SELECT id, email, password_hash, plan, plan_expires_at, email_verified_at FROM users WHERE email = $1',
         [email]
       ) as { rows: UserRow[] };
 
       if (emailResult.rows.length > 0) {
         user = emailResult.rows[0];
+        // P0 (R1 F-03): auto-link iba na VERIFIKOVANÝ účet — inak by predregistrácia
+        // cudzieho e-mailu s útočníkovým heslom umožnila prevzatie účtu cez Google.
+        if (!user.email_verified_at) {
+          return c.redirect(`${config.appUrl}?error=google_email_not_verified`);
+        }
         // Link identity to existing account
         await deps.db.query(
           'INSERT INTO identity_links (issuer, subject, user_id) VALUES ($1, $2, $3) ON CONFLICT (issuer, subject) DO NOTHING',
@@ -196,7 +202,7 @@ export function googleAuthRouter(deps: GoogleAuthDeps, env: Record<string, strin
         const newUserId = crypto.randomUUID();
         const dummyPasswordHash = await hashPassword(crypto.randomBytes(32).toString('hex'));
         const insertUserResult = await deps.db.query(
-          'INSERT INTO users (id, email, password_hash, plan) VALUES ($1, $2, $3, $4) RETURNING id, email, password_hash, plan',
+          'INSERT INTO users (id, email, password_hash, plan, email_verified_at) VALUES ($1, $2, $3, $4, now()) RETURNING id, email, password_hash, plan',
           [newUserId, email, dummyPasswordHash, 'free']
         ) as { rows: UserRow[] };
 
@@ -274,12 +280,16 @@ export function googleAuthRouter(deps: GoogleAuthDeps, env: Record<string, strin
       user = linkedResult.rows[0];
     } else {
       const emailResult = await deps.db.query(
-        'SELECT id, email, password_hash, plan, plan_expires_at FROM users WHERE email = $1',
+        'SELECT id, email, password_hash, plan, plan_expires_at, email_verified_at FROM users WHERE email = $1',
         [email]
       ) as { rows: UserRow[] };
 
       if (emailResult.rows.length > 0) {
         user = emailResult.rows[0];
+        // P0 (R1 F-03): auto-link iba na verifikovaný účet (viď callback vyššie).
+        if (!user.email_verified_at) {
+          return c.json({ error: 'google_email_not_verified' }, 403);
+        }
         await deps.db.query(
           'INSERT INTO identity_links (issuer, subject, user_id) VALUES ($1, $2, $3) ON CONFLICT (issuer, subject) DO NOTHING',
           [GOOGLE_ISSUER, subject, user.id]
@@ -288,7 +298,7 @@ export function googleAuthRouter(deps: GoogleAuthDeps, env: Record<string, strin
         const newUserId = crypto.randomUUID();
         const dummyPasswordHash = await hashPassword(crypto.randomBytes(32).toString('hex'));
         const insertUserResult = await deps.db.query(
-          'INSERT INTO users (id, email, password_hash, plan) VALUES ($1, $2, $3, $4) RETURNING id, email, password_hash, plan',
+          'INSERT INTO users (id, email, password_hash, plan, email_verified_at) VALUES ($1, $2, $3, $4, now()) RETURNING id, email, password_hash, plan',
           [newUserId, email, dummyPasswordHash, 'free']
         ) as { rows: UserRow[] };
 

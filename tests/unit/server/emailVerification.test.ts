@@ -1,0 +1,247 @@
+// @vitest-environment node
+/* P0 (R1 F-03) regresné testy: verifikácia e-mailu + Google auto-link iba na
+   verifikované účty. Obsahuje end-to-end scenár predregistračného útoku.
+   Vzor: pg-mem + applyMigrations (ako shareSecurity.test.ts). */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createHash } from 'node:crypto';
+import { newDb } from 'pg-mem';
+import { Hono } from 'hono';
+import { dbFromPool, type DbLike } from '../../../server/db/pool';
+import { applyMigrations } from '../../../server/db/migrate';
+import { authRouter } from '../../../server/auth/routes';
+import { googleAuthRouter } from '../../../server/auth/google';
+
+const jwtSecret = 'email-verification-test-secret-012345678901';
+const CLIENT_ID = '123456-qa.apps.googleusercontent.com';
+const APP_URL = 'https://builder.example.test/';
+const CALLBACK = 'https://builder.example.test/api/auth/google/callback';
+const GOOGLE_ISSUER = 'https://accounts.google.com';
+
+const sha256 = (s: string) => createHash('sha256').update(s).digest('hex');
+
+const googleEnv = {
+  GOOGLE_CLIENT_ID: CLIENT_ID,
+  GOOGLE_CLIENT_SECRET: 'qa-secret-value',
+  GOOGLE_CALLBACK_URL: CALLBACK,
+  LOV_APP_URL: APP_URL
+};
+
+function mockGoogleFetch(email: string, sub = 'google-sub-1') {
+  return vi.fn(async (input: unknown) => {
+    const url = String((input as { url?: string })?.url ?? input);
+    if (url.includes('/tokeninfo')) {
+      return { ok: true, json: async () => ({ sub, email, email_verified: true, aud: CLIENT_ID }) } as unknown as Response;
+    }
+    if (url.includes('oauth2.googleapis.com/token')) {
+      return { ok: true, json: async () => ({ access_token: 'ya29.test', token_type: 'Bearer', scope: 'openid email profile' }) } as unknown as Response;
+    }
+    if (url.includes('openidconnect.googleapis.com/v1/userinfo')) {
+      return { ok: true, json: async () => ({ sub, email, email_verified: true, name: 'Test User' }) } as unknown as Response;
+    }
+    throw new Error('unexpected fetch: ' + url);
+  });
+}
+
+describe('P0 email verification + Google link hardening', () => {
+  let db: DbLike;
+  let close: () => Promise<void>;
+  let authApp: Hono;
+  let googleApp: Hono;
+
+  const quotaStub = {
+    usage: async () => ({ used: 0, limit: 10, remaining: 10, plan: 'free' as const }),
+    consume: async () => ({ ok: true, snapshot: { used: 1, limit: 10, remaining: 9, plan: 'free' as const } })
+  };
+
+  const register = (email: string, password: string) =>
+    authApp.request('/api/auth/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password })
+    });
+
+  /** Prejde celým Google callback flow so stubnutým Google fetch. */
+  const googleCallback = async (email: string) => {
+    vi.stubGlobal('fetch', mockGoogleFetch(email));
+    const start = await googleApp.request('/api/auth/google');
+    expect(start.status).toBe(302);
+    const setCookie = start.headers.get('set-cookie') ?? '';
+    const state = /lov_google_oauth_state=([a-f0-9]+)/.exec(setCookie)?.[1];
+    expect(state).toBeTruthy();
+    return googleApp.request(`/api/auth/google/callback?code=abc123&state=${state}`, {
+      headers: { Cookie: `lov_google_oauth_state=${state}` }
+    });
+  };
+
+  beforeEach(async () => {
+    vi.stubEnv('LOV_APP_URL', APP_URL);
+    vi.stubEnv('RESEND_API_KEY', '');
+    const mem = newDb();
+    const pool = new (mem.adapters.createPg().Pool)();
+    db = dbFromPool(pool);
+    close = () => pool.end();
+    await applyMigrations(db);
+    const deps = { db, jwtSecret, quota: quotaStub };
+    authApp = new Hono();
+    authApp.route('/', authRouter(deps));
+    googleApp = new Hono();
+    googleApp.route('/', googleAuthRouter({ db, jwtSecret }, googleEnv));
+  });
+
+  afterEach(async () => {
+    await close();
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  it('registrácia vytvorí NEVERIFIKOVANÝ účet a bez RESEND nevytvorí token', async () => {
+    const res = await register('new@example.test', 'password123');
+    expect(res.status).toBe(200);
+    const user = await db.query('SELECT email_verified_at FROM users WHERE email=$1', ['new@example.test']);
+    expect(user.rows[0].email_verified_at).toBeNull();
+    const tokens = await db.query('SELECT COUNT(*) AS n FROM email_verification_tokens');
+    expect(Number(tokens.rows[0].n)).toBe(0);
+  });
+
+  it('registrácia s RESEND pošle verifikačný e-mail s tokenom (token sa neloguje)', async () => {
+    vi.stubEnv('RESEND_API_KEY', 're_test_key');
+    const sent: string[] = [];
+    const infoSpy = vi.spyOn(console, 'info').mockImplementation(() => {});
+    vi.stubGlobal('fetch', vi.fn(async (input: unknown, init?: { body?: string }) => {
+      const url = String((input as { url?: string })?.url ?? input);
+      if (url.includes('api.resend.com/emails')) {
+        sent.push(String(init?.body ?? ''));
+        return { ok: true, json: async () => ({ id: 'email_1' }) } as unknown as Response;
+      }
+      throw new Error('unexpected fetch: ' + url);
+    }));
+    const res = await register('mail@example.test', 'password123');
+    expect(res.status).toBe(200);
+    expect(sent.length).toBe(1);
+    expect(sent[0]).toContain('verify_token=');
+    const tokens = await db.query('SELECT COUNT(*) AS n FROM email_verification_tokens');
+    expect(Number(tokens.rows[0].n)).toBe(1);
+    // Token ani e-mail sa nesmú objaviť v logoch.
+    const logged = infoSpy.mock.calls.flat().join(' ');
+    expect(logged).not.toContain('verify_token');
+    expect(logged).not.toContain('mail@example.test');
+  });
+
+  it('verify-email potvrdí účet jednorazovým tokenom; opakované použitie zlyhá', async () => {
+    await db.query('INSERT INTO users (id,email,password_hash) VALUES ($1,$2,$3)', ['u1', 'u1@example.test', 'x']);
+    const raw = 'a'.repeat(64);
+    await db.query(
+      'INSERT INTO email_verification_tokens (id,user_id,token_hash,expires_at) VALUES ($1,$2,$3,$4)',
+      ['t1', 'u1', sha256(raw), new Date(Date.now() + 3600_000).toISOString()]
+    );
+    const ok = await authApp.request('/api/auth/verify-email', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: raw })
+    });
+    expect(ok.status).toBe(200);
+    const user = await db.query('SELECT email_verified_at FROM users WHERE id=$1', ['u1']);
+    expect(user.rows[0].email_verified_at).not.toBeNull();
+    const replay = await authApp.request('/api/auth/verify-email', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: raw })
+    });
+    expect(replay.status).toBe(400);
+  });
+
+  it('Google callback na NEVERIFIKOVANÝ existujúci účet odmietne link aj session', async () => {
+    await db.query('INSERT INTO users (id,email,password_hash) VALUES ($1,$2,$3)', ['victim', 'victim@example.test', 'x']);
+    const res = await googleCallback('victim@example.test');
+    expect(res.status).toBe(302);
+    expect(res.headers.get('location')).toContain('error=google_email_not_verified');
+    expect(res.headers.get('set-cookie') ?? '').not.toContain('lov_token=');
+    const links = await db.query('SELECT COUNT(*) AS n FROM identity_links');
+    expect(Number(links.rows[0].n)).toBe(0);
+  });
+
+  it('Google callback na VERIFIKOVANÝ účet prepojí identitu a vydá session', async () => {
+    await db.query(
+      'INSERT INTO users (id,email,password_hash,email_verified_at) VALUES ($1,$2,$3,now())',
+      ['verified', 'verified@example.test', 'x']
+    );
+    const res = await googleCallback('verified@example.test');
+    expect(res.status).toBe(302);
+    expect(res.headers.get('location')).not.toContain('error=');
+    expect(res.headers.get('set-cookie') ?? '').toContain('lov_token=');
+    const links = await db.query('SELECT user_id FROM identity_links WHERE issuer=$1', [GOOGLE_ISSUER]);
+    expect(links.rows[0]?.user_id).toBe('verified');
+  });
+
+  it('Google callback s novým e-mailom vytvorí rovno VERIFIKOVANÝ účet', async () => {
+    const res = await googleCallback('fresh@example.test');
+    expect(res.headers.get('set-cookie') ?? '').toContain('lov_token=');
+    const user = await db.query('SELECT email_verified_at FROM users WHERE email=$1', ['fresh@example.test']);
+    expect(user.rows[0].email_verified_at).not.toBeNull();
+  });
+
+  it('Google credential endpoint na neverifikovaný účet vráti 403', async () => {
+    await db.query('INSERT INTO users (id,email,password_hash) VALUES ($1,$2,$3)', ['victim2', 'victim2@example.test', 'x']);
+    vi.stubGlobal('fetch', mockGoogleFetch('victim2@example.test'));
+    const res = await googleApp.request('/api/auth/google/credential', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ credential: 'id-token-abc' })
+    });
+    expect(res.status).toBe(403);
+    expect((await res.json()).error).toBe('google_email_not_verified');
+  });
+
+  it('reset hesla označí účet ako verifikovaný (dôkaz vlastníctva e-mailu)', async () => {
+    await db.query('INSERT INTO users (id,email,password_hash) VALUES ($1,$2,$3)', ['u2', 'u2@example.test', 'x']);
+    const raw = 'b'.repeat(64);
+    await db.query(
+      'INSERT INTO password_reset_tokens (id,user_id,token_hash,expires_at) VALUES ($1,$2,$3,$4)',
+      ['rt1', 'u2', sha256(raw), new Date(Date.now() + 3600_000).toISOString()]
+    );
+    const res = await authApp.request('/api/auth/reset-password', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token: raw, password: 'newpassword123' })
+    });
+    expect(res.status).toBe(200);
+    const user = await db.query('SELECT email_verified_at FROM users WHERE id=$1', ['u2']);
+    expect(user.rows[0].email_verified_at).not.toBeNull();
+  });
+
+  it('END-TO-END predregistračný útok: útočník neprevezme účet, obeť sa dostane resetom', async () => {
+    // 1. Útočník predregistruje obeťin e-mail s vlastným heslom.
+    const attackerReg = await register('victim@example.test', 'attackerPass123');
+    expect(attackerReg.status).toBe(200);
+
+    // 2. Obeť sa prihlási Googlom → odmietnuté (účet neverifikovaný), žiadna session.
+    const denied = await googleCallback('victim@example.test');
+    expect(denied.headers.get('location')).toContain('error=google_email_not_verified');
+    expect(denied.headers.get('set-cookie') ?? '').not.toContain('lov_token=');
+
+    // 3. Obeť (skutočná vlastníčka e-mailu) resetne heslo cez e-mail.
+    const raw = 'c'.repeat(64);
+    const userId = (await db.query('SELECT id FROM users WHERE email=$1', ['victim@example.test'])).rows[0].id;
+    await db.query(
+      'INSERT INTO password_reset_tokens (id,user_id,token_hash,expires_at) VALUES ($1,$2,$3,$4)',
+      ['rt-attack', userId, sha256(raw), new Date(Date.now() + 3600_000).toISOString()]
+    );
+    const reset = await authApp.request('/api/auth/reset-password', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token: raw, password: 'victimNewPass123' })
+    });
+    expect(reset.status).toBe(200);
+
+    // 4. Útočníkove staré heslo už nefunguje; obetino nové áno.
+    const oldLogin = await authApp.request('/api/auth/login', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'victim@example.test', password: 'attackerPass123' })
+    });
+    expect(oldLogin.status).toBe(401);
+    const newLogin = await authApp.request('/api/auth/login', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'victim@example.test', password: 'victimNewPass123' })
+    });
+    expect(newLogin.status).toBe(200);
+
+    // 5. Obeť sa teraz prihlási Googlom → link uspeje (účet je verifikovaný resetom).
+    const allowed = await googleCallback('victim@example.test');
+    expect(allowed.headers.get('location')).not.toContain('error=');
+    expect(allowed.headers.get('set-cookie') ?? '').toContain('lov_token=');
+  });
+});

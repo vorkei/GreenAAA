@@ -42,8 +42,43 @@ const ResetPasswordSchema = z.object({
   password: z.string().min(8).max(128)
 });
 
-function hashResetToken(token: string): string {
+function hashToken(token: string): string {
   return crypto.createHash('sha256').update(token).digest('hex');
+}
+
+/** Odošle e-mail cez Resend; false ak nie je nakonfigurovaný alebo zlyhá.
+ *  Tokeny sa NIKDY nelogujú (P0 — reset odkaz v logu bol forenzný nález). */
+async function sendMail(to: string, subject: string, text: string): Promise<boolean> {
+  const resendKey = process.env.RESEND_API_KEY?.trim();
+  if (!resendKey) return false;
+  try {
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${resendKey}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        from: process.env.EMAIL_FROM || 'VORKEI <noreply@vorkei.com>',
+        to: [to],
+        subject,
+        text
+      })
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+/** Vytvorí jednorazový verifikačný token (iba hash v DB, 24 h) a pošle odkaz e-mailom. */
+async function issueVerificationToken(db: DbLike, userId: string, email: string): Promise<void> {
+  const raw = crypto.randomBytes(32).toString('hex');
+  await db.query('UPDATE email_verification_tokens SET used_at = now() WHERE user_id = $1 AND used_at IS NULL', [userId]);
+  await db.query(
+    'INSERT INTO email_verification_tokens (id, user_id, token_hash, expires_at) VALUES ($1, $2, $3, $4)',
+    [crypto.randomUUID(), userId, hashToken(raw), new Date(Date.now() + 24 * 3600 * 1000).toISOString()]
+  );
+  const base = (process.env.LOV_APP_URL || 'http://localhost:5173/').replace(/\/$/, '');
+  await sendMail(email, 'Potvrdenie e-mailu — VORKEI Builder',
+    `Potvrď svoj e-mail odkazom (platný 24 hodín):\n${base}/?verify_token=${raw}`);
 }
 
 interface UserRow { id: string; email: string; password_hash: string; plan: string; plan_expires_at?: unknown }
@@ -90,6 +125,14 @@ export function authRouter(deps: AuthDeps) {
     const user = inserted.rows[0];
     await logAuth(deps.db, user.id, 'register');
 
+    // P0 (R1 F-03): nový účet je NEVERIFIKOVANÝ, kým vlastník e-mailu nepotvrdí
+    // odkaz. Google auto-link vyžaduje verifikovaný účet, takže predregistrácia
+    // cudzieho e-mailu už neumožní prevzatie účtu. Token sa vytvorí iba keď je
+    // nakonfigurovaný odosielateľ e-mailov (RESEND_API_KEY).
+    if (process.env.RESEND_API_KEY?.trim()) {
+      await issueVerificationToken(deps.db, user.id, user.email);
+    }
+
     const token = await signToken({ sub: user.id, email: user.email, plan: (user.plan as Plan) }, deps.jwtSecret);
     c.res.headers.append('Set-Cookie', serializeCookie(TOKEN_COOKIE, token, cookieOpts(7 * 24 * 3600)));
     c.res.headers.append('Set-Cookie', serializeCookie(CSRF_COOKIE, newCsrfToken(), { ...cookieOpts(7 * 24 * 3600), httpOnly: false }));
@@ -134,7 +177,7 @@ export function authRouter(deps: AuthDeps) {
     const user = found.rows[0];
     if (user) {
       const rawToken = crypto.randomBytes(32).toString('hex');
-      const tokenHash = hashResetToken(rawToken);
+      const tokenHash = hashToken(rawToken);
       const expiresAt = new Date(Date.now() + 30 * 60 * 1000).toISOString();
       await deps.db.query(
         'UPDATE password_reset_tokens SET used_at = now() WHERE user_id = $1 AND used_at IS NULL',
@@ -174,7 +217,7 @@ export function authRouter(deps: AuthDeps) {
     if (!parsed.success) return c.json({ error: 'invalid_reset_request' }, 400);
     if (!isStrongEnoughPassword(parsed.data.password)) return c.json({ error: 'weak_password' }, 400);
 
-    const tokenHash = hashResetToken(parsed.data.token);
+    const tokenHash = hashToken(parsed.data.token);
     const found = await deps.db.query(
       'SELECT id, user_id FROM password_reset_tokens WHERE token_hash = $1 AND used_at IS NULL AND expires_at > now()',
       [tokenHash]
@@ -183,8 +226,36 @@ export function authRouter(deps: AuthDeps) {
     if (!row) return c.json({ error: 'invalid_or_expired_reset_token' }, 400);
 
     const passwordHash = await hashPassword(parsed.data.password);
-    await deps.db.query('UPDATE users SET password_hash = $1 WHERE id = $2', [passwordHash, row.user_id]);
+    // Reset e-mail preukáže vlastníctvo adresy → účet sa označí ako verifikovaný
+    // (recovery cesta aj pre predtým predregistrované účty).
+    await deps.db.query('UPDATE users SET password_hash = $1, email_verified_at = COALESCE(email_verified_at, now()) WHERE id = $2', [passwordHash, row.user_id]);
     await deps.db.query('UPDATE password_reset_tokens SET used_at = now() WHERE user_id = $1 AND used_at IS NULL', [row.user_id]);
+    return c.json({ ok: true });
+  });
+
+  // P0: potvrdenie e-mailu jednorazovým tokenom z e-mailu (hash v DB, 24 h).
+  router.post('/api/auth/verify-email', async (c) => {
+    const parsed = z.object({ token: z.string().regex(/^[a-f0-9]{64}$/) }).safeParse(await c.req.json().catch(() => null));
+    if (!parsed.success) return c.json({ error: 'invalid_verify_request' }, 400);
+    const found = await deps.db.query(
+      'SELECT id, user_id FROM email_verification_tokens WHERE token_hash = $1 AND used_at IS NULL AND expires_at > now()',
+      [hashToken(parsed.data.token)]
+    ) as { rows: Array<{ id: string; user_id: string }> };
+    const row = found.rows[0];
+    if (!row) return c.json({ error: 'invalid_or_expired_verify_token' }, 400);
+    await deps.db.query('UPDATE users SET email_verified_at = COALESCE(email_verified_at, now()) WHERE id = $1', [row.user_id]);
+    await deps.db.query('UPDATE email_verification_tokens SET used_at = now() WHERE id = $1', [row.id]);
+    return c.json({ ok: true });
+  });
+
+  // P0: znovuodoslanie verifikačného e-mailu prihlásenému neverifikovanému účtu.
+  router.post('/api/auth/resend-verification', async (c) => {
+    const user = await currentUser(c, deps.jwtSecret, deps.cloudAuth, deps.db);
+    if (!user) return c.json({ error: 'unauthenticated' }, 401);
+    const row = await deps.db.query('SELECT email_verified_at FROM users WHERE id = $1', [user.id]);
+    if (row.rows[0]?.email_verified_at) return c.json({ ok: true, alreadyVerified: true });
+    if (!process.env.RESEND_API_KEY?.trim()) return c.json({ error: 'email_not_configured' }, 503);
+    await issueVerificationToken(deps.db, user.id, user.email);
     return c.json({ ok: true });
   });
 

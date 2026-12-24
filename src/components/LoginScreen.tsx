@@ -35,6 +35,19 @@ export function LoginScreen({ onAuthenticated }: Props) {
     });
   }, []);
 
+  // P0 (R1 F-03): spracovanie ?verify_token= z verifikačného e-mailu.
+  useEffect(() => {
+    const token = new URLSearchParams(window.location.search).get('verify_token');
+    if (!token) return;
+    authApi.verifyEmail(token).then((res) => {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('verify_token');
+      window.history.replaceState(null, '', url.toString());
+      if (res.ok) setNotice('E-mail bol potvrdený. Účet teraz môžeš prepojiť s Googlom.');
+      else setError('Odkaz na potvrdenie e-mailu je neplatný alebo expiroval.');
+    });
+  }, []);
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (busy) return;
