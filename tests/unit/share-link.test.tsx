@@ -259,3 +259,30 @@ describe('🔗 1-Click Instant Shareable Link (Verejný náhľad pre klientov)',
     });
   });
 });
+
+describe('Klient zdieľania', () => {
+  const stubFetch = (status: number, body: unknown) => {
+    const fetcher = vi.fn(async (_url: string, _init?: RequestInit) => Response.json(body, { status }));
+    vi.stubGlobal('fetch', fetcher);
+    return fetcher;
+  };
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('relatívnu adresu zo servera doplní na úplnú', async () => {
+    stubFetch(200, { ok: true, shareId: 'sh_a', shareUrl: '/p/sh_a', title: 'T' });
+    expect((await shareService.createInstantShare('p', 'T', '<p>x</p>')).shareUrl).toBe(window.location.origin + '/p/sh_a');
+  });
+
+  it('Zrušiť odkaz zavolá server a zatvorí dialóg; pri chybe odkaz ponechá', async () => {
+    const open = () => useStore.setState({ shareModalOpen: true, lastShareUrl: 'https://app.example.test/p/sh_a', lastShareId: 'sh_a' });
+    open();
+    stubFetch(503, { error: 'share_unavailable' });
+    render(<ShareModal />);
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Zrušiť odkaz' })); });
+    expect(useStore.getState().lastShareId).toBe('sh_a');
+    const fetcher = stubFetch(200, { ok: true });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Zrušiť odkaz' })); });
+    expect(fetcher.mock.calls[0][0]).toBe('/api/share/sh_a/revoke');
+    expect(useStore.getState()).toMatchObject({ shareModalOpen: false, lastShareId: null, lastShareUrl: null });
+  });
+});

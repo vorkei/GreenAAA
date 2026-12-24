@@ -24,7 +24,7 @@ import { getGitHubConnection, startGitHubConnect, disconnectGitHub as svcDisconn
 import type { Blueprint } from '../templates/types';
 import type { InspectedElement } from '../features/workspace/inspectorBridge';
 import type { RuntimeCrashPayload } from '../features/workspace/runtimeBoundary';
-import { createInstantShare } from '../services/share/shareService';
+import { createInstantShare, revokeInstantShare } from '../services/share/shareService';
 
 export interface PlanStep { label: string; state: 'pending' | 'running' | 'done' }
 export interface Message {
@@ -130,6 +130,7 @@ export interface AppState extends JobClientSlice {
   triggerAiRuntimeRepair: (crash?: RuntimeCrashPayload | null) => Promise<void>;
   setShareModalOpen: (open: boolean) => void;
   generateInstantShareLink: () => Promise<string | null>;
+  revokeShareLink: () => Promise<void>;
   addMsg: (role: Message['role'], text: string, extra?: Partial<Message>) => Message;
   updateMsg: (id: string, patch: Partial<Message>) => void;
   log: (txt: string, cls?: string) => void;
@@ -478,6 +479,18 @@ export const useStore = create<AppState>((set, get) => ({
       get().toast('Nepodarilo sa vytvoriť odkaz: ' + msg, 'err');
     }
     return null;
+  },
+
+  revokeShareLink: async () => {
+    const shareId = get().lastShareId;
+    if (!shareId) return;
+    try {
+      await revokeInstantShare(shareId);
+      set({ lastShareUrl: null, lastShareId: null, shareModalOpen: false });
+      get().toast('Verejný odkaz bol zrušený', 'ok');
+    } catch {
+      get().toast('Odkaz sa nepodarilo zrušiť. Skús to znova.', 'err');
+    }
   },
 
   addMsg: (role, text, extra) => {

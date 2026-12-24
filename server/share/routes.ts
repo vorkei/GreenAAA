@@ -76,21 +76,17 @@ function isActive(row: InstantShareRow, now: Date): boolean {
 
 const memoryShares = new Map<string, InstantShareRow>();
 
+/** DB je jediný zdroj pravdy, keď je nakonfigurovaná; jej chyba sa neschováva za pamäť. */
 async function readShare(db: DbLike | null | undefined, shareId: string, now: Date): Promise<InstantShareRow | null> {
   if (db) {
-    try {
-      // expires_at > now() zámerne vylučuje aj NULL (legacy neowned riadky).
-      const res = await db.query(
-        'SELECT share_id, project_id, owner_id, title, html, expires_at, created_at, updated_at, views_count FROM public_instant_shares WHERE share_id = $1 AND expires_at > now()',
-        [shareId]
-      );
-      if (res.rows.length) {
-        db.query('UPDATE public_instant_shares SET views_count = views_count + 1 WHERE share_id = $1', [shareId]).catch(() => {});
-        return res.rows[0] as InstantShareRow;
-      }
-    } catch (err) {
-      console.error('[ShareRouter] Postgres share read failed, checking memory:', err);
-    }
+    // expires_at > now() zámerne vylučuje aj NULL (legacy neowned riadky).
+    const res = await db.query(
+      'SELECT share_id, project_id, owner_id, title, html, expires_at, created_at, updated_at, views_count FROM public_instant_shares WHERE share_id = $1 AND expires_at > now()',
+      [shareId]
+    );
+    if (!res.rows.length) return null;
+    db.query('UPDATE public_instant_shares SET views_count = views_count + 1 WHERE share_id = $1', [shareId]).catch(() => {});
+    return res.rows[0] as InstantShareRow;
   }
   const row = memoryShares.get(shareId);
   if (row && isActive(row, now)) {
@@ -98,6 +94,24 @@ async function readShare(db: DbLike | null | undefined, shareId: string, now: Da
     return row;
   }
   return null;
+}
+
+/** Zmaže jednu dávku expirovaných shares. Legacy riadky bez expirácie necháva na operátora. */
+export async function deleteExpiredShares(db: DbLike, limit = 500): Promise<number> {
+  const result = await db.query(
+    'DELETE FROM public_instant_shares WHERE share_id IN (SELECT share_id FROM public_instant_shares WHERE expires_at <= now() ORDER BY expires_at LIMIT $1)',
+    [limit]
+  );
+  return result.rowCount ?? 0;
+}
+
+/** Hodinové upratovanie; beží aj pri vypnutom share, aby staré dáta neostali v DB. */
+export function startShareCleanup(db: DbLike, intervalMs = 3_600_000): () => void {
+  const run = () => { deleteExpiredShares(db).catch(() => console.error('[ShareRouter] cleanup expirovaných shares zlyhal')); };
+  run();
+  const timer = setInterval(run, intervalMs);
+  timer.unref?.();
+  return () => clearInterval(timer);
 }
 
 export interface ShareRouterOptions {
@@ -114,6 +128,7 @@ export function shareRouter(
   const enabled = options.enabled ?? (process.env.SHARE_ENABLED === '1');
   const now = options.now ?? (() => new Date());
   const router = new Hono();
+  router.onError((_error, c) => c.json({ error: 'share_unavailable' }, 503));
 
   /* Kill-switch: vypnutý router odpovedá 404 na všetko (ani neprezrádza existenciu). */
   router.use('/api/share/*', async (c, next) => {
@@ -167,52 +182,46 @@ export function shareRouter(
     const expiresAt = new Date(now().getTime() + SHARE_TTL_MS);
 
     if (db) {
+      if (!db.transaction) return c.json({ error: 'share_unavailable' }, 503);
       try {
-        // Update iba vlastného aktívneho share pre tento projekt (zachová URL).
-        const existing = await db.query(
-          'SELECT share_id FROM public_instant_shares WHERE project_id = $1 AND owner_id = $2 AND expires_at > now()',
-          [projectId, user.id]
-        );
-        if (existing.rows.length > 0) {
-          const shareId = existing.rows[0].share_id as string;
-          const usage = await db.query(
-            'SELECT COALESCE(SUM(octet_length(html)),0) AS bytes FROM public_instant_shares WHERE owner_id = $1 AND expires_at > now() AND share_id <> $2',
-            [user.id, shareId]
-          );
-          if (Number(usage.rows[0]?.bytes ?? 0) + htmlBytes > MAX_OWNER_BYTES) {
-            return c.json({ error: 'share_quota_exceeded' }, 429);
+        const saved = await db.transaction(async tx => {
+          // Zámok na riadku vlastníka serializuje súbežné create, takže kvótu nemožno obísť pretekom.
+          if (!(await tx.query('SELECT id FROM users WHERE id = $1 FOR UPDATE', [user.id])).rows.length) return null;
+          const existing = (await tx.query(
+            'SELECT share_id FROM public_instant_shares WHERE project_id = $1 AND owner_id = $2 AND expires_at > now()',
+            [projectId, user.id]
+          )).rows[0]?.share_id as string | undefined;
+          const usage = (await tx.query(
+            'SELECT COUNT(*) AS n, COALESCE(SUM(octet_length(html)),0) AS bytes FROM public_instant_shares WHERE owner_id = $1 AND expires_at > now() AND share_id <> $2',
+            [user.id, existing ?? '']
+          )).rows[0];
+          if (Number(usage?.n ?? 0) >= MAX_SHARES_PER_OWNER || Number(usage?.bytes ?? 0) + htmlBytes > MAX_OWNER_BYTES)
+            return 'quota' as const;
+          if (existing) {
+            await tx.query(
+              'UPDATE public_instant_shares SET title=$1, html=$2, expires_at=$3, updated_at=now() WHERE share_id=$4 AND owner_id=$5',
+              [title, html, expiresAt.toISOString(), existing, user.id]
+            );
+            return { shareId: existing };
           }
-          await db.query(
-            'UPDATE public_instant_shares SET title=$1, html=$2, expires_at=$3, updated_at=now() WHERE share_id=$4 AND owner_id=$5',
-            [title, html, expiresAt.toISOString(), shareId, user.id]
+          const shareId = generateShareId();
+          await tx.query(
+            'INSERT INTO public_instant_shares (share_id, project_id, owner_id, title, html, expires_at, created_at, updated_at, views_count) VALUES ($1,$2,$3,$4,$5,$6,now(),now(),0)',
+            [shareId, projectId, user.id, title, html, expiresAt.toISOString()]
           );
-          return c.json({ ok: true, shareId, shareUrl: shareUrlFor(shareId), title });
-        }
-
-        // Nový share: kvóta počtu aj súčtu bytov na vlastníka.
-        const usage = await db.query(
-          'SELECT COUNT(*) AS n, COALESCE(SUM(octet_length(html)),0) AS bytes FROM public_instant_shares WHERE owner_id = $1 AND expires_at > now()',
-          [user.id]
-        );
-        if (Number(usage.rows[0]?.n ?? 0) >= MAX_SHARES_PER_OWNER) {
-          return c.json({ error: 'share_quota_exceeded' }, 429);
-        }
-        if (Number(usage.rows[0]?.bytes ?? 0) + htmlBytes > MAX_OWNER_BYTES) {
-          return c.json({ error: 'share_quota_exceeded' }, 429);
-        }
-
-        const shareId = generateShareId();
-        await db.query(
-          'INSERT INTO public_instant_shares (share_id, project_id, owner_id, title, html, expires_at, created_at, updated_at, views_count) VALUES ($1,$2,$3,$4,$5,$6,now(),now(),0)',
-          [shareId, projectId, user.id, title, html, expiresAt.toISOString()]
-        );
-        return c.json({ ok: true, shareId, shareUrl: shareUrlFor(shareId), title });
-      } catch (err) {
-        console.error('[ShareRouter] Postgres share write failed, using memory fallback:', err);
+          return { shareId };
+        });
+        if (saved === null) return c.json({ error: 'unauthenticated' }, 401);
+        if (saved === 'quota') return c.json({ error: 'share_quota_exceeded' }, 429);
+        return c.json({ ok: true, shareId: saved.shareId, shareUrl: shareUrlFor(saved.shareId), title });
+      } catch {
+        // Žiadny tichý zápis do pamäte: odkaz by po reštarte zmizol, hoci klient dostal úspech.
+        console.error('[ShareRouter] zápis share zlyhal');
+        return c.json({ error: 'share_unavailable' }, 503);
       }
     }
 
-    // Memory fallback (pilot bez funkčnej DB) — rovnaké pravidlá owner/expirácia/kvóta.
+    // Pamäť sa používa iba bez nakonfigurovanej DB (testy) — rovnaké pravidlá owner/expirácia/kvóta.
     const mine = [...memoryShares.values()].filter(r => r.owner_id === user.id && isActive(r, now()));
     const existingEntry = mine.find(r => r.project_id === projectId);
     if (existingEntry) {
@@ -240,6 +249,26 @@ export function shareRouter(
     return c.json({ ok: true, shareId, shareUrl: shareUrlFor(shareId), title });
   });
 
+  // 1b. POST /api/share/:shareId/revoke — vlastník okamžite zruší verejný odkaz (obsah sa zmaže)
+  router.post('/api/share/:shareId/revoke', async c => {
+    const user = getUserFromContext(c);
+    if (!user) return c.json({ error: 'unauthenticated' }, 401);
+    if (!allow('share_revoke:' + user.id)) return c.json({ error: 'rate_limit' }, 429);
+    const shareId = c.req.param('shareId');
+    if (!SHARE_ID_RE.test(shareId)) return c.json({ error: 'invalid_share_id' }, 400);
+    if (db) {
+      try {
+        const removed = await db.query('DELETE FROM public_instant_shares WHERE share_id = $1 AND owner_id = $2 RETURNING share_id', [shareId, user.id]);
+        return removed.rows.length ? c.json({ ok: true }) : c.json({ error: 'share_not_found' }, 404);
+      } catch {
+        return c.json({ error: 'share_unavailable' }, 503);
+      }
+    }
+    if (memoryShares.get(shareId)?.owner_id !== user.id) return c.json({ error: 'share_not_found' }, 404);
+    memoryShares.delete(shareId);
+    return c.json({ ok: true });
+  });
+
   // 2. GET /api/share/:shareId — detail (v auth režime chráni middleware; dáta sú rovnaké ako verejná /p/ stránka)
   router.get('/api/share/:shareId', async c => {
     const shareId = c.req.param('shareId');
@@ -254,7 +283,8 @@ export function shareRouter(
     return c.json({
       ok: true,
       shareId: row.share_id,
-      projectId: row.project_id,
+      // projectId je interný identifikátor vlastníka, cudziemu čitateľovi sa nevracia.
+      ...(getUserFromContext(c)?.id === row.owner_id ? { projectId: row.project_id } : {}),
       title: row.title,
       html: row.html,
       createdAt: row.created_at,
@@ -304,7 +334,7 @@ export function shareRouter(
     const homeUrl = appBase || '/';
 
     /* CSP wrapperu: frame-ancestors 'none' (anti-clickjacking), connect-src len esm.sh
-       (žiadna ľubovoľná exfiltrácia), object/base/form zakázané. srcdoc iframe dedí
+       (img-src https: však stále dovoľuje odchádzajúce požiadavky na obrázky), object/base/form zakázané. srcdoc iframe dedí
        túto politiku; samotný obsah má vlastnú meta CSP z kompilátora. */
     c.header(
       'Content-Security-Policy',

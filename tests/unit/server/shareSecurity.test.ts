@@ -10,7 +10,7 @@ import { applyMigrations } from '../../../server/db/migrate';
 import { registerProjectByteLength } from '../../helpers/projectMemoryDb';
 import { makeAuthMiddleware } from '../../../server/auth/middleware';
 import { signToken } from '../../../server/auth/tokens';
-import { shareRouter } from '../../../server/share/routes';
+import { deleteExpiredShares, shareRouter } from '../../../server/share/routes';
 
 const secret = 'share-security-test-secret-0123456789012345';
 const csrf = 'share-csrf-token';
@@ -182,6 +182,50 @@ describe('P0 share router hardening', () => {
     const over = await createShare(app, aliceToken, { projectId: 'proj-q20', html: '<p>21</p>' });
     expect(over.status).toBe(429);
     expect((await over.json()).error).toBe('share_quota_exceeded');
+  });
+
+  const revoke = (app: Hono, token: string, id: string) => app.request(`/api/share/${id}/revoke`, {
+    method: 'POST', headers: { Cookie: `lov_token=${token}; lov_csrf=${csrf}`, 'X-CSRF-Token': csrf }
+  });
+
+  it('odkaz zruší iba vlastník; obsah sa hneď zmaže', async () => {
+    const app = buildApp();
+    const { shareId } = await (await createShare(app, aliceToken, { projectId: 'proj-rev', html: '<p>x</p>' })).json();
+    expect((await revoke(app, bobToken, shareId)).status).toBe(404);
+    expect((await app.request(`/p/${shareId}`)).status).toBe(200);
+    expect((await revoke(app, aliceToken, shareId)).status).toBe(200);
+    expect((await app.request(`/p/${shareId}`)).status).toBe(404);
+    expect((await db.query('SELECT share_id FROM public_instant_shares')).rows).toEqual([]);
+  });
+
+  it('projectId vráti iba vlastníkovi', async () => {
+    const app = buildApp();
+    const { shareId } = await (await createShare(app, aliceToken, { projectId: 'proj-id', html: '<p>x</p>' })).json();
+    const read = async (token: string) => (await app.request(`/api/share/${shareId}`, { headers: { Cookie: `lov_token=${token}` } })).json();
+    expect((await read(aliceToken)).projectId).toBe('proj-id');
+    expect(await read(bobToken)).not.toHaveProperty('projectId');
+  });
+
+  it('upratovanie zmaže expirované shares a ponechá aktívne aj legacy riadky', async () => {
+    const app = buildApp();
+    const old = await (await createShare(app, aliceToken, { projectId: 'old', html: '<p>x</p>' })).json();
+    const live = await (await createShare(app, aliceToken, { projectId: 'live', html: '<p>x</p>' })).json();
+    await db.query('INSERT INTO public_instant_shares (share_id, project_id, title, html) VALUES ($1,$2,$3,$4)', ['sh_legacy', 'p', 't', 'h']);
+    await db.query('UPDATE public_instant_shares SET expires_at=$2 WHERE share_id=$1', [old.shareId, new Date(Date.now() - 1000).toISOString()]);
+    expect(await deleteExpiredShares(db)).toBe(1);
+    const left = (await db.query('SELECT share_id FROM public_instant_shares')).rows.map(r => r.share_id).sort();
+    expect(left).toEqual([live.shareId, 'sh_legacy'].sort());
+  });
+
+  it('chyba databázy vráti 503 namiesto falošného úspechu', async () => {
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const app = new Hono();
+    app.use('/api/*', makeAuthMiddleware(secret, undefined, undefined, db));
+    const broken: DbLike = { query: async () => { throw new Error('down'); }, transaction: async () => { throw new Error('down'); } };
+    app.route('/', shareRouter(broken, () => true, { enabled: true }));
+    expect((await createShare(app, aliceToken, { projectId: 'p', html: '<p>x</p>' })).status).toBe(503);
+    expect((await app.request('/p/sh_abcdefghij')).status).toBe(503);
+    quiet.mockRestore();
   });
 
   it('rate-limit kľúč je user id, nie client X-Forwarded-For hlavička', async () => {
