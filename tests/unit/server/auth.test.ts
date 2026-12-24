@@ -36,6 +36,26 @@ const post = (app: ReturnType<typeof authApp>, path: string, body: unknown, head
 const get = (app: ReturnType<typeof authApp>, path: string, headers: Record<string, string> = {}) =>
   app.request(path, { headers });
 
+/** P0: reset token sa už NIKDY neloguje — test ho zachytí z odchádzajúceho Resend e-mailu. */
+function captureResetEmail() {
+  const prevKey = process.env.RESEND_API_KEY;
+  process.env.RESEND_API_KEY = 'test-resend-key';
+  let token: string | undefined;
+  const spy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (_input, init) => {
+    const body = JSON.parse(String(init?.body ?? '{}')) as { text?: string };
+    token = /reset_token=([a-f0-9]{64})/.exec(body.text ?? '')?.[1] ?? token;
+    return new Response('{}', { status: 200, headers: { 'Content-Type': 'application/json' } });
+  });
+  return {
+    get token() { return token; },
+    restore() {
+      spy.mockRestore();
+      if (prevKey === undefined) delete process.env.RESEND_API_KEY;
+      else process.env.RESEND_API_KEY = prevKey;
+    }
+  };
+}
+
 describe('migrácie + základ auth', () => {
   let db: DbLike;
   beforeEach(async () => {
@@ -236,14 +256,12 @@ describe('password reset flow (forgot-password + reset-password)', () => {
 
     await post(app, '/api/auth/register', { email: 'reset@example.com', password: 'oldpassword123' });
 
-    const infoSpy = vi.spyOn(console, 'info').mockImplementation(() => {});
+    const mail = captureResetEmail();
     const forgotRes = await post(app, '/api/auth/forgot-password', { email: 'reset@example.com' });
     expect(forgotRes.status).toBe(200);
 
-    const logLine = infoSpy.mock.calls.flat().find(arg => typeof arg === 'string' && arg.includes('reset_token=')) as string | undefined;
-    infoSpy.mockRestore();
-    expect(logLine).toBeDefined();
-    const rawToken = /reset_token=([a-f0-9]+)/.exec(logLine!)?.[1];
+    const rawToken = mail.token;
+    mail.restore();
     expect(rawToken).toBeTruthy();
 
     // Weak password rejected
@@ -268,11 +286,11 @@ describe('password reset flow (forgot-password + reset-password)', () => {
     const app = authApp(db);
     await post(app, '/api/auth/register', { email: 'expired@example.com', password: 'oldpassword123' });
 
-    const infoSpy = vi.spyOn(console, 'info').mockImplementation(() => {});
+    const mail = captureResetEmail();
     await post(app, '/api/auth/forgot-password', { email: 'expired@example.com' });
-    const logLine = infoSpy.mock.calls.flat().find(arg => typeof arg === 'string' && arg.includes('reset_token=')) as string | undefined;
-    infoSpy.mockRestore();
-    const rawToken = /reset_token=([a-f0-9]+)/.exec(logLine!)?.[1];
+    const rawToken = mail.token;
+    mail.restore();
+    expect(rawToken).toBeTruthy();
 
     // Force token expiration in DB
     await db.query("UPDATE password_reset_tokens SET expires_at = '2000-01-01T00:00:00Z'");
