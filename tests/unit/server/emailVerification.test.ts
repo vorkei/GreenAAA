@@ -204,6 +204,21 @@ describe('P0 email verification + Google link hardening', () => {
     expect(user.rows[0].email_verified_at).not.toBeNull();
   });
 
+  it('forgot-password neloguje reset odkaz ani e-mail (P0)', async () => {
+    await db.query('INSERT INTO users (id,email,password_hash) VALUES ($1,$2,$3)', ['u3', 'u3@example.test', 'x']);
+    const infoSpy = vi.spyOn(console, 'info').mockImplementation(() => {});
+    const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const res = await authApp.request('/api/auth/forgot-password', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'u3@example.test' })
+    });
+    expect(res.status).toBe(200);
+    const logged = [...infoSpy.mock.calls, ...logSpy.mock.calls].flat().join(' ');
+    expect(logged).not.toContain('reset_token');
+    expect(logged).not.toContain('u3@example.test');
+  });
+
   it('END-TO-END predregistračný útok: útočník neprevezme účet, obeť sa dostane resetom', async () => {
     // 1. Útočník predregistruje obeťin e-mail s vlastným heslom.
     const attackerReg = await register('victim@example.test', 'attackerPass123');

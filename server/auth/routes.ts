@@ -219,24 +219,12 @@ export function authRouter(deps: AuthDeps) {
 
       const base = (process.env.LOV_APP_URL || 'http://localhost:5173/').replace(/\/$/, '');
       const resetUrl = `${base}/?reset_token=${rawToken}`;
-      const resendKey = process.env.RESEND_API_KEY?.trim();
-      if (resendKey) {
-        await fetch('https://api.resend.com/emails', {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${resendKey}`,
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({
-            from: process.env.EMAIL_FROM || 'VORKEI <noreply@vorkei.com>',
-            to: [user.email],
-            subject: 'Obnovenie hesla — VORKEI Builder',
-            text: `Požiadal si o obnovenie hesla. Odkaz je platný 30 minút:\n${resetUrl}`
-          })
-        }).catch(() => undefined);
-      } else {
-        console.info(`[Forge Auth] Password reset link for ${user.email}: ${resetUrl}`);
-      }
+      // P0: reset odkaz sa NIKDY neloguje (predtým console.info s raw tokenom
+      // a e-mailom — kto čítal logy, vedel resetovať ľubovoľný účet). Bez
+      // nakonfigurovaného RESEND sa e-mail neodošle; token zostáva iba ako
+      // hash v DB a po 30 minútach expiruje.
+      await sendMail(user.email, 'Obnovenie hesla — VORKEI Builder',
+        `Požiadal si o obnovenie hesla. Odkaz je platný 30 minút:\n${resetUrl}`);
     }
     return c.json({ ok: true });
   });
