@@ -135,10 +135,7 @@ test.describe('editor: záložky, fuzzy hľadanie, lint', () => {
     expect(errors).toEqual([]);
   });
 
-  /* FIXME(F3, REPORT.md): after Ctrl+S the CodeSession remounts (src/features/workspace/CodePane.tsx:54-60, key
-     contains snapshot.id) and reopens only `state.edFile` (:79). Selecting a tab never updates edFile (:454-457),
-     so every save closes all other tabs and switches away from the file being edited. Content is not lost. */
-  test.fixme('2 záložky a aktívny súbor ostanú otvorené po uložení', async ({ page }) => {
+  test('2 záložky a aktívny súbor ostanú otvorené po uložení', async ({ page }) => {
     await openCode(page, 'editor', uniqueUser('editor-keep'));
     for (const name of ['src/App.tsx', 'src/index.css']) await page.getByRole('button', { name: 'Otvoriť ' + name }).click();
     await tab(page, 'src/App.tsx').click();

@@ -157,7 +157,8 @@ export async function buildProject(files: SandboxFile[]): Promise<BuildResult> {
           const content = byPath.get(args.path) ?? '';
           const loader = args.path.endsWith('.css') ? 'css' : args.path.endsWith('.json') ? 'json'
             : LOADABLE_SCRIPT_EXTENSIONS.test(args.path) ? 'tsx' : null;
-          if (loader === null) return { errors: [{ text: redactSecrets(`nepodporovaný typ súboru pre import: ${args.path}`) }] };
+          /* Same prefix as the AST guard: the refusal is a security finding, so autofix never sends it to the AI. */
+          if (loader === null) return { errors: [{ text: redactSecrets(`[sandbox_policy_blocked:unsupported_import] nepodporovaný typ súboru pre import: ${args.path}`) }] };
           /* resolveDir: esbuild pre custom namespace ignoruje resolveDir z onLoad.
              Používame importer path (bez namespace prefixu) ako base directory */
           const importerPath = ((args as unknown as { importer?: string }).importer)?.replace(/^[^:]+:/, '') ?? '';

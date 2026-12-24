@@ -5,6 +5,7 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
+  type MutableRefObject,
 } from "react";
 import { useStore, type AppState } from "../../stores/useAppStore";
 import { filesFor, type VfsFile } from "../../lib/vfs/filesFor";
@@ -25,6 +26,14 @@ import { CodeEditorPane } from "../editor/CodeEditorPane";
 import { FileTabs } from "../editor/FileTabs";
 import { FuzzySearch } from "../editor/FuzzySearch";
 import { markersFor } from "../editor/lintMarkers";
+/** Tabs handed over to the session of the snapshot that a save has just created. */
+interface TabHandoff {
+  projectId: string;
+  epoch: number;
+  snapshotId: string;
+  names: string[];
+  active: string | null;
+}
 const noErrors: Array<{ file: string; message: string }> = [];
 export function CodePane() {
   const state = useStore(),
@@ -32,6 +41,7 @@ export function CodePane() {
       subscribePersistenceScope,
       () => persistenceScope().epoch,
     );
+  const handoff = useRef<TabHandoff | null>(null);
   const databaseName = persistenceScope().databaseName;
   const scope = useMemo(() => ({ databaseName, epoch }), [databaseName, epoch]);
   const snapshot = state.edSnap();
@@ -62,6 +72,7 @@ export function CodePane() {
       scope={scope}
       initial={base}
       files={state.vfs[snapshot.id] ?? filesFor(snapshot)}
+      handoff={handoff}
     />
   );
 }
@@ -70,20 +81,36 @@ function CodeSession({
   scope,
   initial,
   files,
+  handoff,
 }: {
   state: AppState;
   scope: ReturnType<typeof persistenceScope>;
   initial: CodeEditBase;
   files: VfsFile[];
+  handoff: MutableRefObject<TabHandoff | null>;
 }) {
-  const first = files.find((file) => file.name === state.edFile) ?? files[0];
+  const [opened] = useState(() => {
+    const kept = handoff.current;
+    const own =
+      kept?.projectId === initial.projectId &&
+      kept.epoch === initial.epoch &&
+      kept.snapshotId === initial.snapshotId;
+    const wanted = own ? kept.active : state.edFile;
+    const first = files.find((file) => file.name === wanted) ?? files[0];
+    const names = own ? kept.names : first ? [first.name] : [];
+    return {
+      active: first?.name ?? null,
+      tabs: names.flatMap((name) => {
+        const file = files.find((item) => item.name === name);
+        return file
+          ? [{ name, saved: file.content, draft: file.content }]
+          : [];
+      }),
+    };
+  });
   const [base, setBase] = useState(initial),
-    [tabs, setTabs] = useState<CodeTab[]>(
-      first
-        ? [{ name: first.name, saved: first.content, draft: first.content }]
-        : [],
-    ),
-    [active, setActive] = useState<string | null>(first?.name ?? null);
+    [tabs, setTabs] = useState<CodeTab[]>(opened.tabs),
+    [active, setActive] = useState<string | null>(opened.active);
   const [ready, setReady] = useState(false),
     [error, setError] = useState(""),
     [stale, setStale] = useState(false),
@@ -312,6 +339,15 @@ function CodeSession({
           base,
         ),
         created = useStore.getState().liveId;
+      // The new snapshot remounts this pane; keep the user's open files.
+      if (created && created !== base.liveId)
+        handoff.current = {
+          projectId: base.projectId,
+          epoch: base.epoch,
+          snapshotId: created,
+          names: tabs.map((t) => t.name),
+          active,
+        };
       const committed = await pending;
       if (committed) {
         await clearCodeDraft(scope, base);
@@ -453,6 +489,7 @@ function CodeSession({
           closeDisabled={saving}
           onSelect={(name) => {
             setActive(name);
+            state.setEdFile(name);
             backup(tabs, name);
           }}
           onClose={close}

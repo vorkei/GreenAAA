@@ -63,12 +63,7 @@ test.describe('job client: SSE → polling, výpadky siete', () => {
     expect(jobs[0]).toMatchObject({ key: posts[0].key, state: 'succeeded' });
   });
 
-  /* FIXME(F1, REPORT.md): the durable job row loses events — server/index.ts:512 fires `void flushJob()`
-     without awaiting while server/agent/jobs.ts:189-197 appendEvents is a non-atomic read-modify-write,
-     so concurrent batches overwrite each other (an 18-event run is stored as [file_done, done]).
-     Recovery then polls a succeeded job with no stage/validation/done after `seen` and ends silently
-     without review or message (F2). Re-enable when F1 is fixed. */
-  test.fixme('1b chaos: SSE sa preruší uprostred + 1,5 s výpadok → reconnecting → polling → review', async ({ page, request }) => {
+  test('1b chaos: SSE sa preruší uprostred + 1,5 s výpadok → reconnecting → polling → review', async ({ page, request }) => {
     const user = uniqueUser('jobs-b');
     const posts = recordPosts(page);
     let outageUntil = 0, polls = 0, failedPolls = 0;

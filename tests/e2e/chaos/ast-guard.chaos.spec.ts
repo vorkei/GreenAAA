@@ -53,10 +53,7 @@ test.describe('štít AST guardu', () => {
     await expect(page.locator('#previewFrame')).toHaveCount(0);
   });
 
-  /* FIXME(F4, REPORT.md): the non-script import refusal (server/sandbox/builder.ts:75) carries no
-     `[sandbox_policy_blocked:` prefix, so server/agent/autofix.ts:101 isSecurityBlock() treats it as a
-     repairable compiler error: the project incl. src/evil.txt is sent to the AI (1 paid attempt, attempts:1). */
-  test.fixme("5 chaos: import './evil.txt' → autofix sa nespustí (0 volaní AI)", async ({ page, request }) => {
+  test("5 chaos: import './evil.txt' → autofix sa nespustí (0 volaní AI)", async ({ page, request }) => {
     await preview(page, 'ast-evil');
     await expect(buildFailed(page)).toContainText('evil.txt');
     await expectRepairBlocked(page, request);

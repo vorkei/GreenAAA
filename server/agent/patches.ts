@@ -86,18 +86,13 @@ export async function requestPatch(provider:AIProvider,request:GenerateRequest,p
  const base=patchBase(request.context.files);
  if(!plan.filesPlanned.length||new Set(plan.filesPlanned).size!==plan.filesPlanned.length||plan.filesPlanned.some(p=>!isPatchPath(p)))throw new PatchError();
  const payload=JSON.stringify({prompt:request.prompt,mode:request.mode,plan,plannedFiles:plan.filesPlanned,context:{...request.context,files:undefined},files:[...base.values()]});
- // Second paid call only when the reply is not JSON at all. A truncated, conflicting or
- // schema-invalid patch fails immediately: repeating it costs money and rarely helps.
- for(let attempt=0;attempt<2;attempt++){
-  const userContent=attempt===0?payload:`Predchádzajúci patch výstup nebol platný JSON. Vráť VÝHRADNE čistý platný JSON objekt podľa schémy (bez markdownu a bez komentárov):\n${payload}`;
-  const response=await provider.complete([{role:'system',content:PATCH_SYSTEM},{role:'user',content:userContent}],{maxTokens:generationOutputBudget(provider),temperature:attempt===0?0.1:0,signal});
-  signal?.throwIfAborted();
-  if(response.finishReason==='length')throw new PatchError();
-  assertSecretFreeModelText(response.text);
-  let value:unknown;try{value=parsePatchJson(response.text);}catch{continue;}
-  return materializePatch(request.context.files,value,plan.filesPlanned);
- }
- throw new PatchError();
+ const response=await provider.complete([{role:'system',content:PATCH_SYSTEM},{role:'user',content:payload}],{maxTokens:generationOutputBudget(provider),temperature:0.1,signal});
+ signal?.throwIfAborted();if(response.finishReason==='length')throw new PatchError();
+ assertSecretFreeModelText(response.text);
+ // Jediný pokus: konfliktný (stale sha), orezaný ani neplatný patch sa zámerne neopakuje.
+ // parsePatchJson toleruje markdown obaly, čím znižuje počet neplatných odpovedí bez retry.
+ let value:unknown;try{value=parsePatchJson(response.text);}catch{throw new PatchError();}
+ return materializePatch(request.context.files,value,plan.filesPlanned);
 }
 
 /** Build diagnostics select the affected files; the same exact-source validator applies.

@@ -79,6 +79,15 @@ describe('bezpečnostné nálezy AST guardu sa nikdy neposielajú AI', () => {
     expect(provider.complete).not.toHaveBeenCalled();
   });
 
+  it('reálny HostExecutor: import ne-skriptového súboru sa neposiela AI', async () => {
+    const provider = patching(), beforeAi = vi.fn(async () => {});
+    const result = await autofixLoop(provider, [{ path: 'src/main.tsx', content: "import './evil.txt';\nexport {};\n" }, { path: 'src/evil.txt', content: 'x' }], { executor: new HostExecutor(), beforeAi });
+    expect(result).toMatchObject({ ok: false, attempts: 0, blocked: 'security' });
+    expect(result.buildErrors[0].message).toContain('nepodporovaný typ súboru pre import: src/evil.txt');
+    expect(provider.complete).not.toHaveBeenCalled();
+    expect(beforeAi).not.toHaveBeenCalled();
+  });
+
   it('AI patch, ktorý zavedie guard nález, sa zahodí a slučka skončí bez ďalšieho pokusu', async () => {
     const provider = patching('fake', '\neval("x")');
     const execute = vi.fn<SandboxExecutor['execute']>().mockResolvedValueOnce(badBuild).mockResolvedValue(guardBuild);

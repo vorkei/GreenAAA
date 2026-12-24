@@ -126,9 +126,7 @@ test.describe('publish a rollback', () => {
     await expect(publishDialog(page)).toBeVisible();
   });
 
-  // F5 (REPORT.md): PublishDialog.tsx:137 passes liveVersion={null} to RollbackDialog, but once a stable address exists
-  // service.ts:299-300 requires expectedVersion === current version → the second rollback ends with 409 publish_live_conflict.
-  test.fixme('4 chaos: druhý rollback (späť na novšiu verziu) z toho istého dialógu', async ({ page, request }) => {
+  test('4 chaos: druhý rollback (späť na novšiu verziu) z toho istého dialógu', async ({ page, request }) => {
     const user = uniqueUser('pub-twice');
     await login(page, user, { seed: 'clean' });
     await openSeededProject(page);
