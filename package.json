@@ -24,6 +24,7 @@
     "product:weekly-report": "tsx scripts/product-weekly-report.ts",
     "auth:log-retention": "tsx scripts/auth-log-retention.ts",
     "account:closure-queue": "tsx scripts/account-closure-queue.ts",
+    "account:erase": "tsx scripts/account-erasure.ts",
     "templates:verify": "tsx scripts/verify-blueprints.ts",
     "ai:intent-eval": "tsx scripts/eval-intent.ts",
     "zip:verify": "tsx scripts/verify-project-zip.ts",
