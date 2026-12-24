@@ -7,6 +7,8 @@ import { hashPassword, verifyPassword, isValidEmail, isStrongEnoughPassword } fr
 import { signToken, verifyToken, newCsrfToken } from './tokens';
 import { cloudBearer, CLOUD_AUTH_HEADER, type CloudAuth } from './cloud';
 import { effectivePlan } from './plans';
+import { makeSyncRateLimiter } from '../security/rateLimit';
+import { clientIp } from '../security/clientIp';
 
 /* WS-1 Auth routes: /api/auth/register | login | logout | me
    Cookie policy: lov_token = httpOnly JWT; lov_csrf = readable double-submit token.
@@ -106,12 +108,28 @@ export function authRouter(deps: AuthDeps) {
   const q = ROW(deps.db);
   const router = new Hono();
 
+  /* P0: rate limity na auth endpoinitoch (predtým žiadne — brute-force login,
+     email bombing cez forgot-password). IP bucket cez clientIp (trusted proxy),
+     e-mail bucket bráni distribuovanému brute-force na jeden účet. Limiter je
+     in-memory per proces (pilot tradeoff ako ostatné limity v repozitári). */
+  const limits = {
+    loginIp: makeSyncRateLimiter(10),
+    loginEmail: makeSyncRateLimiter(5),
+    registerIp: makeSyncRateLimiter(5),
+    forgotIp: makeSyncRateLimiter(5),
+    forgotEmail: makeSyncRateLimiter(3),
+    resetIp: makeSyncRateLimiter(10),
+    verifyIp: makeSyncRateLimiter(10),
+    resendUser: makeSyncRateLimiter(3)
+  };
+
   router.post('/api/auth/register', async (c) => {
     const parsed = CredentialsSchema.safeParse(await c.req.json().catch(() => null));
     if (!parsed.success) return c.json({ error: 'invalid_credentials_format' }, 400);
     const email = parsed.data.email.trim().toLowerCase();
     if (!isValidEmail(email)) return c.json({ error: 'invalid_email' }, 400);
     if (!isStrongEnoughPassword(parsed.data.password)) return c.json({ error: 'weak_password' }, 400);
+    if (!limits.registerIp(`register_ip:${clientIp(c)}`)) return c.json({ error: 'rate_limit' }, 429);
 
     const existing = await q('SELECT id FROM users WHERE email = $1', [email]);
     if (existing.rows.length > 0) return c.json({ error: 'email_taken' }, 409);
@@ -144,6 +162,11 @@ export function authRouter(deps: AuthDeps) {
     if (!parsed.success) return c.json({ error: 'invalid_credentials_format' }, 400);
     const email = parsed.data.email.trim().toLowerCase();
 
+    // Limity pred overením hesla (bcrypt DoS) — IP bucket + bucket na účet.
+    if (!limits.loginIp(`login_ip:${clientIp(c)}`) || !limits.loginEmail(`login_email:${email}`)) {
+      return c.json({ error: 'rate_limit' }, 429);
+    }
+
     const found = await q('SELECT id, email, password_hash, plan, plan_expires_at FROM users WHERE email = $1', [email]);
     const user = found.rows[0];
     if (!user || !(await verifyPassword(parsed.data.password, user.password_hash))) {
@@ -172,6 +195,12 @@ export function authRouter(deps: AuthDeps) {
     if (!parsed.success) return c.json({ error: 'invalid_email' }, 400);
     const email = parsed.data.email.trim().toLowerCase();
     if (!isValidEmail(email)) return c.json({ error: 'invalid_email' }, 400);
+
+    // Limity PRED lookupom — odpoveď zostáva rovnaká pre existujúci/ne existujúci
+    // účet (žiadna enumerácia), 429 príde rovnako pre oba prípady.
+    if (!limits.forgotIp(`forgot_ip:${clientIp(c)}`) || !limits.forgotEmail(`forgot_email:${email}`)) {
+      return c.json({ error: 'rate_limit' }, 429);
+    }
 
     const found = await q('SELECT id, email FROM users WHERE email = $1', [email]);
     const user = found.rows[0];
@@ -216,6 +245,7 @@ export function authRouter(deps: AuthDeps) {
     const parsed = ResetPasswordSchema.safeParse(await c.req.json().catch(() => null));
     if (!parsed.success) return c.json({ error: 'invalid_reset_request' }, 400);
     if (!isStrongEnoughPassword(parsed.data.password)) return c.json({ error: 'weak_password' }, 400);
+    if (!limits.resetIp(`reset_ip:${clientIp(c)}`)) return c.json({ error: 'rate_limit' }, 429);
 
     const tokenHash = hashToken(parsed.data.token);
     const found = await deps.db.query(
@@ -237,6 +267,7 @@ export function authRouter(deps: AuthDeps) {
   router.post('/api/auth/verify-email', async (c) => {
     const parsed = z.object({ token: z.string().regex(/^[a-f0-9]{64}$/) }).safeParse(await c.req.json().catch(() => null));
     if (!parsed.success) return c.json({ error: 'invalid_verify_request' }, 400);
+    if (!limits.verifyIp(`verify_ip:${clientIp(c)}`)) return c.json({ error: 'rate_limit' }, 429);
     const found = await deps.db.query(
       'SELECT id, user_id FROM email_verification_tokens WHERE token_hash = $1 AND used_at IS NULL AND expires_at > now()',
       [hashToken(parsed.data.token)]
@@ -252,6 +283,7 @@ export function authRouter(deps: AuthDeps) {
   router.post('/api/auth/resend-verification', async (c) => {
     const user = await currentUser(c, deps.jwtSecret, deps.cloudAuth, deps.db);
     if (!user) return c.json({ error: 'unauthenticated' }, 401);
+    if (!limits.resendUser(`resend_${user.id}`)) return c.json({ error: 'rate_limit' }, 429);
     const row = await deps.db.query('SELECT email_verified_at FROM users WHERE id = $1', [user.id]);
     if (row.rows[0]?.email_verified_at) return c.json({ ok: true, alreadyVerified: true });
     if (!process.env.RESEND_API_KEY?.trim()) return c.json({ error: 'email_not_configured' }, 503);

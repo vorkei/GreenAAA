@@ -6,6 +6,8 @@ import { hashPassword } from './passwords';
 import { signToken, newCsrfToken } from './tokens';
 import { effectivePlan } from './plans';
 import { serializeCookie, parseCookie, TOKEN_COOKIE, CSRF_COOKIE } from './routes';
+import { makeSyncRateLimiter } from '../security/rateLimit';
+import { clientIp } from '../security/clientIp';
 
 const GOOGLE_ISSUER = 'https://accounts.google.com';
 const GOOGLE_AUTH_ENDPOINT = 'https://accounts.google.com/o/oauth2/v2/auth';
@@ -47,6 +49,8 @@ async function logAuth(db: DbLike, userId: string | null, action: 'register' | '
 
 export function googleAuthRouter(deps: GoogleAuthDeps, env: Record<string, string | undefined> = process.env) {
   const router = new Hono();
+  // P0: limit na Google start/credential (redirect spam + fetch na Google per request).
+  const googleIp = makeSyncRateLimiter(10);
 
   const getGoogleConfig = () => {
     const clientId = env.GOOGLE_CLIENT_ID?.trim();
@@ -74,6 +78,7 @@ export function googleAuthRouter(deps: GoogleAuthDeps, env: Record<string, strin
   });
 
   router.get('/api/auth/google', (c) => {
+    if (!googleIp(`google_start_ip:${clientIp(c)}`)) return c.json({ error: 'rate_limit' }, 429);
     const config = getGoogleConfig();
     if (!config.configured || !config.clientId) {
       return c.json({ error: 'google_auth_not_configured' }, 503);
@@ -229,6 +234,7 @@ export function googleAuthRouter(deps: GoogleAuthDeps, env: Record<string, strin
 
   // Direct ID Token / credential exchange (Google Identity Services / One Tap / Firebase)
   router.post('/api/auth/google/credential', async (c) => {
+    if (!googleIp(`google_cred_ip:${clientIp(c)}`)) return c.json({ error: 'rate_limit' }, 429);
     const config = getGoogleConfig();
     if (!config.configured) return c.json({ error: 'google_auth_not_configured' }, 503);
     const body = await c.req.json().catch(() => null) as { credential?: string; idToken?: string } | null;
