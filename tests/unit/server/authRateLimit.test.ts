@@ -112,7 +112,7 @@ describe('P0 rate limity na /api/auth/*', () => {
   it('verify-email: 11. pokus s platným formátom tokenu je odmietnutý', async () => {
     for (let i = 0; i < 10; i++) {
       const res = await post(authApp, '/api/auth/verify-email', { token: 'b'.repeat(64) });
-      expect(res.status).toBe(400);
+      expect(res.status).toBe(401);
     }
     const eleventh = await post(authApp, '/api/auth/verify-email', { token: 'b'.repeat(64) });
     expect(eleventh.status).toBe(429);

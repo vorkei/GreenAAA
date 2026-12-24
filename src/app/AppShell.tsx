@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { useStore } from '../stores/useAppStore';
 import { LoginScreen } from '../components/LoginScreen';
 import { AI_QUOTA_CHANGED } from '../services/ai/usage';
-import { fetchAuthStatus, type AuthStatus } from '../services/auth';
+import { authApi, fetchAuthStatus, type AuthStatus } from '../services/auth';
 import { selectPersistenceScope } from '../services/persistence/projectStore';
 import { apiUrl } from '../lib/api';
 import { AiModelsSchema } from '../../shared/aiModels';
@@ -47,6 +47,18 @@ export function AppShell() {
     const url = new URL(window.location.href);
     url.searchParams.delete('github');
     window.history.replaceState(null, '', url.toString());
+  }, [authState.state]);
+
+  /* Odkaz z overovacieho e-mailu: server ho prijme iba pre práve prihlásený účet. */
+  useEffect(() => {
+    if (authState.state !== 'authenticated') return;
+    const url = new URL(window.location.href);
+    const token = url.searchParams.get('verify_token');
+    if (!token) return;
+    url.searchParams.delete('verify_token');
+    window.history.replaceState(null, '', url.toString());
+    void authApi.verifyEmail(token).then(res => useStore.getState().toast(
+      res.ok ? 'E-mail bol potvrdený' : 'Odkaz na potvrdenie e-mailu neplatí pre tento účet alebo expiroval', res.ok ? 'ok' : 'err'));
   }, [authState.state]);
 
   /* Stripe Checkout návrat: ?billing=success|cancel → toast + vyčistiť URL. */

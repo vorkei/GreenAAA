@@ -80,10 +80,10 @@ async function issueVerificationToken(db: DbLike, userId: string, email: string)
   );
   const base = (process.env.LOV_APP_URL || 'http://localhost:5173/').replace(/\/$/, '');
   await sendMail(email, 'Potvrdenie e-mailu — VORKEI Builder',
-    `Potvrď svoj e-mail odkazom (platný 24 hodín):\n${base}/?verify_token=${raw}`);
+    `Potvrď svoj e-mail odkazom (platný 24 hodín). Otvor ho v prehliadači, kde si prihlásený:\n${base}/?verify_token=${raw}\n\nAk si si účet nevytvoril ty, správu ignoruj.`);
 }
 
-interface UserRow { id: string; email: string; password_hash: string; plan: string; plan_expires_at?: unknown }
+interface UserRow { id: string; email: string; password_hash: string; plan: string; plan_expires_at?: unknown; session_version?: number }
 type Query = (sql: string, params: unknown[]) => Promise<{ rows: UserRow[] }>;
 
 const ROW = (db: DbLike): Query => (sql, params) => db.query(sql, params) as Promise<{ rows: UserRow[] }>;
@@ -103,6 +103,9 @@ async function logAuth(db: DbLike, userId: string | null, action: 'register' | '
     await db.query('INSERT INTO auth_log (id, user_id, action) VALUES ($1, $2, $3)', [crypto.randomUUID(), userId, action]);
   } catch { /* audit log nesmie zablokovať auth flow */ }
 }
+
+/** Compared against when the account does not exist, so login time does not reveal it. */
+let decoyHash: Promise<string> | undefined;
 
 export function authRouter(deps: AuthDeps) {
   const q = ROW(deps.db);
@@ -167,16 +170,18 @@ export function authRouter(deps: AuthDeps) {
       return c.json({ error: 'rate_limit' }, 429);
     }
 
-    const found = await q('SELECT id, email, password_hash, plan, plan_expires_at FROM users WHERE email = $1', [email]);
+    const found = await q('SELECT id, email, password_hash, plan, plan_expires_at, session_version FROM users WHERE email = $1', [email]);
     const user = found.rows[0];
-    if (!user || !(await verifyPassword(parsed.data.password, user.password_hash))) {
+    decoyHash ??= hashPassword(crypto.randomBytes(32).toString('hex'));
+    const passwordOk = await verifyPassword(parsed.data.password, user?.password_hash ?? await decoyHash);
+    if (!user || !passwordOk) {
       await logAuth(deps.db, user?.id ?? null, 'login_failed');
       return c.json({ error: 'invalid_credentials' }, 401);
     }
     await logAuth(deps.db, user.id, 'login');
 
     const plan = effectivePlan(user);
-    const token = await signToken({ sub: user.id, email: user.email, plan }, deps.jwtSecret);
+    const token = await signToken({ sub: user.id, email: user.email, plan, sv: Number(user.session_version ?? 0) }, deps.jwtSecret);
     c.res.headers.append('Set-Cookie', serializeCookie(TOKEN_COOKIE, token, cookieOpts(7 * 24 * 3600)));
     c.res.headers.append('Set-Cookie', serializeCookie(CSRF_COOKIE, newCsrfToken(), { ...cookieOpts(7 * 24 * 3600), httpOnly: false }));
     return c.json({ user: { id: user.id, email: user.email, plan } });
@@ -223,7 +228,8 @@ export function authRouter(deps: AuthDeps) {
       // a e-mailom — kto čítal logy, vedel resetovať ľubovoľný účet). Bez
       // nakonfigurovaného RESEND sa e-mail neodošle; token zostáva iba ako
       // hash v DB a po 30 minútach expiruje.
-      await sendMail(user.email, 'Obnovenie hesla — VORKEI Builder',
+      // Nečaká sa: trvanie odoslania by prezradilo, že účet existuje. sendMail nikdy nevyhodí chybu.
+      void sendMail(user.email, 'Obnovenie hesla — VORKEI Builder',
         `Požiadal si o obnovenie hesla. Odkaz je platný 30 minút:\n${resetUrl}`);
     }
     return c.json({ ok: true });
@@ -235,36 +241,48 @@ export function authRouter(deps: AuthDeps) {
     if (!isStrongEnoughPassword(parsed.data.password)) return c.json({ error: 'weak_password' }, 400);
     if (!limits.resetIp(`reset_ip:${clientIp(c)}`)) return c.json({ error: 'rate_limit' }, 429);
 
-    const tokenHash = hashToken(parsed.data.token);
-    const found = await deps.db.query(
-      'SELECT id, user_id FROM password_reset_tokens WHERE token_hash = $1 AND used_at IS NULL AND expires_at > now()',
-      [tokenHash]
-    ) as { rows: Array<{ id: string; user_id: string }> };
-    const row = found.rows[0];
-    if (!row) return c.json({ error: 'invalid_or_expired_reset_token' }, 400);
-
     const passwordHash = await hashPassword(parsed.data.password);
-    // Reset e-mail preukáže vlastníctvo adresy → účet sa označí ako verifikovaný
-    // (recovery cesta aj pre predtým predregistrované účty).
-    await deps.db.query('UPDATE users SET password_hash = $1, email_verified_at = COALESCE(email_verified_at, now()) WHERE id = $2', [passwordHash, row.user_id]);
-    await deps.db.query('UPDATE password_reset_tokens SET used_at = now() WHERE user_id = $1 AND used_at IS NULL', [row.user_id]);
-    return c.json({ ok: true });
+    if (!deps.db.transaction) return c.json({ error: 'identity_unavailable' }, 503);
+    const done = await deps.db.transaction(async tx => {
+      // Token sa overí a spotrebuje jedným príkazom — súbežné použitie uspeje najviac raz.
+      const used = await tx.query(
+        'UPDATE password_reset_tokens SET used_at = now() WHERE token_hash = $1 AND used_at IS NULL AND expires_at > now() RETURNING user_id',
+        [hashToken(parsed.data.token)]
+      ) as { rows: Array<{ user_id: string }> };
+      const userId = used.rows[0]?.user_id;
+      if (!userId) return false;
+      // Reset e-mail preukáže vlastníctvo adresy → účet sa označí ako verifikovaný.
+      // Zvýšenie session_version zneplatní všetky skôr vydané prihlásenia.
+      await tx.query(
+        'UPDATE users SET password_hash = $1, session_version = session_version + 1, email_verified_at = COALESCE(email_verified_at, now()) WHERE id = $2',
+        [passwordHash, userId]
+      );
+      await tx.query('UPDATE password_reset_tokens SET used_at = now() WHERE user_id = $1 AND used_at IS NULL', [userId]);
+      return true;
+    });
+    return done ? c.json({ ok: true }) : c.json({ error: 'invalid_or_expired_reset_token' }, 400);
   });
 
-  // P0: potvrdenie e-mailu jednorazovým tokenom z e-mailu (hash v DB, 24 h).
+  /* P0: potvrdenie e-mailu jednorazovým tokenom (hash v DB, 24 h). Vyžaduje prihlásenie
+     do TOHO ISTÉHO účtu: samotný klik majiteľa schránky nesmie overiť účet, ktorý na jeho
+     adresu založil niekto iný a pozná k nemu heslo. */
   router.post('/api/auth/verify-email', async (c) => {
     const parsed = z.object({ token: z.string().regex(/^[a-f0-9]{64}$/) }).safeParse(await c.req.json().catch(() => null));
     if (!parsed.success) return c.json({ error: 'invalid_verify_request' }, 400);
     if (!limits.verifyIp(`verify_ip:${clientIp(c)}`)) return c.json({ error: 'rate_limit' }, 429);
-    const found = await deps.db.query(
-      'SELECT id, user_id FROM email_verification_tokens WHERE token_hash = $1 AND used_at IS NULL AND expires_at > now()',
-      [hashToken(parsed.data.token)]
-    ) as { rows: Array<{ id: string; user_id: string }> };
-    const row = found.rows[0];
-    if (!row) return c.json({ error: 'invalid_or_expired_verify_token' }, 400);
-    await deps.db.query('UPDATE users SET email_verified_at = COALESCE(email_verified_at, now()) WHERE id = $1', [row.user_id]);
-    await deps.db.query('UPDATE email_verification_tokens SET used_at = now() WHERE id = $1', [row.id]);
-    return c.json({ ok: true });
+    const user = await currentUser(c, deps.jwtSecret, deps.cloudAuth, deps.db);
+    if (!user) return c.json({ error: 'unauthenticated' }, 401);
+    if (!deps.db.transaction) return c.json({ error: 'identity_unavailable' }, 503);
+    const done = await deps.db.transaction(async tx => {
+      const used = await tx.query(
+        'UPDATE email_verification_tokens SET used_at = now() WHERE token_hash = $1 AND user_id = $2 AND used_at IS NULL AND expires_at > now() RETURNING id',
+        [hashToken(parsed.data.token), user.id]
+      );
+      if (!used.rows.length) return false;
+      await tx.query('UPDATE users SET email_verified_at = COALESCE(email_verified_at, now()) WHERE id = $1', [user.id]);
+      return true;
+    });
+    return done ? c.json({ ok: true }) : c.json({ error: 'invalid_or_expired_verify_token' }, 400);
   });
 
   // P0: znovuodoslanie verifikačného e-mailu prihlásenému neverifikovanému účtu.
@@ -317,8 +335,9 @@ export async function currentUser(
   const claims = await verifyToken(token, jwtSecret);
   if (!claims) return null;
   if (db) {
-    const result = await db.query('SELECT id, email, plan, plan_expires_at FROM users WHERE id=$1', [claims.sub]);
+    const result = await db.query('SELECT id, email, plan, plan_expires_at, session_version FROM users WHERE id=$1', [claims.sub]);
     const row = result.rows[0];
+    if (row && Number(row.session_version ?? 0) !== (claims.sv ?? 0)) return null; // revoked session
     return row ? { id: row.id, email: row.email, plan: effectivePlan(row) } : null;
   }
   throw new Error('identity_database_required');

@@ -20,8 +20,12 @@ export function LoginScreen({ onAuthenticated }: Props) {
   );
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(() =>
+    new URLSearchParams(window.location.search).get('error') === 'google_email_not_verified'
+      ? 'Účet s týmto e-mailom už existuje, ale e-mail nie je overený. Obnov si heslo cez „Zabudnuté heslo?“ a potom sa prihlás cez Google.' : null);
+  // Overenie e-mailu dokončí AppShell až po prihlásení do toho istého účtu.
+  const [notice, setNotice] = useState<string | null>(() =>
+    new URLSearchParams(window.location.search).get('verify_token') ? 'Prihlás sa a dokončíme potvrdenie e-mailu.' : null);
   const [emailTakenHint, setEmailTakenHint] = useState(false);
   const [busy, setBusy] = useState(false);
   const [googleEnabled, setGoogleEnabled] = useState(false);
@@ -32,19 +36,6 @@ export function LoginScreen({ onAuthenticated }: Props) {
     }
     authApi.googleStatus().then((st) => {
       if (st.configured) setGoogleEnabled(true);
-    });
-  }, []);
-
-  // P0 (R1 F-03): spracovanie ?verify_token= z verifikačného e-mailu.
-  useEffect(() => {
-    const token = new URLSearchParams(window.location.search).get('verify_token');
-    if (!token) return;
-    authApi.verifyEmail(token).then((res) => {
-      const url = new URL(window.location.href);
-      url.searchParams.delete('verify_token');
-      window.history.replaceState(null, '', url.toString());
-      if (res.ok) setNotice('E-mail bol potvrdený. Účet teraz môžeš prepojiť s Googlom.');
-      else setError('Odkaz na potvrdenie e-mailu je neplatný alebo expiroval.');
     });
   }, []);
 

@@ -27,6 +27,7 @@ interface UserRow {
   plan: string;
   plan_expires_at?: unknown;
   email_verified_at?: unknown;
+  session_version?: number;
 }
 
 function cookieOpts(maxAgeSeconds: number) {
@@ -171,7 +172,7 @@ export function googleAuthRouter(deps: GoogleAuthDeps, env: Record<string, strin
 
     // 1. Look up user by identity_links (issuer + subject)
     const linkedResult = await deps.db.query(
-      `SELECT u.id, u.email, u.password_hash, u.plan, u.plan_expires_at
+      `SELECT u.id, u.email, u.password_hash, u.plan, u.plan_expires_at, u.session_version
        FROM identity_links l
        JOIN users u ON u.id = l.user_id
        WHERE l.issuer = $1 AND l.subject = $2`,
@@ -186,7 +187,7 @@ export function googleAuthRouter(deps: GoogleAuthDeps, env: Record<string, strin
     } else {
       // 2. Look up existing user by email
       const emailResult = await deps.db.query(
-        'SELECT id, email, password_hash, plan, plan_expires_at, email_verified_at FROM users WHERE email = $1',
+        'SELECT id, email, password_hash, plan, plan_expires_at, email_verified_at, session_version FROM users WHERE email = $1',
         [email]
       ) as { rows: UserRow[] };
 
@@ -224,7 +225,7 @@ export function googleAuthRouter(deps: GoogleAuthDeps, env: Record<string, strin
     await logAuth(deps.db, user.id, isNewUser ? 'register' : 'login');
 
     const plan = effectivePlan(user);
-    const token = await signToken({ sub: user.id, email: user.email, plan: (plan as Plan) }, deps.jwtSecret);
+    const token = await signToken({ sub: user.id, email: user.email, plan: (plan as Plan), sv: Number(user.session_version ?? 0) }, deps.jwtSecret);
 
     c.res.headers.append('Set-Cookie', serializeCookie(TOKEN_COOKIE, token, cookieOpts(7 * 24 * 3600)));
     c.res.headers.append('Set-Cookie', serializeCookie(CSRF_COOKIE, newCsrfToken(), { ...cookieOpts(7 * 24 * 3600), httpOnly: false }));
@@ -272,7 +273,7 @@ export function googleAuthRouter(deps: GoogleAuthDeps, env: Record<string, strin
     const subject = payload.sub;
 
     const linkedResult = await deps.db.query(
-      `SELECT u.id, u.email, u.password_hash, u.plan, u.plan_expires_at
+      `SELECT u.id, u.email, u.password_hash, u.plan, u.plan_expires_at, u.session_version
        FROM identity_links l
        JOIN users u ON u.id = l.user_id
        WHERE l.issuer = $1 AND l.subject = $2`,
@@ -286,7 +287,7 @@ export function googleAuthRouter(deps: GoogleAuthDeps, env: Record<string, strin
       user = linkedResult.rows[0];
     } else {
       const emailResult = await deps.db.query(
-        'SELECT id, email, password_hash, plan, plan_expires_at, email_verified_at FROM users WHERE email = $1',
+        'SELECT id, email, password_hash, plan, plan_expires_at, email_verified_at, session_version FROM users WHERE email = $1',
         [email]
       ) as { rows: UserRow[] };
 
@@ -321,7 +322,7 @@ export function googleAuthRouter(deps: GoogleAuthDeps, env: Record<string, strin
     await logAuth(deps.db, user.id, isNewUser ? 'register' : 'login');
 
     const plan = effectivePlan(user);
-    const token = await signToken({ sub: user.id, email: user.email, plan: (plan as Plan) }, deps.jwtSecret);
+    const token = await signToken({ sub: user.id, email: user.email, plan: (plan as Plan), sv: Number(user.session_version ?? 0) }, deps.jwtSecret);
 
     c.res.headers.append('Set-Cookie', serializeCookie(TOKEN_COOKIE, token, cookieOpts(7 * 24 * 3600)));
     c.res.headers.append('Set-Cookie', serializeCookie(CSRF_COOKIE, newCsrfToken(), { ...cookieOpts(7 * 24 * 3600), httpOnly: false }));

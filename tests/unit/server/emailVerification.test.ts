@@ -127,23 +127,57 @@ describe('P0 email verification + Google link hardening', () => {
     expect(logged).not.toContain('mail@example.test');
   });
 
+  const verify = (raw: string, cookie?: string) => authApp.request('/api/auth/verify-email', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...(cookie ? { Cookie: cookie } : {}) },
+    body: JSON.stringify({ token: raw })
+  });
+  const sessionOf = (res: Response) => 'lov_token=' + /lov_token=([^;]+)/.exec(res.headers.get('set-cookie') ?? '')![1];
+  const addVerifyToken = async (email: string, raw: string) => {
+    const id = (await db.query('SELECT id FROM users WHERE email=$1', [email])).rows[0].id;
+    await db.query('INSERT INTO email_verification_tokens (id,user_id,token_hash,expires_at) VALUES ($1,$2,$3,$4)',
+      ['t-' + raw[0], id, sha256(raw), new Date(Date.now() + 3600_000).toISOString()]);
+  };
+  const verifiedAt = async (email: string) => (await db.query('SELECT email_verified_at FROM users WHERE email=$1', [email])).rows[0].email_verified_at;
+
   it('verify-email potvrdí účet jednorazovým tokenom; opakované použitie zlyhá', async () => {
-    await db.query('INSERT INTO users (id,email,password_hash) VALUES ($1,$2,$3)', ['u1', 'u1@example.test', 'x']);
+    const cookie = sessionOf(await register('u1@example.test', 'password123'));
     const raw = 'a'.repeat(64);
-    await db.query(
-      'INSERT INTO email_verification_tokens (id,user_id,token_hash,expires_at) VALUES ($1,$2,$3,$4)',
-      ['t1', 'u1', sha256(raw), new Date(Date.now() + 3600_000).toISOString()]
-    );
-    const ok = await authApp.request('/api/auth/verify-email', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: raw })
+    await addVerifyToken('u1@example.test', raw);
+    expect((await verify(raw, cookie)).status).toBe(200);
+    expect(await verifiedAt('u1@example.test')).not.toBeNull();
+    expect((await verify(raw, cookie)).status).toBe(400);
+  });
+
+  it('klik obete na overovací odkaz neoverí účet, ktorý na jej adresu založil útočník', async () => {
+    await register('victim@example.test', 'attackerPass123');
+    const other = sessionOf(await register('other@example.test', 'password123'));
+    const raw = 'd'.repeat(64);
+    await addVerifyToken('victim@example.test', raw);
+    expect((await verify(raw)).status).toBe(401);
+    expect((await verify(raw, other)).status).toBe(400);
+    expect(await verifiedAt('victim@example.test')).toBeNull();
+    expect((await googleCallback('victim@example.test')).headers.get('location')).toContain('error=google_email_not_verified');
+  });
+
+  it('reset hesla zneplatní staré prihlásenia a token použije najviac raz', async () => {
+    const old = sessionOf(await register('s@example.test', 'password123'));
+    const me = (cookie: string) => authApp.request('/api/auth/me', { headers: { Cookie: cookie } });
+    expect((await me(old)).status).toBe(200);
+    const id = (await db.query('SELECT id FROM users WHERE email=$1', ['s@example.test'])).rows[0].id;
+    const raw = 'e'.repeat(64);
+    await db.query('INSERT INTO password_reset_tokens (id,user_id,token_hash,expires_at) VALUES ($1,$2,$3,$4)',
+      ['rt-e', id, sha256(raw), new Date(Date.now() + 3600_000).toISOString()]);
+    const reset = () => authApp.request('/api/auth/reset-password', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: raw, password: 'brandNew123' })
     });
-    expect(ok.status).toBe(200);
-    const user = await db.query('SELECT email_verified_at FROM users WHERE id=$1', ['u1']);
-    expect(user.rows[0].email_verified_at).not.toBeNull();
-    const replay = await authApp.request('/api/auth/verify-email', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: raw })
+    expect((await reset()).status).toBe(200);
+    expect((await reset()).status).toBe(400);
+    expect((await me(old)).status).toBe(401);
+    const login = await authApp.request('/api/auth/login', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: 's@example.test', password: 'brandNew123' })
     });
-    expect(replay.status).toBe(400);
+    expect((await me(sessionOf(login))).status).toBe(200);
   });
 
   it('Google callback na NEVERIFIKOVANÝ existujúci účet odmietne link aj session', async () => {
