@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { assertProductionRuntime, productionRuntimeViolations } from '../../../server/production';
+import { assertProductionRuntime, productionRuntimeViolations, assertNoAnonymousPublicBind } from '../../../server/production';
 
 type Env = Record<string, string | undefined>;
 
@@ -77,5 +77,14 @@ describe('production runtime profile', () => {
   it('requires loopback bind to be replaced by an explicit proxy bind', () => {
     expect(productionRuntimeViolations({ ...validProduction(), BIND: '127.0.0.1' }).some(v => v.includes('BIND'))).toBe(true);
     expect(productionRuntimeViolations({ ...validProduction(), BIND: undefined }).some(v => v.includes('BIND'))).toBe(true);
+  });
+});
+
+describe('anonymous public bind', () => {
+  it('refuses a non-loopback bind without auth', () => {
+    expect(() => assertNoAnonymousPublicBind({ BIND: '0.0.0.0' })).toThrow(/AUTH_ENABLED/);
+    expect(() => assertNoAnonymousPublicBind({ BIND: '::' })).toThrow();
+    for (const env of [{}, { BIND: '127.0.0.1' }, { BIND: '0.0.0.0', AUTH_ENABLED: '1' }, { BIND: '0.0.0.0', ALLOW_ANONYMOUS_PUBLIC_BIND: '1' }])
+      expect(() => assertNoAnonymousPublicBind(env)).not.toThrow();
   });
 });

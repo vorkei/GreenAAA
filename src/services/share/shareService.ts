@@ -4,6 +4,7 @@
  */
 
 import { apiUrl } from '../../lib/api';
+import { apiHeaders } from '../../lib/csrf';
 
 export interface InstantShareResponse {
   ok: boolean;
@@ -21,9 +22,9 @@ export async function createInstantShare(
   const url = apiUrl('/api/share/create');
   const res = await fetch(url, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json'
-    },
+    credentials: 'include',
+    // apiHeaders pridá X-CSRF-Token z lov_csrf cookie (auth režim ho vyžaduje).
+    headers: apiHeaders(),
     body: JSON.stringify({
       projectId,
       title,
@@ -36,7 +37,20 @@ export async function createInstantShare(
     throw new Error(data.error || `HTTP ${res.status}`);
   }
 
-  return (await res.json()) as InstantShareResponse;
+  const data = (await res.json()) as InstantShareResponse;
+  // Bez LOV_APP_URL server vráti iba /p/<id>; do schránky a QR kódu patrí úplná adresa.
+  return { ...data, shareUrl: new URL(data.shareUrl, window.location.origin).href };
+}
+
+/** Vlastník zruší verejný odkaz; obsah sa na serveri hneď zmaže. */
+export async function revokeInstantShare(shareId: string): Promise<void> {
+  const res = await fetch(apiUrl(`/api/share/${encodeURIComponent(shareId)}/revoke`), {
+    method: 'POST',
+    credentials: 'include',
+    headers: apiHeaders()
+  });
+  // 404 = odkaz už neexistuje (vypršal alebo bol zrušený), cieľ je splnený.
+  if (!res.ok && res.status !== 404) throw new Error(`HTTP ${res.status}`);
 }
 
 export async function getInstantShare(shareId: string) {

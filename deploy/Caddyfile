@@ -11,8 +11,25 @@ handle /api/* {
 	reverse_proxy app:8787
 }
 
+# Verejné zdieľané náhľady (server vracia 404, kým nie je SHARE_ENABLED=1)
+handle /p/* {
+	reverse_proxy app:8787
+}
+
+# Caddy pri reverse_proxy automaticky pripája X-Forwarded-For s IP klienta.
+# Pre rate limity (server/security/clientIp.ts) nastav v .env TRUSTED_PROXIES
+# na IP tohto proxy (docker network), inak si klienti za proxy zdieľajú bucket.
+
 # SPA fallback pre React Router bez deep 404
 handle {
+	# Iba statický obsah: /api a /p si vlastné CSP nastavujú samy.
+	header {
+		Content-Security-Policy "frame-ancestors 'self'"
+		X-Frame-Options SAMEORIGIN
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		Strict-Transport-Security "max-age=31536000"
+	}
 	try_files {path} /index.html
 	file_server
 }

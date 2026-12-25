@@ -11,11 +11,29 @@ services:
     port: 8787
     healthCheckPath: /api/health
     envVars:
-      # !! NODE_ENV NEnastavuj na production — server ho blokuje public deploy guardom !!
+      # P0: produkčný profil ZAPNUTÝ — server sa pri štarte ODMIETNE spustiť,
+      # kým operátor nedoplní všetky fail-closed predpoklady (server/production.ts):
+      # DATABASE_URL, JWT_SECRET, DATABASE_SCHEMA_SHA256, HTTPS origins + LOV_APP_URL,
+      # GITHUB_SESSION_SECRET, izolovaný sandbox runner a provider key.
+      # sync:false = doplní sa v Render dashboarde; bez nich boot zlyhá (zámer:
+      # žiadny verejný štart bez auth a bez kompletniej konfigurácie).
+      - key: NODE_ENV
+        value: production
+      - key: AUTH_ENABLED
+        value: "1"
       - key: BIND
         value: 0.0.0.0
       - key: PORT
         value: 8787
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: DATABASE_SCHEMA_SHA256
+        sync: false
+      # Bez kľúča sa neodošle obnovenie hesla ani overenie e-mailu.
+      - key: RESEND_API_KEY
+        sync: false
       - key: MISTRAL_API_KEY
         sync: false
       - key: MISTRAL_MODEL
@@ -32,10 +50,25 @@ services:
         sync: false
       - key: GITHUB_SESSION_SECRET
         sync: false
+      # Pozor: /data/sessions vyžaduje pripojený perzistentný Render Disk,
+      # inak zašifrované OAuth session pri redeployi zaniknú.
       - key: GITHUB_SESSION_DIR
         value: /data/sessions
+      - key: SANDBOX_MODE
+        value: isolated
+      - key: SANDBOX_RUNNER_URL
+        sync: false
+      - key: SANDBOX_RUNNER_TOKEN
+        sync: false
       - key: AI_GENERATION_ENABLED
         value: "1"
+      # Billing, publish aj legacy share zostávajú v produkcii VYPNUTÉ (production.ts).
+      - key: BILLING_ENABLED
+        value: "0"
+      - key: PUBLICPUBLISH_ENABLED
+        value: "0"
+      - key: SHARE_ENABLED
+        value: "0"
 
   # Frontend: Caddy s natívaným buildom UI + reverse proxy /api -> lov-devil-api
   - type: web

@@ -9,8 +9,11 @@ export function allowedOrigins(raw = process.env.GITHUB_ALLOWED_ORIGINS ?? "", p
   }
   return result;
 }
+/** Exact allowlist. Anyone can publish on *.lovable.app, so those hosts are trusted only by
+ *  explicit opt-in (TRUST_LOVABLE_ORIGINS=1) and never in production — list exact origins there. */
 export function isTrustedOrigin(origin: string, allowed: Set<string>): boolean {
   if (allowed.has(origin)) return true;
+  if (process.env.TRUST_LOVABLE_ORIGINS !== "1" || process.env.NODE_ENV === "production") return false;
   try {
     const url = new URL(origin);
     if (url.protocol !== "https:") return false;

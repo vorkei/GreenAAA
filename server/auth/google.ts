@@ -6,6 +6,8 @@ import { hashPassword } from './passwords';
 import { signToken, newCsrfToken } from './tokens';
 import { effectivePlan } from './plans';
 import { serializeCookie, parseCookie, TOKEN_COOKIE, CSRF_COOKIE } from './routes';
+import { makeSyncRateLimiter } from '../security/rateLimit';
+import { clientIp } from '../security/clientIp';
 
 const GOOGLE_ISSUER = 'https://accounts.google.com';
 const GOOGLE_AUTH_ENDPOINT = 'https://accounts.google.com/o/oauth2/v2/auth';
@@ -24,6 +26,8 @@ interface UserRow {
   password_hash: string;
   plan: string;
   plan_expires_at?: unknown;
+  email_verified_at?: unknown;
+  session_version?: number;
 }
 
 function cookieOpts(maxAgeSeconds: number) {
@@ -46,6 +50,8 @@ async function logAuth(db: DbLike, userId: string | null, action: 'register' | '
 
 export function googleAuthRouter(deps: GoogleAuthDeps, env: Record<string, string | undefined> = process.env) {
   const router = new Hono();
+  // P0: limit na Google start/credential (redirect spam + fetch na Google per request).
+  const googleIp = makeSyncRateLimiter(10);
 
   const getGoogleConfig = () => {
     const clientId = env.GOOGLE_CLIENT_ID?.trim();
@@ -73,6 +79,7 @@ export function googleAuthRouter(deps: GoogleAuthDeps, env: Record<string, strin
   });
 
   router.get('/api/auth/google', (c) => {
+    if (!googleIp(`google_start_ip:${clientIp(c)}`)) return c.json({ error: 'rate_limit' }, 429);
     const config = getGoogleConfig();
     if (!config.configured || !config.clientId) {
       return c.json({ error: 'google_auth_not_configured' }, 503);
@@ -165,7 +172,7 @@ export function googleAuthRouter(deps: GoogleAuthDeps, env: Record<string, strin
 
     // 1. Look up user by identity_links (issuer + subject)
     const linkedResult = await deps.db.query(
-      `SELECT u.id, u.email, u.password_hash, u.plan, u.plan_expires_at
+      `SELECT u.id, u.email, u.password_hash, u.plan, u.plan_expires_at, u.session_version
        FROM identity_links l
        JOIN users u ON u.id = l.user_id
        WHERE l.issuer = $1 AND l.subject = $2`,
@@ -180,12 +187,17 @@ export function googleAuthRouter(deps: GoogleAuthDeps, env: Record<string, strin
     } else {
       // 2. Look up existing user by email
       const emailResult = await deps.db.query(
-        'SELECT id, email, password_hash, plan, plan_expires_at FROM users WHERE email = $1',
+        'SELECT id, email, password_hash, plan, plan_expires_at, email_verified_at, session_version FROM users WHERE email = $1',
         [email]
       ) as { rows: UserRow[] };
 
       if (emailResult.rows.length > 0) {
         user = emailResult.rows[0];
+        // P0 (R1 F-03): auto-link iba na VERIFIKOVANÝ účet — inak by predregistrácia
+        // cudzieho e-mailu s útočníkovým heslom umožnila prevzatie účtu cez Google.
+        if (!user.email_verified_at) {
+          return c.redirect(`${config.appUrl}?error=google_email_not_verified`);
+        }
         // Link identity to existing account
         await deps.db.query(
           'INSERT INTO identity_links (issuer, subject, user_id) VALUES ($1, $2, $3) ON CONFLICT (issuer, subject) DO NOTHING',
@@ -196,7 +208,7 @@ export function googleAuthRouter(deps: GoogleAuthDeps, env: Record<string, strin
         const newUserId = crypto.randomUUID();
         const dummyPasswordHash = await hashPassword(crypto.randomBytes(32).toString('hex'));
         const insertUserResult = await deps.db.query(
-          'INSERT INTO users (id, email, password_hash, plan) VALUES ($1, $2, $3, $4) RETURNING id, email, password_hash, plan',
+          'INSERT INTO users (id, email, password_hash, plan, email_verified_at) VALUES ($1, $2, $3, $4, now()) RETURNING id, email, password_hash, plan',
           [newUserId, email, dummyPasswordHash, 'free']
         ) as { rows: UserRow[] };
 
@@ -213,7 +225,7 @@ export function googleAuthRouter(deps: GoogleAuthDeps, env: Record<string, strin
     await logAuth(deps.db, user.id, isNewUser ? 'register' : 'login');
 
     const plan = effectivePlan(user);
-    const token = await signToken({ sub: user.id, email: user.email, plan: (plan as Plan) }, deps.jwtSecret);
+    const token = await signToken({ sub: user.id, email: user.email, plan: (plan as Plan), sv: Number(user.session_version ?? 0) }, deps.jwtSecret);
 
     c.res.headers.append('Set-Cookie', serializeCookie(TOKEN_COOKIE, token, cookieOpts(7 * 24 * 3600)));
     c.res.headers.append('Set-Cookie', serializeCookie(CSRF_COOKIE, newCsrfToken(), { ...cookieOpts(7 * 24 * 3600), httpOnly: false }));
@@ -223,6 +235,7 @@ export function googleAuthRouter(deps: GoogleAuthDeps, env: Record<string, strin
 
   // Direct ID Token / credential exchange (Google Identity Services / One Tap / Firebase)
   router.post('/api/auth/google/credential', async (c) => {
+    if (!googleIp(`google_cred_ip:${clientIp(c)}`)) return c.json({ error: 'rate_limit' }, 429);
     const config = getGoogleConfig();
     if (!config.configured) return c.json({ error: 'google_auth_not_configured' }, 503);
     const body = await c.req.json().catch(() => null) as { credential?: string; idToken?: string } | null;
@@ -260,7 +273,7 @@ export function googleAuthRouter(deps: GoogleAuthDeps, env: Record<string, strin
     const subject = payload.sub;
 
     const linkedResult = await deps.db.query(
-      `SELECT u.id, u.email, u.password_hash, u.plan, u.plan_expires_at
+      `SELECT u.id, u.email, u.password_hash, u.plan, u.plan_expires_at, u.session_version
        FROM identity_links l
        JOIN users u ON u.id = l.user_id
        WHERE l.issuer = $1 AND l.subject = $2`,
@@ -274,12 +287,16 @@ export function googleAuthRouter(deps: GoogleAuthDeps, env: Record<string, strin
       user = linkedResult.rows[0];
     } else {
       const emailResult = await deps.db.query(
-        'SELECT id, email, password_hash, plan, plan_expires_at FROM users WHERE email = $1',
+        'SELECT id, email, password_hash, plan, plan_expires_at, email_verified_at, session_version FROM users WHERE email = $1',
         [email]
       ) as { rows: UserRow[] };
 
       if (emailResult.rows.length > 0) {
         user = emailResult.rows[0];
+        // P0 (R1 F-03): auto-link iba na verifikovaný účet (viď callback vyššie).
+        if (!user.email_verified_at) {
+          return c.json({ error: 'google_email_not_verified' }, 403);
+        }
         await deps.db.query(
           'INSERT INTO identity_links (issuer, subject, user_id) VALUES ($1, $2, $3) ON CONFLICT (issuer, subject) DO NOTHING',
           [GOOGLE_ISSUER, subject, user.id]
@@ -288,7 +305,7 @@ export function googleAuthRouter(deps: GoogleAuthDeps, env: Record<string, strin
         const newUserId = crypto.randomUUID();
         const dummyPasswordHash = await hashPassword(crypto.randomBytes(32).toString('hex'));
         const insertUserResult = await deps.db.query(
-          'INSERT INTO users (id, email, password_hash, plan) VALUES ($1, $2, $3, $4) RETURNING id, email, password_hash, plan',
+          'INSERT INTO users (id, email, password_hash, plan, email_verified_at) VALUES ($1, $2, $3, $4, now()) RETURNING id, email, password_hash, plan',
           [newUserId, email, dummyPasswordHash, 'free']
         ) as { rows: UserRow[] };
 
@@ -305,7 +322,7 @@ export function googleAuthRouter(deps: GoogleAuthDeps, env: Record<string, strin
     await logAuth(deps.db, user.id, isNewUser ? 'register' : 'login');
 
     const plan = effectivePlan(user);
-    const token = await signToken({ sub: user.id, email: user.email, plan: (plan as Plan) }, deps.jwtSecret);
+    const token = await signToken({ sub: user.id, email: user.email, plan: (plan as Plan), sv: Number(user.session_version ?? 0) }, deps.jwtSecret);
 
     c.res.headers.append('Set-Cookie', serializeCookie(TOKEN_COOKIE, token, cookieOpts(7 * 24 * 3600)));
     c.res.headers.append('Set-Cookie', serializeCookie(CSRF_COOKIE, newCsrfToken(), { ...cookieOpts(7 * 24 * 3600), httpOnly: false }));

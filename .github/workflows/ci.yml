@@ -14,9 +14,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "22"
 
@@ -26,11 +26,13 @@ jobs:
       - name: Static diagnostics (config, hygiene, imports, deps)
         run: npm run diagnose -- --only config,hygiene,imports,deps --fast
 
-      - name: Install Playwright Chromium (shared)
+      # Koreň a tools/ci majú vlastnú verziu Playwrightu a každá potrebuje svoj Chromium.
+      - name: Install Playwright Chromium (React + legacy)
         run: |
+          npx playwright install --with-deps chromium
           cd tools/ci
           npm install
-          npx playwright install --with-deps chromium
+          npx playwright install chromium
 
       - name: Typecheck (React)
         run: npx tsc --noEmit
@@ -54,7 +56,7 @@ jobs:
 
       - name: Upload legacy test reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: legacy-test-reports
           path: |
@@ -65,7 +67,7 @@ jobs:
 
       - name: Upload screenshots (legacy + React)
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: screenshot-baseline
           path: |
@@ -76,9 +78,77 @@ jobs:
 
       - name: Upload React E2E artifacts
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: react-e2e-artifacts
           path: tests/e2e/test-results/
           retention-days: 14
           if-no-files-found: warn
+
+  # Náročnejšie overenia pred releasom: spúšťajú sa iba ručne (Run workflow), nie pri push ani PR.
+  postgres:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: lov_test
+        ports:
+          - 127.0.0.1:5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 2s --health-timeout 5s --health-retries 30
+    env:
+      PROJECTS_PG_E2E: "1"
+      PROJECTS_TEST_DATABASE_URL: postgres://postgres@127.0.0.1:5432/lov_test
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22"
+      - run: npm ci
+      - name: Integration tests on real PostgreSQL
+        run: npx vitest run Postgres.test.ts --reporter=default --reporter=json --outputFile.json=postgres.json
+      - name: Fail when a suite was skipped
+        run: node tools/ci/assert-no-skips.mjs postgres.json
+
+  sandbox-docker:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SANDBOX_DOCKER_E2E: "1"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22"
+      - run: npm ci
+      - name: Build the sandbox worker, runner and test fixture images
+        run: |
+          docker build -t lov-devil-sandbox:ws4 -f deploy/Dockerfile.sandbox .
+          docker build -t lov-devil-sandbox-runner:ws4 -f deploy/Dockerfile.sandbox-runner .
+          for scenario in constraints hang oom output invalid; do
+            docker build -t "lov-devil-sandbox-test:$scenario" --build-arg SCENARIO="$scenario" -f tests/fixtures/sandbox/Dockerfile .
+          done
+      - name: Real Docker isolation tests
+        run: npx vitest run tests/integration/sandboxDocker.test.ts --reporter=default --reporter=json --outputFile.json=sandbox.json
+      - name: Fail when a suite was skipped
+        run: node tools/ci/assert-no-skips.mjs sandbox.json
+
+  deploy-rehearsal:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22"
+      - run: npm ci
+      - name: Upgrade, failed deploy with rollback, successful deploy
+        run: ./tools/ci/deploy-smoke.sh

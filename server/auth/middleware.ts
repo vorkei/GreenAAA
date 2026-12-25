@@ -7,6 +7,8 @@ import { isCloudApiRoute } from '../../shared/honoBridge';
 
 /* WS-1 auth middleware — ochraňuje všetko pod /api okrem:
    /api/health, /api/auth/*.
+   /api/share/* je od P0 hardeningu tiež chránené (create vyžaduje vlastníka);
+   verejná zostáva iba /p/:shareId stránka, ktorá nie je pod /api.
    Mutujúce metódy (POST/PUT/DELETE) navyše vyžadujú dvojitý CSRF token (cookie + header).
    Používa sa IBA keď je auth zapnutý (AUTH_ENABLED=1). */
 
@@ -22,7 +24,7 @@ declare module 'hono' {
   }
 }
 
-const PUBLIC_PREFIXES = ['/api/health', '/api/auth/', '/api/share/'];
+const PUBLIC_PREFIXES = ['/api/health', '/api/auth/'];
 /* GitHub routes majú vlastný CSRF + OAuth session mechanizmus — dvojitý token
    tu nekontrolujeme (auth sa však vyžaduje aj pre ne). Rovnako BFF bridge
    (/api/github-connect/*) používa vlastný nonce cookie. */

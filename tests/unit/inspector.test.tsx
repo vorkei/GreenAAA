@@ -10,6 +10,8 @@ import {
   type InspectedElement,
 } from '../../src/features/workspace/inspectorBridge';
 
+const previewWindow = () => (document.getElementById('previewFrame') as HTMLIFrameElement).contentWindow;
+
 beforeEach(() => {
   useStore.getState().newProject();
   useStore.setState({
@@ -130,6 +132,7 @@ describe('Visual Click-to-Edit Inspector (Workspace Preview Iframe -> Chat Compo
       await act(async () => {
         window.dispatchEvent(
           new MessageEvent('message', {
+            source: previewWindow(),
             data: {
               type: INSPECTOR_MESSAGE_TYPE,
               ...inspectedPayload,

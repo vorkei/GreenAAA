@@ -83,4 +83,15 @@ describe('deploy/ config drift vs server/production.ts', () => {
     for (const f of ['deploy/compose.yaml', 'deploy/Dockerfile'])
       expect(read(f)).not.toMatch(/NODE_ENV[^\n]*(nesmie|NESMIE)|(nesmie|NESMIE)[^\n]*NODE_ENV/);
   });
+
+  it('render.yaml zapína produkčný profil a neobsahuje zákaz NODE_ENV=production (P0)', () => {
+    const render = read('render.yaml');
+    expect(render).toMatch(/key:\s*NODE_ENV\s*\n\s*value:\s*production/);
+    expect(render).not.toMatch(/NODE_ENV[^\n]*(nesmie|NESMIE|NEnastavuj)|(nesmie|NESMIE|NEnastavuj)[^\n]*NODE_ENV/);
+    // Fail-closed predpoklady musia byť v render.yaml aspoň ako sync:false kľúče.
+    for (const key of ['AUTH_ENABLED', 'DATABASE_URL', 'JWT_SECRET', 'DATABASE_SCHEMA_SHA256',
+      'GITHUB_SESSION_SECRET', 'SANDBOX_RUNNER_URL', 'SANDBOX_RUNNER_TOKEN', 'SHARE_ENABLED']) {
+      expect(render).toContain(`key: ${key}`);
+    }
+  });
 });

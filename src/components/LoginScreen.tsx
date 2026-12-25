@@ -20,8 +20,12 @@ export function LoginScreen({ onAuthenticated }: Props) {
   );
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(() =>
+    new URLSearchParams(window.location.search).get('error') === 'google_email_not_verified'
+      ? 'Účet s týmto e-mailom už existuje, ale e-mail nie je overený. Obnov si heslo cez „Zabudnuté heslo?“ a potom sa prihlás cez Google.' : null);
+  // Overenie e-mailu dokončí AppShell až po prihlásení do toho istého účtu.
+  const [notice, setNotice] = useState<string | null>(() =>
+    new URLSearchParams(window.location.search).get('verify_token') ? 'Prihlás sa a dokončíme potvrdenie e-mailu.' : null);
   const [emailTakenHint, setEmailTakenHint] = useState(false);
   const [busy, setBusy] = useState(false);
   const [googleEnabled, setGoogleEnabled] = useState(false);
