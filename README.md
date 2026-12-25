@@ -1,10 +1,10 @@
 # 🔥 LOV-DEVIL BUILDER 2026
 
-> Verejný zdrojový repozitár pre AI builder pilot: React/Vite UI, lokálny Hono
-> backend, Mistral/OpenAI/Anthropic providery a GitHub OAuth integrácia. **Nie je to
+> Verejný zdrojový repozitár pre AI builder: React/Vite UI, Hono backend nasadený
+> na VPS za Nginx, Mistral/OpenAI/Anthropic providery a GitHub OAuth integrácia. **Nie je to
 > produkčne izolovaná multi-user platforma ani hotová predplatiteľská služba.**
 
-![status](https://img.shields.io/badge/stav-loopback%20pilot-2563eb) ![UI](https://img.shields.io/badge/UI-SK%2FEN-101b33) ![repo](https://img.shields.io/badge/repozitár-verejný-64748b)
+![status](https://img.shields.io/badge/stav-beta-2563eb) ![UI](https://img.shields.io/badge/UI-SK%2FEN-101b33) ![repo](https://img.shields.io/badge/repozitár-verejný-64748b)
 
 *Interný kódový názov prototypu: **Forge** (tak sa volá agent a branding v demo appke).*
 
@@ -176,8 +176,8 @@ npm run typecheck && npm test && npx playwright test -c tests/e2e/playwright.con
 
 História `demo/index.html` obsahuje vlastné browserové kontroly. Aktuálny
 React/server kód má samostatné Vitest unit/integration testy a Playwright E2E.
-Použi vyššie uvedené príkazy. [CI workflow](.github/workflows/ci.yml) je iba
-manuálny; aktuálne overovanie prebieha lokálne v testovacích sandboxoch.
+Použi vyššie uvedené príkazy. [CI workflow](.github/workflows/ci.yml) beží automaticky pri push a PR do `main`
+a [Mobile CI](.github/workflows/mobile.yml) pri zmenách v `apps/mobile` a v API engine.
 Úspech v minulom CI nie je automaticky výsledkom testovania aktuálneho HEAD.
 Predchádzajúce výsledky a odtlačky zachováva
 [lokálne overenie PR #21](docs/LOCAL-VERIFICATION-2026-11-06.md). WS-19 má
@@ -255,4 +255,4 @@ Generated imports are checked independently of package.json against a runtime
 allowlist. esbuild compiles and never intentionally evaluates submitted code.
 Compilation still shares the host compiler process: an isolated worker/container
 with hard CPU/RAM/time limits remains REQUIRED before untrusted multi-user hosting.
-The current backend stays a loopback pilot; do not describe it as production ready.
+The backend runs on the VPS behind Nginx, but isolated multi-user production hosting is not yet proven; do not describe it as production ready.

@@ -25,7 +25,7 @@ echo "==> 1/7 Lokálny build produkčného frontendu (Vite)"
 echo "==> 2/7 Rsync kódu ${REPO_ROOT} → ${SSH_HOST}:${REMOTE_DIR}"
 # Tajomstvá a lokálne session súbory sa nikdy nekopírujú (vylúčené súbory --delete na VPS nemaže).
 rsync -az --delete -e "ssh ${SSH_OPTS[*]}" \
-  --exclude node_modules --exclude .git \
+  --exclude node_modules --exclude .git --exclude '/apps' \
   --include '.env.example' --exclude '.env' --exclude '.env.*' \
   --exclude '.sessions' --exclude '.github-sessions' \
   "$REPO_ROOT/" "$SSH_HOST:$REMOTE_DIR/"

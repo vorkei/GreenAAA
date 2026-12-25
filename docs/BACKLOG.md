@@ -1,5 +1,7 @@
 # 🔥 Forge — kompletný backlog
 
+> **Platí nový backlog:** [docs/MASTER-BACKLOG.md](MASTER-BACKLOG.md), verzia 3 z 25. 12. 2026. Tento súbor je archív a už nie je rozhodujúci.
+
 ## 📍 Kde sme · 25. 12. 2026
 
 **Stručne:** jadro editora funguje a je široko otestované, ale produkt ešte nie je overený od registrácie po platbu. Žiadny z míľnikov M1–M6 nie je uzavretý. PR #102 je od 25. 12. nasadený v produkcii (`2ab5d38`, migrácie 029–031).
