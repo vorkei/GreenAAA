@@ -53,7 +53,7 @@ describe("explicit default-off sandbox configuration", () => {
         BILLING_PRO_MONTHLY_EUR_CENTS: "2000",
         BILLING_PRO_YEARLY_EUR_CENTS: "20000",
       }),
-    ).toEqual(BILLING_TEST_CONFIG);
+    ).toEqual({ ...BILLING_TEST_CONFIG, testBuyers: [] });
   });
   it("requires authentication and rejects live credentials", () => {
     expect(() => readBillingConfig({ BILLING_ENABLED: "1" })).toThrow();

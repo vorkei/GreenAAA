@@ -45,8 +45,31 @@ describe("explicit mode and credentials", () => {
         STRIPE_SECRET_KEY: "sk_live_unused",
       }),
     ).toBeNull();
-    expect(readBillingConfig(enabled)).toEqual(BILLING_TEST_CONFIG);
+    expect(readBillingConfig(enabled)).toEqual({
+      ...BILLING_TEST_CONFIG,
+      testBuyers: [],
+    });
     expect(billingMode(BILLING_TEST_CONFIG)).toBe("test");
+  });
+  it("reads test buyers closed by default and never applies them in live mode", () => {
+    const read = (BILLING_TEST_BUYERS: string) =>
+      readBillingConfig({ ...enabled, BILLING_TEST_BUYERS })?.testBuyers;
+    expect(read("")).toEqual([]);
+    expect(read(" , ")).toEqual([]);
+    expect(read(" Owner@Example.test,owner@example.test, b@example.test ")).toEqual([
+      "owner@example.test",
+      "b@example.test",
+    ]);
+    for (const bad of ["*", "example.test", "a@b@c", "a@example.test b@example.test", '"a@example.test"'])
+      expect(() => read(bad)).toThrow("billing_configuration");
+    expect(
+      readBillingConfig({
+        ...enabled,
+        BILLING_MODE: "live",
+        STRIPE_SECRET_KEY: "sk_live_local_mode_config_only",
+        BILLING_TEST_BUYERS: "owner@example.test",
+      }),
+    ).not.toHaveProperty("testBuyers");
   });
   it("requires an explicit live mode and matching live key", () => {
     const key = "sk_live_local_mode_config_only";

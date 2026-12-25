@@ -157,6 +157,12 @@ pripravenú DB schému a explicitné hodnoty:
 - `STRIPE_PRO_MONTHLY_PRICE_ID`, `STRIPE_PRO_YEARLY_PRICE_ID`: dve odlišné ceny.
 - `BILLING_PRO_MONTHLY_EUR_CENTS`, `BILLING_PRO_YEARLY_EUR_CENTS`: presné kladné
   sumy v centoch, ktoré sa musia zhodovať s provider cenami.
+- `BILLING_TEST_BUYERS`: iba testovací režim, e-maily oddelené čiarkou. Testovacia
+  karta nič nestojí, preto smie začať nákup len uvedený účet s overeným e-mailom;
+  ostatní dostanú HTTP 403 `billing_test_restricted`. Prázdna hodnota nepovolí
+  nikoho, chybný zápis zastaví štart. V režime `live` sa ignoruje. Odobratie zo
+  zoznamu blokuje nové nákupy, už existujúce predplatné ani portál neruší.
+  Zmena `.env` vyžaduje nové vytvorenie kontajnera.
 
 Návratové URL vznikajú iba zo serverovej konfigurácie. Checkout presmerovanie
 musí smerovať na `https://checkout.stripe.com`, portál na

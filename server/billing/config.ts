@@ -9,6 +9,20 @@ export function billingLivemode(config: BillingConfig): boolean {
   return billingMode(config) === "live";
 }
 
+/** Test cards are free, so an empty list must allow nobody. A malformed entry stops the start without echoing it. */
+function readTestBuyers(value: string | undefined): string[] {
+  const list = (value ?? "")
+    .split(",")
+    .map((entry) => entry.trim().toLowerCase())
+    .filter(Boolean);
+  if (
+    list.length > 100 ||
+    list.some((entry) => entry.length > 254 || !/^[^\s@"']+@[^\s@"']+$/.test(entry))
+  )
+    throw new BillingError("billing_configuration");
+  return [...new Set(list)];
+}
+
 export function readBillingConfig(
   env: Record<string, string | undefined>,
 ): BillingConfig | null {
@@ -26,6 +40,9 @@ export function readBillingConfig(
   const integer = (value: string | undefined) =>
     value && /^[1-9]\d{0,7}$/.test(value) ? Number(value) : NaN;
   const config: BillingConfig = {
+    ...(mode !== "live"
+      ? { testBuyers: readTestBuyers(env.BILLING_TEST_BUYERS) }
+      : {}),
     ...(mode !== undefined ? { mode } : {}),
     secretKey: env.STRIPE_SECRET_KEY ?? "",
     webhookSecret: env.STRIPE_WEBHOOK_SECRET ?? "",

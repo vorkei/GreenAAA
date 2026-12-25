@@ -191,6 +191,22 @@ export class BillingService
       ).rows[0] ?? null
     );
   }
+  /** Test payments cost nothing, so only listed accounts with a verified e-mail may start one. */
+  private async mayBuy(userId: string): Promise<boolean> {
+    const buyers = this.config.testBuyers;
+    if (this.mode === "live" || buyers === undefined) return true;
+    if (buyers.length === 0) return false;
+    const user = (
+      await this.db.query(
+        "SELECT email,email_verified_at FROM users WHERE id=$1",
+        [userId],
+      )
+    ).rows[0];
+    return (
+      !!user?.email_verified_at &&
+      buyers.includes(String(user.email).toLowerCase())
+    );
+  }
   async status(userId: string): Promise<BillingStatus> {
     await initializeBillingEnvironment(this.db, this.mode);
     const user = (
@@ -206,6 +222,7 @@ export class BillingService
       [userId],
     );
     const plan = effectivePlan(user, this.now());
+    const mayBuy = await this.mayBuy(userId);
     return BillingStatusSchema.parse({
       userId,
       enabled: true,
@@ -224,9 +241,10 @@ export class BillingService
         year: { amount: this.config.prices.year.amount, currency: "eur" },
       },
       trialDays: 14,
-      checkoutAvailable: plan !== "pro" && !account?.has_open_subscription,
+      checkoutAvailable:
+        mayBuy && plan !== "pro" && !account?.has_open_subscription,
       portalAvailable: !!account?.customer_id,
-      pendingCheckout: pending.rows.length > 0,
+      pendingCheckout: mayBuy && pending.rows.length > 0,
     });
   }
   private async verifyPrice(
@@ -437,6 +455,8 @@ export class BillingService
   ): Promise<{ url: string }> {
     if (!uuid(requestId) || !["month", "year"].includes(interval))
       throw new BillingError("billing_invalid_request", 400);
+    if (!(await this.mayBuy(userId)))
+      throw new BillingError("billing_test_restricted", 403);
     await initializeBillingEnvironment(this.db, this.mode);
     await this.verifyPrice(interval);
     const customer = await this.ensureCustomer(userId);
