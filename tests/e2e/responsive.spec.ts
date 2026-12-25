@@ -60,3 +60,29 @@ for (const width of [360, 390, 768, 1024, 1280, 1440]) {
     await expect.poll(() => hitTest(page, '#modelMenu')).toBe(true);
   });
 }
+
+for (const width of [1024, 1100, 1279, 1280, 1440, 1536, 1719, 1720]) {
+  test(`prihlásený používateľ ${width}px: lišta sa zmestí aj s limitom a dlhým názvom modelu`, async ({ page }) => {
+    await page.route('**/api/auth/me', route => route.fulfill({ json: {
+      user: { id: 'alice', email: 'alice@example.test', plan: 'free' }, quota: { used: 0, limit: 1000, remaining: 1000, plan: 'free' }
+    } }));
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto(APP_URL);
+    await expect(page.locator('.topbar [aria-label^="Spotreba AI"]')).toHaveCount(1);
+    // Názov modelu a meno z GitHubu prichádzajú zvonka; tu stačí ich dĺžka.
+    await page.locator('#modelName').evaluate(el => { el.textContent = 'Mistral · codestral-latest'; });
+    await page.locator('#githubConnectLabel').evaluate(el => { el.textContent = '@velmi-dlhe-pouzivatelske-meno-na-githube'; });
+    // Linux a Windows majú širšie systémové písmo než macOS; lišta to musí zvládnuť všade.
+    await page.addStyleTag({ content: '.topbar *{letter-spacing:.7px!important}' });
+    expect(await outside(page, ['.logo-badge', '#editorBtn', '#modelChip', '#exportBtn', '#githubConnectBtn', '#githubExportBtn',
+      '#shareInstantBtn', '#publishBtn', '#settingsBtn', '.topbar .avatar-chip'])).toEqual([]);
+    // Prvky sa nesmú ani prekrývať.
+    const overlaps = await page.evaluate(() => {
+      const boxes = [...document.querySelectorAll('.topbar button, .topbar .avatar-chip, .topbar .session-title')]
+        .filter(el => !el.closest('.settings-pop, .dropdown')).map(el => el.getBoundingClientRect())
+        .filter(b => b.width > 0).sort((a, b) => a.left - b.left);
+      return boxes.slice(1).filter((b, i) => b.left < boxes[i]!.right - 1).length;
+    });
+    expect(overlaps).toBe(0);
+  });
+}

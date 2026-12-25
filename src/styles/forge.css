@@ -793,12 +793,28 @@
   .g-price.owned{color:#34d399;background:rgba(5,150,105,.14);border-color:#14532d}
 
   /* ============ Responsive ============ */
+  /* Mená dodáva server alebo GitHub, ich dĺžka nesmie vytlačiť lištu z obrazovky. */
+  #modelName{max-width:170px}
+  #githubConnectLabel{max-width:120px}
+  #modelName,#githubConnectLabel{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   /* Užší desktop: vedľajšie akcie ostávajú ako ikony, aby sa zmestili Publikovať a Nastavenia. */
-  @media (min-width:1024px) and (max-width:1535px){
+  /* Desktop: miesto uvoľňuje iba názov projektu a modelu, tlačidlá ostávajú vždy celé. */
+  @media (min-width:1024px){
+    .topbar{justify-content:flex-start;gap:8px}
+    .topbar>.tb-group{display:contents}
+    .topbar>.tb-group>*{flex-shrink:0}
+    .topbar .session,.topbar .model-wrap{flex-shrink:1;min-width:64px}
+    .topbar #editorBtn{margin-right:auto}
+    #modelChip{max-width:100%}
+    #modelChip>*{flex-shrink:0}
+    #modelChip>#modelName{flex-shrink:1;min-width:0}
+  }
+  @media (min-width:1024px) and (max-width:1719px){
     .topbar .tb-label,.topbar .save-status,.topbar .vis-chip{display:none}
   }
-  @media (min-width:1024px) and (max-width:1199px){
-    .topbar .chip>.hide-m,#modelChip>.hide-s{display:none}
+  @media (min-width:1024px) and (max-width:1279px){
+    /* Zostatok AI úloh ukazuje aj stavový riadok. */
+    .topbar .chip>.hide-m,#modelChip>.hide-s,.topbar .quota-chip{display:none}
   }
   @media (max-width:1023px){
     .topbar{padding:0 10px;gap:7px}
