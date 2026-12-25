@@ -1,0 +1,72 @@
+name: Mobile CI
+
+# Overuje Expo appku v apps/mobile proti skutočnému backendu z koreňa repa (mock AI, bez kľúčov).
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/mobile/**"
+      - "server/agent/**"
+      - "server/index.ts"
+      - "shared/**"
+      - ".github/workflows/mobile.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "apps/mobile/**"
+      - "server/agent/**"
+      - "server/index.ts"
+      - "shared/**"
+      - ".github/workflows/mobile.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mobile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install backend deps
+        run: npm ci
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+
+      - name: Install mobile deps
+        working-directory: apps/mobile
+        run: npm ci
+
+      - name: Typecheck
+        working-directory: apps/mobile
+        run: npm run typecheck
+
+      - name: Start backend with mock AI
+        run: |
+          npm run server:mock > /tmp/mock-server.log 2>&1 &
+          for i in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:8787/api/health && exit 0
+            sleep 1
+          done
+          cat /tmp/mock-server.log
+          exit 1
+
+      - name: Unit + backend integration tests
+        working-directory: apps/mobile
+        run: npm test
+        env:
+          GREENAAA_API_URL: http://127.0.0.1:8787
+
+      - name: Android bundle
+        working-directory: apps/mobile
+        run: npx expo export --platform android --output-dir dist
+
+      - name: Backend log on failure
+        if: failure()
+        run: cat /tmp/mock-server.log || true
