@@ -53,6 +53,8 @@ mkdir "$WORK/old"; git archive "$OLD_REF" | tar -x -C "$WORK/old"
 docker build -q -t lov-devil-api -f "$WORK/old/deploy/Dockerfile" "$WORK/old"
 docker run --rm --network lov-net --env-file "$WORK/env" lov-devil-api node_modules/.bin/tsx server/db/migrate.ts
 echo "DATABASE_SCHEMA_SHA256=$(fingerprint lov-devil-api)" >> "$WORK/env"
+# Server odmietne priečinok relácií čitateľný pre iných; nový volume má 755, na VPS je súkromný a patrí rootovi.
+docker run --rm -v lov-devil-sessions:/data/sessions lov-devil-api chmod 700 /data/sessions
 docker run -d --name lov-devil-api --restart unless-stopped --network lov-net --env-file "$WORK/env" \
   -e AGENT_JOBS_WORKER=1 -v lov-devil-sessions:/data/sessions -p 127.0.0.1:8788:8787 lov-devil-api >/dev/null
 wait_ok "$API/api/health" || die 'stará verzia nenabehla'

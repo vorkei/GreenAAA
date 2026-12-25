@@ -26,11 +26,13 @@ jobs:
       - name: Static diagnostics (config, hygiene, imports, deps)
         run: npm run diagnose -- --only config,hygiene,imports,deps --fast
 
-      - name: Install Playwright Chromium (shared)
+      # Koreň a tools/ci majú vlastnú verziu Playwrightu a každá potrebuje svoj Chromium.
+      - name: Install Playwright Chromium (React + legacy)
         run: |
+          npx playwright install --with-deps chromium
           cd tools/ci
           npm install
-          npx playwright install --with-deps chromium
+          npx playwright install chromium
 
       - name: Typecheck (React)
         run: npx tsc --noEmit
@@ -124,8 +126,13 @@ jobs:
         with:
           node-version: "22"
       - run: npm ci
-      - name: Build the sandbox worker image
-        run: docker build -t lov-devil-sandbox:ws4 -f deploy/Dockerfile.sandbox .
+      - name: Build the sandbox worker, runner and test fixture images
+        run: |
+          docker build -t lov-devil-sandbox:ws4 -f deploy/Dockerfile.sandbox .
+          docker build -t lov-devil-sandbox-runner:ws4 -f deploy/Dockerfile.sandbox-runner .
+          for scenario in constraints hang oom output invalid; do
+            docker build -t "lov-devil-sandbox-test:$scenario" --build-arg SCENARIO="$scenario" -f tests/fixtures/sandbox/Dockerfile .
+          done
       - name: Real Docker isolation tests
         run: npx vitest run tests/integration/sandboxDocker.test.ts --reporter=default --reporter=json --outputFile.json=sandbox.json
       - name: Fail when a suite was skipped
