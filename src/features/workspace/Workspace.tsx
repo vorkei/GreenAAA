@@ -244,7 +244,8 @@ export function Workspace() {
       if (ev.data.type === INSPECTOR_TEXT_EDIT_TYPE) {
         const { tag, from, to } = ev.data as { tag?: string; from?: string; to?: string };
         log(`[Inline Edit] <${tag ?? 'el'}>: "${from ?? ''}" → "${to ?? ''}"`, 'info');
-        toast('Text upravený v náhľade', 'ok');
+        // Inline editácia mení iba DOM v náhľade (contenteditable v iframe) – žiadna persist/save operácia, po obnovení sa zmena stratí.
+        toast('Zmena je iba v náhľade a neuložila sa', 'warn');
         return;
       }
 
