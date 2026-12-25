@@ -18,6 +18,16 @@ function mockTransport(responses: Array<{ status: number; body: unknown } | { ss
     async postChat(body: unknown): Promise<Response> {
       calls.push(body);
       const r = responses[Math.min(i++, responses.length - 1)];
+      /* Streamované volanie (dávky súborov): rovnaká odpoveď ako SSE so zložením textu a usage. */
+      if ((body as { stream?: boolean })?.stream === true && 'body' in r && r.status === 200) {
+        const content = (r.body as { choices?: Array<{ message?: { content?: string } }> }).choices?.[0]?.message?.content ?? '';
+        const events = [
+          { choices: [{ delta: { content } }] },
+          { choices: [{ delta: {}, finish_reason: 'stop' }], usage: { prompt_tokens: 10, completion_tokens: 20 } },
+        ];
+        const text = events.map(e => 'data: ' + JSON.stringify(e) + '\n\n').join('') + 'data: [DONE]\n\n';
+        return new Response(text, { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
+      }
       if ('sse' in r) {
         const enc = new TextEncoder();
         const stream = new ReadableStream({
@@ -119,7 +129,7 @@ describe('extractJson + prompts (mock transport)', () => {
   it('requestPlan: malformed plán → explicitná chyba', async () => {
     const t = mockTransport([{ status: 200, body: { choices: [{ message: { content: 'blbosť bez json' } }] } }]);
     const p = new MistralProvider({ apiKey: 'test', model: 'm' }, t);
-    await expect(requestPlan(p, { projectId: 'p', prompt: 'x', mode: 'create', context: { files: [], history: [] } } as never)).rejects.toThrow(/neobsahuje JSON|nevalidná/);
+    await expect(requestPlan(p, { projectId: 'p', prompt: 'x', mode: 'create', context: { files: [], history: [] } } as never)).rejects.toThrow(/neobsahuje JSON|nevalidná|nevrátil úplnú platnú odpoveď/);
   });
 
   it('requestFiles: multi-file výstup', async () => {

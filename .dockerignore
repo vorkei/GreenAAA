@@ -16,3 +16,4 @@ docs
 !**/.env.example
 **/.github-sessions/**
 **/*.session.json
+apps

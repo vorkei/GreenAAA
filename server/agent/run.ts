@@ -91,10 +91,33 @@ export async function* runAgent(req: unknown, opts: RunOptions): AsyncGenerator<
 
     if (opts.signal?.aborted) { yield interrupted(opts); return; }
 
-    /* GENERATE — reálna inference po batchoch; súbory z modelu,
-       konzistencia cez accumulated context medzi batchmi. */
-    const patch=editing?await requestPatch(provider,request,plan,opts.signal):null;
-    const rawFiles=patch?.files??await requestFilesBatched(provider,request,plan,{maxFiles:opts.maxFiles,signal:opts.signal});
+    /* GENERATE — vrstvy a batchy; pri vytváraní sa file_started/file_done posielajú hneď, ako nastanú,
+       cez frontu udalostí (generovanie beží paralelne, generátor čaká na ďalšiu udalosť alebo koniec). */
+    type PatchResult = NonNullable<Awaited<ReturnType<typeof requestPatch>>>;
+    let patch: PatchResult | null = null;
+    let rawFiles: GeneratedFile[];
+    if (editing) {
+      patch = await requestPatch(provider,request,plan,opts.signal);
+      rawFiles = patch?.files ?? [];
+    } else {
+      const queue: AgentEvent[] = [];
+      const st = { finished: false, failure: null as unknown, wake: null as (() => void) | null, files: [] as GeneratedFile[] };
+      const push = (event: AgentEvent) => { queue.push(event); st.wake?.(); };
+      void requestFilesBatched(provider,request,plan,{
+        maxFiles:opts.maxFiles,
+        signal:opts.signal,
+        onFileStarted:(path,action)=>push({type:'file_started',path,action}),
+        onFileDone:(file)=>push({type:'file_done',path:file.path,bytes:Buffer.byteLength(file.content,'utf8'),action:file.action}),
+      }).then(files=>{st.files=files;},error=>{st.failure=error;}).finally(()=>{st.finished=true;st.wake?.();});
+      while (!st.finished || queue.length > 0) {
+        const next = queue.shift();
+        if (next) { yield next; continue; }
+        await new Promise<void>(resolve => { st.wake = resolve; });
+        st.wake = null;
+      }
+      if (st.failure) throw st.failure;
+      rawFiles = st.files;
+    }
 
     /* VALIDATE — cesty, veľkosti, schéma */
     const validation = validateFiles(rawFiles, opts.maxFiles,editing);
@@ -107,12 +130,16 @@ export async function* runAgent(req: unknown, opts: RunOptions): AsyncGenerator<
 
     /* STAGE — súbory pripravené na review/apply (klient ich aplikuje cez VFS) */
     const safeFiles = rawFiles.filter(f => editing?isPatchPath(f.path):isSafePath(f.path)).slice(0, opts.maxFiles);
-    for (const f of safeFiles) {
-      yield { type: 'file_started', path: f.path, action: f.action };
+    if (editing) {
+      for (const f of safeFiles) {
+        yield { type: 'file_started', path: f.path, action: f.action };
+      }
     }
     yield { type: 'stage', files: safeFiles,...(patch?{editMode:'patch' as const,summary:patch.summary}:{}) };
-    for (const f of safeFiles) {
-      yield { type: 'file_done', path: f.path, bytes: Buffer.byteLength(f.content, 'utf8'), action: f.action };
+    if (editing) {
+      for (const f of safeFiles) {
+        yield { type: 'file_done', path: f.path, bytes: Buffer.byteLength(f.content, 'utf8'), action: f.action };
+      }
     }
 
     yield { type: 'done', runId: opts.runId, summary: `Dokončené: ${safeFiles.length} súborov podľa plánu (${plan.steps.length} krokov).` };
@@ -129,7 +156,7 @@ export async function* runAgent(req: unknown, opts: RunOptions): AsyncGenerator<
       return;
     }
     const msg = err instanceof Error ? err.message : String(err);
-    const retriable = err instanceof ProviderError ? err.retryable : /timeout|HTTP 5\d\d|network|ECONN/i.test(msg);
+    const retriable = err instanceof ProviderError ? (err.retryable || err.kind === 'protocol') : /timeout|HTTP 5\d\d|network|ECONN/i.test(msg);
     yield { type: 'error', code: retriable ? 'provider_error' : 'generation_failed', message: redactSecrets(msg).slice(0, 400), retriable };
   }
 }

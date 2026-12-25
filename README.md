@@ -47,6 +47,13 @@ Spustenie tohto koreňového Vite projektu samo neotvára Lovable frontend.
 | **Publish** | Lokálne implementovaný statický job, skutočný compiler, nemenný HTML artefakt a oddelená verejná URL; produkčné HTTPS/CDN neaktivované |
 | **Test suite** | Historická vstavaná demo suite + samostatné Vitest/Playwright testy v repozitári |
 
+## 📱 Mobilná appka (GreenAAA)
+
+`apps/mobile/` je Expo (React Native) klient pre Android a iOS, ktorý používa tento backend
+ako engine: streamuje `POST /api/agent/generate` a prihlasuje sa Bearer tokenom. Spustenie
+a stav sú v [apps/mobile/README.md](apps/mobile/README.md). Docker image backendu ju
+nezahŕňa (`.dockerignore`).
+
 ## 🚀 Rýchly štart
 
 Ak sa nachádzaš v nadradenom priečinku, najprv sa prepni do adresára repozitára:
