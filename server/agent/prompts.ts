@@ -80,13 +80,13 @@ export function extractJson(text: string): unknown {
 const PLAN_RETRY_MAX_TOKENS = 8192;
 const PLAN_RETRY_HINT = 'Tvoja predchádzajúca odpoveď bola useknutá alebo nebola platný JSON. Vráť LEN kompletný platný JSON podľa schémy, stručnejší plán (najviac 6 krokov), bez markdownu.';
 
-type PlanAttempt = { ok: true; plan: Plan } | { ok: false; reason: 'length' | 'invalid_json' };
+type PlanAttempt = { ok: true; plan: Plan } | { ok: false; reason: 'length' | 'invalid_json'; text?: string };
 
 /* Jeden pokus o plán. Obsah odpovede sa nelogguje; logujú sa len dĺžka a finish_reason. */
 async function attemptPlan(provider: AIProvider, messages: ChatMessage[], maxTokens: number, signal?: AbortSignal): Promise<PlanAttempt> {
   const res = await provider.complete(messages, { maxTokens, temperature: 0.1, signal, responseFormat: 'json' });
   assertSecretFreeModelText(res.text);
-  if (res.finishReason === 'length') return { ok: false, reason: 'length' };
+  if (res.finishReason === 'length') return { ok: false, reason: 'length', text: res.text };
   let raw: unknown;
   try { raw = extractJson(res.text); } catch { return { ok: false, reason: 'invalid_json' }; }
   const parsed = PlanSchema.safeParse(raw);
@@ -94,6 +94,25 @@ async function attemptPlan(provider: AIProvider, messages: ChatMessage[], maxTok
     throw new Error('plan: nevalidná odpoveď modelu: ' + parsed.error.issues.slice(0, 3).map(i => i.path.join('.') + ' ' + i.message).join('; '));
   }
   return { ok: true, plan: parsed.data };
+}
+
+/** Useknutý plán: model dopíše zvyšok (pokračovanie). Prijme sa spojený text, alebo samotné
+ *  pokračovanie, ak je už platný JSON. Inak null a volajúci spraví nový pokus. */
+async function continuePlan(provider: AIProvider, messages: ChatMessage[], partial: string, signal?: AbortSignal): Promise<Plan | null> {
+  const res = await provider.complete([
+    ...messages,
+    { role: 'assistant', content: partial },
+    { role: 'user', content: 'Odpoveď bola useknutá. Pokračuj presne tam, kde skončila, a vráť celý výsledok ako platný JSON podľa schémy.' },
+  ], { maxTokens: PLAN_RETRY_MAX_TOKENS, temperature: 0.1, signal, responseFormat: 'json' });
+  assertSecretFreeModelText(res.text);
+  if (res.finishReason === 'length') return null;
+  for (const candidate of [partial + res.text, res.text]) {
+    try {
+      const parsed = PlanSchema.safeParse(extractJson(candidate));
+      if (parsed.success) return parsed.data;
+    } catch { /* ďalší kandidát */ }
+  }
+  return null;
 }
 
 export async function requestPlan(provider: AIProvider, req: GenerateRequest, signal?: AbortSignal): Promise<Plan> {
@@ -113,6 +132,11 @@ export async function requestPlan(provider: AIProvider, req: GenerateRequest, si
     first = { ok: false, reason: 'invalid_json' };
   }
   if (first.ok) return enforceFileLimit(provider, messages, first.plan, signal);
+  if (first.reason === 'length' && first.text !== undefined) {
+    const continued = await continuePlan(provider, messages, first.text, signal);
+    if (continued) return enforceFileLimit(provider, messages, continued, signal);
+    throw new ProviderError('protocol'); /* zrezaný výstup sa pokračuje jedným volaním; ďalší pokus nie */
+  }
   console.warn(`[plan] pokus 1 zlyhal: dôvod=${first.reason}, skúšam znova s max_tokens=${PLAN_RETRY_MAX_TOKENS}`);
   const retryMessages: ChatMessage[] = [...messages, { role: 'user', content: PLAN_RETRY_HINT }];
   let second: PlanAttempt;

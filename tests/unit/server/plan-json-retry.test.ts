@@ -36,7 +36,8 @@ describe('requestPlan: JSON plán a retry', () => {
     expect(plan.steps).toHaveLength(2);
     expect(calls).toHaveLength(1);
     expect(calls[0].responseFormat).toBe('json');
-    expect(calls[0].maxTokens).toBe(4096);
+    // Rozpočet prvého pokusu je podľa okna modelu (upstream): 8192 pre okno 65536 a väčšie.
+    expect(calls[0].maxTokens).toBe(8192);
   });
 
   it('JSON obalený v markdown fence sa spracuje', async () => {
