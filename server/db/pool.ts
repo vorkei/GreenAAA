@@ -13,6 +13,11 @@ export interface DbLike {
   transaction?: <T>(work: (db: DbLike) => Promise<T>) => Promise<T>;
 }
 
+/* Iba kód chyby: objekt chyby z pg nesie celé spojenie vrátane prístupových údajov. */
+function logConnectionError(error: Error) {
+  console.error('[db] spojenie s databázou sa prerušilo:', (error as { code?: string }).code ?? 'unknown');
+}
+
 export function dbFromPool(p: Pick<Pool, 'query' | 'connect'>): DbLike {
   const queryFor = (connection: Pick<Pool, 'query'>): DbLike['query'] => async (sql, params) => {
     const result = await connection.query(sql, params);
@@ -20,6 +25,10 @@ export function dbFromPool(p: Pick<Pool, 'query' | 'connect'>): DbLike {
   };
   return { query: queryFor(p), transaction: async work => {
     const client = await p.connect();
+    // Mimo práve bežiaceho dotazu by prerušené spojenie bez poslucháča ukončilo celý proces.
+    // Najbližší dotaz aj tak zlyhá a pool nepoužiteľné spojenie pri vrátení zahodí.
+    const onError = (error: Error) => logConnectionError(error);
+    client.on('error', onError);
     try {
       // Each statement after acquiring the owner lock must see newly committed
       // projects, even if the connection's default isolation was overridden.
@@ -30,7 +39,10 @@ export function dbFromPool(p: Pick<Pool, 'query' | 'connect'>): DbLike {
     } catch (error) {
       try { await client.query('ROLLBACK'); } catch { /* preserve the original error */ }
       throw error;
-    } finally { client.release(); }
+    } finally {
+      client.release();
+      client.removeListener('error', onError);
+    }
   } };
 }
 
@@ -43,6 +55,8 @@ export function getPool(databaseUrl: string): Pool {
       max: 5,
       idleTimeoutMillis: 30_000,
     });
+    // Reštart databázy preruší nečinné spojenia. Pool ich nahradí, proces musí prežiť.
+    pool.on('error', logConnectionError);
   }
   return pool;
 }

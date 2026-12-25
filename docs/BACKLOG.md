@@ -28,11 +28,11 @@ Počty vychádzajú z tabuliek v sekcii 2. Nie sú to percentá hotovej práce, 
 | Integračné testy na PostgreSQL 16 | ✅ CI, 201 z 201 |
 | Testy v prehliadači | ✅ CI, React 30 z 30 a staršia verzia 6 zo 6 |
 | Izolácia sandboxu v Dockeri | ✅ CI, 33 z 33 |
-| Skúška nasadenia a návratu | ❌ CI našlo chybu: po zostavení novej verzie sa stratil obraz starej. Opravené, čaká na ďalší beh |
+| Skúška nasadenia a návratu | 🟡 CI: nasadenie aj návrat prešli. Pri výpadku databázy API spadlo; opravené a otestované lokálne, čaká na ďalší beh |
 | Stav VPS, záloha a premenné prostredia | ⬜ neoverené |
 
 **Ďalšie kroky v poradí**
-1. Zelená skúška nasadenia a návratu v CI.
+1. Zelená skúška nasadenia v CI vrátane výpadku databázy a kontroly Caddy.
 2. Kontrola VPS iba na čítanie, runbook a rozhodnutie GO/NO-GO.
 3. Zlúčenie PR #102 a nasadenie so zálohou. Zdieľanie zostáva vypnuté.
 4. Jeden úplný živý tok: registrácia → zadanie → AI → uloženie → publikovanie na verejnú adresu.
