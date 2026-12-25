@@ -158,7 +158,7 @@ export class AgentWorker {
       ? await selectIntentPrompt(this.o.intentPolicyFile, job.ownerId) : undefined;
     const abort = new AbortController();
     agentRunAbort.set(id, abort);
-    const timeout = setTimeout(() => abort.abort(new ProviderError('timeout')), this.o.requestTimeoutMs ?? 120_000);
+    const timeout = setTimeout(() => abort.abort(new ProviderError('timeout')), this.o.requestTimeoutMs ?? 300_000);
     const pending: AgentEvent[] = [];
     let terminal: AgentEvent | null = null;
     let stage: AgentEvent | null = null;

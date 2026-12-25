@@ -4,6 +4,7 @@ import type { GenerateRequest } from './schemas';
 import { PlanSchema, GeneratedFileSchema } from './schemas';
 import type { Plan, GeneratedFile } from './schemas';
 import { assertSecretFreeModelText, PROJECT_CONTEXT_SAFETY } from './safety';
+import { ProviderError } from '../providers/errors';
 
 /* Lifecycle: PROMPT → PLAN → GENERATE → VALIDATE → STAGE → REVIEW/APPLY.
    Eventy sú reálne — vydáva ich agent podľa skutočného priebehu, nie timery.
@@ -73,19 +74,53 @@ export function extractJson(text: string): unknown {
   return JSON.parse(t.slice(start, end + 1));
 }
 
+const PLAN_MAX_TOKENS = 4096;
+const PLAN_RETRY_MAX_TOKENS = 8192;
+const PLAN_RETRY_HINT = 'Tvoja predchádzajúca odpoveď bola useknutá alebo nebola platný JSON. Vráť LEN kompletný platný JSON podľa schémy, stručnejší plán (najviac 6 krokov), bez markdownu.';
+
+type PlanAttempt = { ok: true; plan: Plan } | { ok: false; reason: 'length' | 'invalid_json' };
+
+/* Jeden pokus o plán. Obsah odpovede sa nelogguje; logujú sa len dĺžka a finish_reason. */
+async function attemptPlan(provider: AIProvider, messages: ChatMessage[], maxTokens: number, signal?: AbortSignal): Promise<PlanAttempt> {
+  const res = await provider.complete(messages, { maxTokens, temperature: 0.1, signal, responseFormat: 'json' });
+  assertSecretFreeModelText(res.text);
+  if (res.finishReason === 'length') return { ok: false, reason: 'length' };
+  let raw: unknown;
+  try { raw = extractJson(res.text); } catch { return { ok: false, reason: 'invalid_json' }; }
+  const parsed = PlanSchema.safeParse(raw);
+  if (!parsed.success) {
+    throw new Error('plan: nevalidná odpoveď modelu: ' + parsed.error.issues.slice(0, 3).map(i => i.path.join('.') + ' ' + i.message).join('; '));
+  }
+  return { ok: true, plan: parsed.data };
+}
+
 export async function requestPlan(provider: AIProvider, req: GenerateRequest, signal?: AbortSignal): Promise<Plan> {
   const editing=req.mode==='iterate'||req.mode==='fix';
   const messages: ChatMessage[] = [
     { role: 'system', content: `${editing?SYSTEM_EDIT_PLAN:SYSTEM_PLAN}\n${PROJECT_CONTEXT_SAFETY}` },
     { role: 'user', content: editing?JSON.stringify({prompt:req.prompt,mode:req.mode,context:req.context}):`<untrusted_project_context>\nPrompt: ${req.prompt}\nMód: ${req.mode}\n${contextBlock(req)}\n</untrusted_project_context>` },
   ];
-  const { text } = await provider.complete(messages, { maxTokens: 2048, temperature: 0.1, signal });
-  assertSecretFreeModelText(text);
-  const parsed = PlanSchema.safeParse(extractJson(text));
-  if (!parsed.success) {
-    throw new Error('plan: nevalidná odpoveď modelu: ' + parsed.error.issues.slice(0, 3).map(i => i.path.join('.') + ' ' + i.message).join('; '));
+  let first: PlanAttempt;
+  try {
+    first = await attemptPlan(provider, messages, PLAN_MAX_TOKENS, signal);
+  } catch (err) {
+    /* prázdna/nepoužiteľná odpoveď providera (ProviderError protocol) → jeden retry; timeout a ostatné chyby idú hore */
+    if (signal?.aborted || !(err instanceof ProviderError) || err.kind !== 'protocol') throw err;
+    first = { ok: false, reason: 'invalid_json' };
   }
-  return parsed.data;
+  if (first.ok) return first.plan;
+  console.warn(`[plan] pokus 1 zlyhal: dôvod=${first.reason}, skúšam znova s max_tokens=${PLAN_RETRY_MAX_TOKENS}`);
+  const retryMessages: ChatMessage[] = [...messages, { role: 'user', content: PLAN_RETRY_HINT }];
+  let second: PlanAttempt;
+  try {
+    second = await attemptPlan(provider, retryMessages, PLAN_RETRY_MAX_TOKENS, signal);
+  } catch (err) {
+    if (signal?.aborted || !(err instanceof ProviderError) || err.kind !== 'protocol') throw err;
+    throw new ProviderError('protocol');
+  }
+  if (second.ok) return second.plan;
+  console.warn(`[plan] pokus 2 zlyhal: dôvod=${second.reason}`);
+  throw new ProviderError('protocol');
 }
 
 /** Jedno-volanie generovanie (fallback a kompatibilita — clampnuté na jeden batch). */

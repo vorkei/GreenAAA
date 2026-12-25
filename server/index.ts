@@ -556,7 +556,7 @@ export function createApp(
     const onAbort = () => abortController.abort(new Error('klient zrušil požiadavku'));
     clientSignal.addEventListener('abort', onAbort, { once: true });
     if (clientSignal.aborted) onAbort();
-    const timeout = setTimeout(() => abortController.abort(new ProviderError('timeout')), cfg.requestTimeoutMs ?? 120_000);
+    const timeout = setTimeout(() => abortController.abort(new ProviderError('timeout')), cfg.requestTimeoutMs ?? 300_000);
     let keepAlive: ReturnType<typeof setInterval> | undefined;
     const cleanup = () => { if (keepAlive !== undefined) clearInterval(keepAlive); clearTimeout(timeout); clientSignal.removeEventListener('abort', onAbort); };
     let outputClosed = false;

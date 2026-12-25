@@ -129,7 +129,7 @@ export async function* runAgent(req: unknown, opts: RunOptions): AsyncGenerator<
       return;
     }
     const msg = err instanceof Error ? err.message : String(err);
-    const retriable = err instanceof ProviderError ? err.retryable : /timeout|HTTP 5\d\d|network|ECONN/i.test(msg);
+    const retriable = err instanceof ProviderError ? (err.retryable || err.kind === 'protocol') : /timeout|HTTP 5\d\d|network|ECONN/i.test(msg);
     yield { type: 'error', code: retriable ? 'provider_error' : 'generation_failed', message: redactSecrets(msg).slice(0, 400), retriable };
   }
 }

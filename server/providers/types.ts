@@ -21,7 +21,7 @@ export interface AIProvider {
   readonly name: string;
   readonly model: string;
   /** jednorazová completion (JSON výstupy plánu/súborov) */
-  complete(messages: ChatMessage[], opts?: { maxTokens?: number; temperature?: number; signal?: AbortSignal }): Promise<CompletionResult>;
+  complete(messages: ChatMessage[], opts?: { maxTokens?: number; temperature?: number; signal?: AbortSignal; responseFormat?: 'json' }): Promise<CompletionResult>;
   /** streamovaná completion — textové delty pre UI */
   stream(messages: ChatMessage[], opts?: { maxTokens?: number; temperature?: number; signal?: AbortSignal }): AsyncIterable<CompletionChunk>;
 }

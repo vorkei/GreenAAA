@@ -119,7 +119,7 @@ describe('extractJson + prompts (mock transport)', () => {
   it('requestPlan: malformed plán → explicitná chyba', async () => {
     const t = mockTransport([{ status: 200, body: { choices: [{ message: { content: 'blbosť bez json' } }] } }]);
     const p = new MistralProvider({ apiKey: 'test', model: 'm' }, t);
-    await expect(requestPlan(p, { projectId: 'p', prompt: 'x', mode: 'create', context: { files: [], history: [] } } as never)).rejects.toThrow(/neobsahuje JSON|nevalidná/);
+    await expect(requestPlan(p, { projectId: 'p', prompt: 'x', mode: 'create', context: { files: [], history: [] } } as never)).rejects.toThrow(/neobsahuje JSON|nevalidná|nevrátil úplnú platnú odpoveď/);
   });
 
   it('requestFiles: multi-file výstup', async () => {

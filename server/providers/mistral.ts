@@ -1,6 +1,7 @@
 import { assertProviderResponse, readJson } from './http';
 import type { AIProvider, ChatMessage, CompletionChunk, CompletionResult, ProviderTransport } from './types';
 import { safeModel, validUsage } from '../usage/validation';
+import { ProviderError } from './errors';
 
 /* Mistral provider — server-only. MISTRAL_API_KEY sa nikdy nedostane do klienta. */
 
@@ -56,7 +57,7 @@ export class MistralProvider implements AIProvider {
     };
   }
 
-  private body(messages: ChatMessage[], opts: { maxTokens?: number; temperature?: number; stream: boolean }) {
+  private body(messages: ChatMessage[], opts: { maxTokens?: number; temperature?: number; stream: boolean; responseFormat?: 'json' }) {
     return {
       // Agents completion: agent_id určuje model na strane Mistralu; model saposiela len pri chat-completions.
       ...(this.agentId ? { agent_id: this.agentId } : { model: this.cfg.model }),
@@ -64,6 +65,8 @@ export class MistralProvider implements AIProvider {
       max_tokens: opts.maxTokens ?? 4096,
       temperature: opts.temperature ?? 0.2,
       stream: opts.stream,
+      // JSON režim len pre chat-completions (agents endpoint ho nepodporuje).
+      ...(opts.responseFormat === 'json' && !this.agentId ? { response_format: { type: 'json_object' } } : {}),
     };
   }
 
@@ -76,7 +79,7 @@ export class MistralProvider implements AIProvider {
       model?: string;
     };
     const text = textContent(data.choices?.[0]?.message?.content);
-    if (!text) throw new Error('mistral: prázdna odpoveď');
+    if (!text) throw new ProviderError('protocol');
     const usage = { promptTokens: data.usage?.prompt_tokens, completionTokens: data.usage?.completion_tokens };
     return {
       text,
