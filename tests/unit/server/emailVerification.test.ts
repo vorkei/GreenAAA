@@ -149,6 +149,39 @@ describe('P0 email verification + Google link hardening', () => {
     expect((await verify(raw, cookie)).status).toBe(400);
   });
 
+  it('opätovné odoslanie: zlyhanie prizná a nechá starý odkaz platný, úspech ho nahradí', async () => {
+    const cookie = sessionOf(await register('again@example.test', 'password123'));
+    const resend = (session?: string) => authApp.request('/api/auth/resend-verification', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', ...(session ? { Cookie: session } : {}) }, body: '{}'
+    });
+    const me = async () => (await authApp.request('/api/auth/me', { headers: { Cookie: cookie } })).json();
+    const active = async () => (await db.query('SELECT token_hash FROM email_verification_tokens WHERE used_at IS NULL')).rows.map(r => r.token_hash);
+    const old = 'f'.repeat(64);
+    await addVerifyToken('again@example.test', old);
+    expect(await me()).toMatchObject({ emailVerified: false });
+    expect((await resend()).status).toBe(401);
+
+    vi.stubEnv('RESEND_API_KEY', 'test-mail-key');
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 403 })));
+    const failed = await resend(cookie);
+    warn.mockRestore();
+    expect(failed.status).toBe(503);
+    expect(await failed.json()).toEqual({ error: 'email_send_failed' });
+    expect(await active()).toContain(sha256(old));
+
+    const mailer = vi.fn(async (_url: unknown, _init?: { body?: string }) => new Response('{}', { status: 200 }));
+    vi.stubGlobal('fetch', mailer);
+    expect((await resend(cookie)).status).toBe(200);
+    const raw = /verify_token=([a-f0-9]{64})/.exec(String(mailer.mock.calls[0]?.[1]?.body))![1];
+    expect(await active()).toEqual([sha256(raw)]);
+    expect((await verify(old, cookie)).status).toBe(400);
+    expect((await verify(raw, cookie)).status).toBe(200);
+    expect(await me()).toMatchObject({ emailVerified: true });
+    expect(await (await resend(cookie)).json()).toEqual({ ok: true, alreadyVerified: true });
+    expect(mailer).toHaveBeenCalledTimes(1);
+  });
+
   it('klik obete na overovací odkaz neoverí účet, ktorý na jej adresu založil útočník', async () => {
     await register('victim@example.test', 'attackerPass123');
     const other = sessionOf(await register('other@example.test', 'password123'));

@@ -57,9 +57,12 @@ export function AppShell() {
     if (!token) return;
     url.searchParams.delete('verify_token');
     window.history.replaceState(null, '', url.toString());
-    void authApi.verifyEmail(token).then(res => useStore.getState().toast(
-      res.ok ? 'E-mail bol potvrdený' : 'Odkaz na potvrdenie e-mailu neplatí pre tento účet alebo expiroval', res.ok ? 'ok' : 'err'));
-  }, [authState.state]);
+    void authApi.verifyEmail(token).then(res => {
+      useStore.getState().toast(
+        res.ok ? 'E-mail bol potvrdený' : 'Odkaz na potvrdenie e-mailu neplatí pre tento účet alebo expiroval', res.ok ? 'ok' : 'err');
+      if (res.ok) checkAuth(false);
+    });
+  }, [authState.state, checkAuth]);
 
   /* Stripe Checkout návrat: ?billing=success|cancel → toast + vyčistiť URL. */
   useEffect(() => {
@@ -174,7 +177,7 @@ export function AppShell() {
   return (
     <>
       <TopBar onOpenProjects={()=>setLibraryOpen(true)} quota={authState.state==='authenticated'?authState.quota:undefined} />
-      {libraryOpen&&<Suspense fallback={<p role="status">Načítavam projekty…</p>}><ProjectLibrary key={accountKey} enabled={authState.state==='authenticated'} userId={authState.state==='authenticated'?authState.user.id:undefined} quota={authState.state==='authenticated'?authState.quota:undefined} onRefreshQuota={()=>checkAuth(false)} onClose={()=>setLibraryOpen(false)}/></Suspense>}
+      {libraryOpen&&<Suspense fallback={<p role="status">Načítavam projekty…</p>}><ProjectLibrary key={accountKey} unverifiedEmail={authState.state==='authenticated'&&authState.emailVerified===false?authState.user.email:undefined} enabled={authState.state==='authenticated'} userId={authState.state==='authenticated'?authState.user.id:undefined} quota={authState.state==='authenticated'?authState.quota:undefined} onRefreshQuota={()=>checkAuth(false)} onClose={()=>setLibraryOpen(false)}/></Suspense>}
       {st.publishModalOpen&&<Suspense fallback={<p role="status">Načítavam publikovanie…</p>}><PublishDialog key={accountKey+':'+st.projectId} userId={authState.state==='authenticated'?authState.user.id:undefined} onClose={()=>st.setPublishModalOpen(false)}/></Suspense>}
       {st.shareModalOpen && <ShareModal />}
       <MobileTabs />

@@ -73,17 +73,20 @@ async function sendMail(to: string, subject: string, text: string): Promise<bool
   }
 }
 
-/** Vytvorí jednorazový verifikačný token (iba hash v DB, 24 h) a pošle odkaz e-mailom. */
-async function issueVerificationToken(db: DbLike, userId: string, email: string): Promise<void> {
+/** Vytvorí jednorazový verifikačný token (iba hash v DB, 24 h) a pošle odkaz e-mailom.
+ *  Staršie odkazy zneplatní až po prijatí novej správy; false = správa neodišla. */
+async function issueVerificationToken(db: DbLike, userId: string, email: string): Promise<boolean> {
+  const id = crypto.randomUUID();
   const raw = crypto.randomBytes(32).toString('hex');
-  await db.query('UPDATE email_verification_tokens SET used_at = now() WHERE user_id = $1 AND used_at IS NULL', [userId]);
   await db.query(
     'INSERT INTO email_verification_tokens (id, user_id, token_hash, expires_at) VALUES ($1, $2, $3, $4)',
-    [crypto.randomUUID(), userId, hashToken(raw), new Date(Date.now() + 24 * 3600 * 1000).toISOString()]
+    [id, userId, hashToken(raw), new Date(Date.now() + 24 * 3600 * 1000).toISOString()]
   );
   const base = (process.env.LOV_APP_URL || 'http://localhost:5173/').replace(/\/$/, '');
-  await sendMail(email, 'Potvrdenie e-mailu — VORKEI Builder',
+  const sent = await sendMail(email, 'Potvrdenie e-mailu — VORKEI Builder',
     `Potvrď svoj e-mail odkazom (platný 24 hodín). Otvor ho v prehliadači, kde si prihlásený:\n${base}/?verify_token=${raw}\n\nAk si si účet nevytvoril ty, správu ignoruj.`);
+  if (sent) await db.query('UPDATE email_verification_tokens SET used_at = now() WHERE user_id = $1 AND id <> $2 AND used_at IS NULL', [userId, id]);
+  return sent;
 }
 
 interface UserRow { id: string; email: string; password_hash: string; plan: string; plan_expires_at?: unknown; session_version?: number }
@@ -296,7 +299,7 @@ export function authRouter(deps: AuthDeps) {
     const row = await deps.db.query('SELECT email_verified_at FROM users WHERE id = $1', [user.id]);
     if (row.rows[0]?.email_verified_at) return c.json({ ok: true, alreadyVerified: true });
     if (!process.env.RESEND_API_KEY?.trim()) return c.json({ error: 'email_not_configured' }, 503);
-    await issueVerificationToken(deps.db, user.id, user.email);
+    if (!await issueVerificationToken(deps.db, user.id, user.email)) return c.json({ error: 'email_send_failed' }, 503);
     return c.json({ ok: true });
   });
 
@@ -315,7 +318,8 @@ export function authRouter(deps: AuthDeps) {
       }
       if (!user) return c.json({ error: 'unauthenticated' }, 401);
       const quota = await deps.quota.usage(user.id);
-      return c.json({ user, quota });
+      const verified = await deps.db.query('SELECT email_verified_at FROM users WHERE id = $1', [user.id]);
+      return c.json({ user, quota, emailVerified: !!verified.rows[0]?.email_verified_at });
     } catch { return c.json({ error: 'identity_unavailable' }, 503); }
   });
 

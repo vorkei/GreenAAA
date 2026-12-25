@@ -21,7 +21,7 @@ export type AuthStatus =
   | { state: 'unavailable' }
   | { state: 'disabled' }
   | { state: 'anonymous' }
-  | { state: 'authenticated'; user: AuthUser; quota: QuotaInfo };
+  | { state: 'authenticated'; user: AuthUser; quota: QuotaInfo; emailVerified?: boolean };
 
 export async function fetchAuthStatus(): Promise<AuthStatus> {
   try {
@@ -39,7 +39,7 @@ export async function fetchAuthStatus(): Promise<AuthStatus> {
     if (typeof me?.user?.id !== 'string' || !me.user.id || typeof me.user.email !== 'string' || !validPlan(me.user.plan) ||
         !validPlan(me?.quota?.plan) || !['used', 'limit', 'remaining'].every(key => typeof me.quota[key] === 'number' && Number.isFinite(me.quota[key]) && me.quota[key] >= 0))
       return { state: 'unavailable' };
-    return { state: 'authenticated', user: me.user, quota: me.quota };
+    return { state: 'authenticated', user: me.user, quota: me.quota, ...(typeof me.emailVerified === 'boolean' ? { emailVerified: me.emailVerified } : {}) };
   } catch {
     return { state: 'unavailable' };
   }
