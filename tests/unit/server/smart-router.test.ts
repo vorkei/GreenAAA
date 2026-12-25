@@ -40,13 +40,13 @@ describe('smart router: deterministic route()', () => {
     expect(route('Uprav komponent', 'generate', { fileCount: ROUTER_THRESHOLDS.largeContextFiles })).toMatchObject({ model: 'mistral-large', reason: 'large_context' });
     expect(route('x'.repeat(ROUTER_THRESHOLDS.longPromptChars + 1), 'generate')).toMatchObject({ model: 'mistral-large', reason: 'long_prompt' });
   });
-  it('routes ordinary code generation to codestral and respects boundaries exactly', () => {
-    expect(route('Vytvor stránku s cenníkom, tromi kartami a prepínačom mesačne/ročne. ' + 'Detailný popis. '.repeat(20), 'generate')).toMatchObject({ model: 'codestral', reason: 'code_generation' });
+  it('routes ordinary code generation to mistral-large and respects boundaries exactly', () => {
+    expect(route('Vytvor stránku s cenníkom, tromi kartami a prepínačom mesačne/ročne. ' + 'Detailný popis. '.repeat(20), 'generate')).toMatchObject({ model: 'mistral-large', reason: 'code_generation' });
     expect(route('a'.repeat(ROUTER_THRESHOLDS.shortPromptChars), 'generate').model).toBe('mistral-small');
-    expect(route('a'.repeat(ROUTER_THRESHOLDS.shortPromptChars + 1), 'generate').model).toBe('codestral');
+    expect(route('a'.repeat(ROUTER_THRESHOLDS.shortPromptChars + 1), 'generate').model).toBe('mistral-large');
     expect(route('a'.repeat(ROUTER_THRESHOLDS.fixExplainMaxChars), 'fix').model).toBe('mistral-small');
-    expect(route('a'.repeat(ROUTER_THRESHOLDS.fixExplainMaxChars + 1), 'fix').model).toBe('codestral');
-    expect(route('Oprav chybu', 'fix', { fileCount: ROUTER_THRESHOLDS.fixExplainMaxFiles + 1 }).model).toBe('codestral');
+    expect(route('a'.repeat(ROUTER_THRESHOLDS.fixExplainMaxChars + 1), 'fix').model).toBe('mistral-large');
+    expect(route('Oprav chybu', 'fix', { fileCount: ROUTER_THRESHOLDS.fixExplainMaxFiles + 1 }).model).toBe('mistral-large');
     expect(route('Oprav chybu', 'fix', { fileCount: -5 }).model).toBe('mistral-small');
   });
   it('explicit user choice always wins over every rule', () => {
@@ -60,55 +60,85 @@ describe('smart router: deterministic route()', () => {
     expect(route('Vytvor dashboard s grafmi a tabuľkou objednávok, filtrami a exportom do CSV pre celý tím.'.repeat(5), 'generate', context)).toEqual(a);
   });
   it('substitutes along the cascade when the routed model is not configured', () => {
-    expect(route('Navrhni architektúru', 'generate', { availableModels: ['mistral-small', 'codestral'] })).toEqual({ model: 'codestral', reason: 'unavailable_substitute', rule: 'architecture_keywords' });
+    expect(route('Navrhni architektúru', 'generate', { availableModels: ['mistral-small', 'codestral'] })).toEqual({ model: 'mistral-small', reason: 'unavailable_substitute', rule: 'architecture_keywords' });
     expect(route('Oprav', 'fix', { availableModels: ['mistral'] })).toMatchObject({ model: 'mistral', reason: 'unavailable_substitute' });
     expect(route('Oprav', 'fix', { explicitModel: 'ghost', availableModels: ['mistral-small'] })).toMatchObject({ model: 'mistral-small', reason: 'short_fix_or_explain' });
     expect(() => route('Oprav', 'fix', { availableModels: [] })).toThrow('invalid_model');
-    expect(cascadeFor('mistral-small')).toEqual(['mistral-small', 'codestral', 'mistral-large']);
-    expect(cascadeFor('codestral', ['codestral', 'mistral-small'])).toEqual(['codestral', 'mistral-small']);
+    expect(cascadeFor('mistral-small')).toEqual(['mistral-small', 'mistral-large']);
+    expect(cascadeFor('mistral-large')).toEqual(['mistral-large', 'mistral-small']);
+    // Legacy alias: staré uložené rozhodnutie 'codestral' vedie na podporované modely.
+    expect(cascadeFor('codestral')).toEqual(['mistral-large', 'mistral-small']);
     expect(cascadeFor('openai')).toEqual(['openai']);
+  });
+  it('translates a stored legacy explicit choice codestral to mistral-large (no throw)', () => {
+    expect(route('Navrhni architektúru', 'generate', { explicitModel: 'codestral', availableModels: ['mistral-large', 'mistral-small'] }))
+      .toEqual({ model: 'mistral-large', reason: 'explicit_user_choice', rule: 'explicit_user_choice' });
+    expect(route('Oprav preklep', 'fix', { explicitModel: 'codestral' })).toMatchObject({ model: 'mistral-large', reason: 'explicit_user_choice' });
+  });
+  it('never selects codestral, even when the operator registry still lists it', () => {
+    // Iba codestral v availableModels → invalid_model (žiadny podporovaný model).
+    expect(() => route('Oprav', 'fix', { availableModels: ['codestral'] })).toThrow('invalid_model');
+    expect(() => route('Navrhni architektúru', 'generate', { availableModels: ['codestral'] })).toThrow('invalid_model');
+    // Codestral sa nevyberie ani ako posledná možnosť available[0].
+    expect(route('Navrhni architektúru', 'generate', { availableModels: ['codestral', 'mistral'] }))
+      .toMatchObject({ model: 'mistral', reason: 'unavailable_substitute' });
+    // Záložný model: preferovaný model chýba, substitúcia vezme ďalší z cascade.
+    expect(route('Navrhni architektúru', 'generate', { availableModels: ['mistral-small'] }))
+      .toEqual({ model: 'mistral-small', reason: 'unavailable_substitute', rule: 'architecture_keywords' });
+    // Free-plan clamp: prémiový mistral-large sa pri allowPremium=false zníži na mistral-small.
+    expect(route('Navrhni architektúru', 'generate', { allowPremium: false, availableModels: ['codestral', 'mistral-small', 'mistral-large'] }))
+      .toMatchObject({ model: 'mistral-small', reason: 'plan_tier_clamp' });
   });
 });
 
 describe('smart router: cascade fallback via resilience.ts', () => {
   it('falls back on 503 to the next model without losing the stream and records the cause', async () => {
-    const small = fake('mistral-small', [new ProviderError('unavailable'), new ProviderError('unavailable')]), codestral = fake('codestral');
-    const providers: Record<string, AIProvider> = { 'mistral-small': small, codestral, 'mistral-large': fake('mistral-large') };
+    const small = fake('mistral-small', [new ProviderError('unavailable'), new ProviderError('unavailable')]), large = fake('mistral-large');
+    const providers: Record<string, AIProvider> = { 'mistral-small': small, 'mistral-large': large };
     const events: ProviderUpdate[] = [];
     const run = smartProvider(route('Oprav preklep', 'fix'), id => providers[id], { ...opts(), onUpdate: e => events.push(e) });
-    expect(run.chain).toEqual(['mistral-small', 'codestral', 'mistral-large']);
-    expect(await collect(run.provider.stream([]))).toEqual(['codestral:a', 'codestral:b']);
-    expect(run.fallbacks).toEqual([{ from: 'mistral-small', to: 'codestral', reason: 'fallback', cause: 'unavailable', attempt: 3 }]);
+    expect(run.chain).toEqual(['mistral-small', 'mistral-large']);
+    expect(await collect(run.provider.stream([]))).toEqual(['mistral-large:a', 'mistral-large:b']);
+    expect(run.fallbacks).toEqual([{ from: 'mistral-small', to: 'mistral-large', reason: 'fallback', cause: 'unavailable', attempt: 3 }]);
     expect(events.map(e => e.reason)).toEqual(['retry', 'fallback']);
   });
   it('falls back on 429 with Retry-After (complete) and keeps opaque 429 non-transient per existing policy', async () => {
-    const large = fake('mistral-large', [new ProviderError('rate_limited', 60_000)]), codestral = fake('codestral');
-    const run = smartProvider(route('Navrhni architektúru', 'generate'), id => ({ 'mistral-large': large, codestral } as Record<string, AIProvider>)[id], opts());
-    expect((await run.provider.complete([])).text).toBe('codestral');
-    expect(run.fallbacks).toEqual([{ from: 'mistral-large', to: 'codestral', reason: 'fallback', cause: 'rate_limited', attempt: 2 }]);
-    const opaque = smartProvider(route('Oprav', 'fix'), id => ({ 'mistral-small': fake('mistral-small', [new ProviderError('rate_limited')]), codestral: fake('codestral') } as Record<string, AIProvider>)[id], opts());
+    const large = fake('mistral-large', [new ProviderError('rate_limited', 60_000)]), small = fake('mistral-small');
+    const run = smartProvider(route('Navrhni architektúru', 'generate'), id => ({ 'mistral-large': large, 'mistral-small': small } as Record<string, AIProvider>)[id], opts());
+    expect((await run.provider.complete([])).text).toBe('mistral-small');
+    expect(run.fallbacks).toEqual([{ from: 'mistral-large', to: 'mistral-small', reason: 'fallback', cause: 'rate_limited', attempt: 2 }]);
+    const opaque = smartProvider(route('Oprav', 'fix'), id => ({ 'mistral-small': fake('mistral-small', [new ProviderError('rate_limited')]), 'mistral-large': fake('mistral-large') } as Record<string, AIProvider>)[id], opts());
     await expect(opaque.provider.complete([])).rejects.toMatchObject({ kind: 'rate_limited' });
     expect(opaque.fallbacks).toEqual([]);
   });
   it('never replays a partially exposed stream on another model', async () => {
     const broken: AIProvider = { name: 'mistral', model: 'mistral-small-latest', complete: vi.fn(), async *stream() { yield { delta: 'part' }; throw new ProviderError('unavailable'); } };
-    const codestral = fake('codestral');
-    const run = smartProvider(route('Oprav', 'fix'), id => ({ 'mistral-small': broken, codestral } as Record<string, AIProvider>)[id], opts());
+    const large = fake('mistral-large');
+    const run = smartProvider(route('Oprav', 'fix'), id => ({ 'mistral-small': broken, 'mistral-large': large } as Record<string, AIProvider>)[id], opts());
     await expect(collect(run.provider.stream([]))).rejects.toMatchObject({ kind: 'unavailable' });
-    expect(codestral.calls).toBe(0);
+    expect(large.calls).toBe(0);
   });
   it('does not cascade an explicit user choice unless allowed, and works with ProviderRegistry.find', async () => {
-    const small = fake('mistral-small', [new ProviderError('unavailable')]), codestral = fake('codestral');
-    const registry = new ProviderRegistry([{ id: 'mistral-small', label: 'Small', provider: small }, { id: 'codestral', label: 'Codestral', provider: codestral }]);
-    expect(registry.ids()).toEqual(['mistral-small', 'codestral']);
+    const small = fake('mistral-small', [new ProviderError('unavailable')]), large = fake('mistral-large');
+    const registry = new ProviderRegistry([{ id: 'mistral-small', label: 'Small', provider: small }, { id: 'mistral-large', label: 'Large', provider: large }]);
+    expect(registry.ids()).toEqual(['mistral-small', 'mistral-large']);
     const resolve = (id: string) => registry.find(id)?.provider;
     const explicit = smartProvider(route('x', 'fix', { explicitModel: 'mistral-small' }), resolve, opts());
     expect(explicit.chain).toEqual(['mistral-small']);
     await expect(explicit.provider.complete([])).rejects.toMatchObject({ kind: 'unavailable' });
-    expect(codestral.calls).toBe(0);
+    expect(large.calls).toBe(0);
     const allowed = smartProvider(route('x', 'fix', { explicitModel: 'mistral-small' }), resolve, { ...opts(), allowExplicitFallback: true });
-    expect((await allowed.provider.complete([])).text).toBe('codestral');
-    expect(() => smartProvider({ model: 'mistral-large', reason: 'long_prompt', rule: 'long_prompt' }, resolve)).toThrow('invalid_model');
+    expect((await allowed.provider.complete([])).text).toBe('mistral-large');
+    expect(() => smartProvider({ model: 'mistral-medium', reason: 'long_prompt', rule: 'long_prompt' }, resolve)).toThrow('invalid_model');
+  });
+  it('smartProvider never puts codestral into the chain, even when the registry contains it', async () => {
+    const small = fake('mistral-small'), codestral = fake('codestral');
+    const registry = new ProviderRegistry([{ id: 'mistral-small', label: 'S', provider: small }, { id: 'codestral', label: 'C', provider: codestral }]);
+    const run = smartProvider(route('Oprav preklep', 'fix'), id => registry.find(id)?.provider, opts());
+    expect(run.chain).toEqual(['mistral-small']);
+    expect(run.chain).not.toContain('codestral');
+    expect(await collect(run.provider.stream([]))).toEqual(['mistral-small:a', 'mistral-small:b']);
+    expect(codestral.calls).toBe(0);
   });
 });
 
@@ -169,7 +199,8 @@ describe('agent-8 seam endpoints', () => {
     const app = createApp({}, null, { providers: registry, rateLimit: () => true });
     const post = (body: unknown) => app.request('/api/ai-router/preview', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     expect(await (await post({ prompt: 'Oprav preklep', mode: 'fix' })).json()).toEqual({ model: 'mistral-small', reason: 'short_fix_or_explain', rule: 'short_fix_or_explain' });
-    expect(await (await post({ prompt: 'Navrhni architektúru' })).json()).toMatchObject({ model: 'codestral', reason: 'unavailable_substitute' });
+    // Registry stále obsahuje codestral, ale router ho nikdy nevyberie — substitúcia ide na mistral-small.
+    expect(await (await post({ prompt: 'Navrhni architektúru' })).json()).toMatchObject({ model: 'mistral-small', reason: 'unavailable_substitute' });
     expect((await post({ prompt: 'x', mode: 'hack' })).status).toBe(400);
     expect((await createApp({}, null, { rateLimit: () => true }).request('/api/ai-router/preview', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt: 'x' }) })).status).toBe(503);
   });

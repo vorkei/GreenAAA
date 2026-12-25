@@ -102,9 +102,11 @@ describe('selectGenerationRoute, flag ON', () => {
     const short = selectGenerationRoute(registry, on);
     expect(short.decision?.model).toBe('mistral-small');
     expect(short.entries.map(e => e.id)).toEqual(['mistral-small', 'codestral']);
-    const code = selectGenerationRoute(registry, { ...on, prompt: 'x'.repeat(500), fileCount: 5 });
-    expect(code.decision?.model).toBe('codestral');
-    expect(code.entries.map(e => e.id)).toEqual(['codestral']);
+    // code_generation default je teraz mistral-large (codestral router už nikdy nevyberie);
+    // 'codestral' tu zostáva len ako operátorsky nakonfigurovaný AI_FALLBACK_MODELS za pro pickom.
+    const code = selectGenerationRoute(registry, { ...on, plan: 'pro', prompt: 'x'.repeat(500), fileCount: 5 });
+    expect(code.decision).toEqual({ model: 'mistral-large', reason: 'code_generation' });
+    expect(code.entries.map(e => e.id)).toEqual(['mistral-large', 'codestral']);
   });
 
   it('drops AI_FALLBACK_MODELS when allowFallback is false even with smart router ON (Bora P2)', () => {
@@ -124,22 +126,27 @@ describe('selectGenerationRoute, flag ON', () => {
   });
 
   it('when the router picks the registry default, the previous route (with UI fallbacks) is kept unchanged', () => {
-    const { registry } = smartRegistry();
-    const selected = selectGenerationRoute(registry, { ...on, prompt: 'x'.repeat(500), fileCount: 5 });
-    expect(selected.decision).toEqual({ model: 'codestral', reason: 'code_generation' });
+    const large = counted('mistral-large-latest'), small = counted('mistral-small-latest');
+    const registry = new ProviderRegistry([
+      { id: 'mistral-large', label: 'Mistral Large', provider: large.provider },
+      { id: 'mistral-small', label: 'Mistral Small', provider: small.provider },
+    ]);
+    const selected = selectGenerationRoute(registry, { ...on, plan: 'pro', prompt: 'x'.repeat(500), fileCount: 5 });
+    expect(selected.decision).toEqual({ model: 'mistral-large', reason: 'code_generation' });
     expect(selected.entries).toEqual(registry.route(undefined));
   });
 
   it('keeps configured non-premium fallbacks when the router picks the registry default and allowFallback is omitted', () => {
-    const small = counted('mistral-small-latest'), code = counted('codestral-latest'), large = counted('mistral-large-latest');
+    const small = counted('mistral-small-latest'), medium = counted('mistral-medium-latest'), large = counted('mistral-large-latest');
     const registry = new ProviderRegistry([
-      { id: 'codestral', label: 'Codestral', provider: code.provider },
       { id: 'mistral-small', label: 'Mistral Small', provider: small.provider },
+      { id: 'mistral-medium', label: 'Mistral Medium', provider: medium.provider },
       { id: 'mistral-large', label: 'Mistral Large', provider: large.provider },
-    ], ['mistral-small', 'mistral-large']);
-    const picked = selectGenerationRoute(registry, { ...on, prompt: 'x'.repeat(500), fileCount: 5, plan: 'free' });
-    expect(picked.decision).toEqual({ model: 'codestral', reason: 'code_generation' });
-    expect(picked.entries.map(e => e.id)).toEqual(['codestral', 'mistral-small']);
+    ], ['mistral-medium', 'mistral-large']);
+    const picked = selectGenerationRoute(registry, { ...on, plan: 'free' });
+    expect(picked.decision).toEqual({ model: 'mistral-small', reason: 'short_prompt' });
+    // Neprémiový nakonfigurovaný fallback zostáva, prémiový mistral-large sa pre free plán zahodí.
+    expect(picked.entries.map(e => e.id)).toEqual(['mistral-small', 'mistral-medium']);
   });
 
   it('an explicit modelId is used exactly, without router cascade', () => {

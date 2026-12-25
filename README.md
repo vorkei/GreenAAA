@@ -60,7 +60,7 @@ cd LOV-DEVIL-BUILDER-2026-main # alebo cd ~/Projekty/LOV-DEVIL-BUILDER-2026/LOV-
 Vytvor `.env` v koreni projektu so svojím API kľúčom (napr. pre Mistral AI):
 ```env
 MISTRAL_API_KEY=tvoj_mistral_api_kluc
-MISTRAL_MODEL=codestral-latest
+MISTRAL_MODEL=mistral-large-latest
 ```
 
 V **dvoch oddelených termináloch** spusti nasledujúce 2 príkazy:

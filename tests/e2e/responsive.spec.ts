@@ -74,7 +74,7 @@ for (const width of [1024, 1100, 1279, 1280, 1440, 1536, 1719, 1720]) {
     await page.goto(APP_URL);
     await expect(page.locator('.topbar [aria-label^="Spotreba AI"]')).toHaveCount(1);
     // Názov modelu a meno z GitHubu prichádzajú zvonka; tu stačí ich dĺžka.
-    await page.locator('#modelName').evaluate(el => { el.textContent = 'Mistral · codestral-latest'; });
+    await page.locator('#modelName').evaluate(el => { el.textContent = 'Mistral · mistral-large-latest'; });
     await page.locator('#githubConnectLabel').evaluate(el => { el.textContent = '@velmi-dlhe-pouzivatelske-meno-na-githube'; });
     // Linux a Windows majú širšie systémové písmo než macOS; lišta to musí zvládnuť všade.
     await page.addStyleTag({ content: '.topbar *{letter-spacing:.7px!important}' });

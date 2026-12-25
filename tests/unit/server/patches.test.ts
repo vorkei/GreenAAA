@@ -1,6 +1,7 @@
 // @vitest-environment node
 import {describe,expect,it,vi} from 'vitest';
 import {materializePatch,sourceHash,PatchError,applyTextEdits,requestPatch} from '../../../server/agent/patches';
+import {requestPlan} from '../../../server/agent/prompts';
 import {GenerateRequestSchema,type AgentEvent} from '../../../server/agent/schemas';
 import {parseAgentRequest,runAgent} from '../../../server/agent/run';
 import {makeMockProvider} from '../../../server/index';
@@ -59,8 +60,30 @@ describe('exact source-bound patches',()=>{
    const body=JSON.parse(complete.mock.calls[1][0][1].content);expect(body.files[0].sha256).toBe(sourceHash(files[0].content));expect(body.plannedFiles).toEqual(['src/index.css']);expect(result.find(e=>e.type==='stage')).toMatchObject({editMode:'patch',summary:envelope().summary,files:[{path:'src/index.css',action:'modify'}]});
   }
  });
- it('never regenerates or retries a conflicted or malformed patch',async()=>{
-  for(const response of [JSON.stringify(envelope([modify({beforeSha256:'0'.repeat(64)})])),'invalid private-model-response']){const p=makeMockProvider(),complete=vi.spyOn(p,'complete').mockResolvedValueOnce({text:JSON.stringify(plan),usage:{promptTokens:1,completionTokens:1}}).mockResolvedValueOnce({text:response,usage:{promptTokens:1,completionTokens:1}});const result=await events(p);expect(complete).toHaveBeenCalledTimes(2);expect(result.some(e=>e.type==='stage')).toBe(false);expect(result.at(-1)?.type).toBe('error');expect(JSON.stringify(result)).not.toContain('private-model-response');}
+ const reply=(text:string)=>({text,usage:{promptTokens:1,completionTokens:1}});
+ it('corrects a conflicted or malformed patch at most once and never stages or leaks it',async()=>{
+  for(const response of [JSON.stringify(envelope([modify({beforeSha256:'0'.repeat(64)})])),'invalid private-model-response']){
+   const p=makeMockProvider(),complete=vi.spyOn(p,'complete').mockResolvedValueOnce(reply(JSON.stringify(plan))).mockResolvedValue(reply(response));
+   const result=await events(p);expect(complete).toHaveBeenCalledTimes(3);expect(result.some(e=>e.type==='stage')).toBe(false);expect(result.at(-1)?.type).toBe('error');expect(JSON.stringify(result)).not.toMatch(/private-model-response|Dôvod:/);
+  }
+ });
+ it.each([
+  ['missing search',[modify({edits:[{search:'#ffffff',replace:'#dc2626'}]})],'src/index.css edits[0]: search sa v pôvodnom súbore nenachádza'],
+  ['ambiguous search',[modify({edits:[{search:'background',replace:'color'}]})],'vyskytuje viackrát'],
+  ['wrong hash',[modify({beforeSha256:'0'.repeat(64)})],sourceHash(files[0].content)],
+  ['unplanned file',[modify(),{path:'src/x.ts',action:'create',content:'export {};'}],'plannedFiles: src/index.css'],
+ ])('tells the model why a patch failed: %s',async(_name,changes,reason)=>{
+  const p=makeMockProvider(),complete=vi.spyOn(p,'complete').mockResolvedValueOnce(reply(JSON.stringify(envelope(changes)))).mockResolvedValueOnce(reply(JSON.stringify(envelope())));
+  expect((await requestPatch(p,req(),plan)).files[0].content).toBe(files[0].content.replace('#2563eb','#dc2626'));
+  expect(complete).toHaveBeenCalledTimes(2);expect(complete.mock.calls[1][0].at(-1)?.content).toContain(reason);
+ });
+ it('does not retry a possible secret',async()=>{
+  const p=makeMockProvider(),complete=vi.spyOn(p,'complete').mockResolvedValue(reply(JSON.stringify(envelope([modify({edits:[{search:'#2563eb',replace:'sk-'+'A'.repeat(24)}]})]))));
+  await expect(requestPatch(p,req(),plan)).rejects.toThrow();expect(complete).toHaveBeenCalledOnce();
+ });
+ it('continues a truncated plan instead of failing on incomplete JSON',async()=>{
+  const text=JSON.stringify(plan),p=makeMockProvider(),complete=vi.spyOn(p,'complete').mockResolvedValueOnce({...reply(text.slice(0,30)),finishReason:'length'}).mockResolvedValueOnce(reply(text.slice(30)));
+  expect(await requestPlan(p,req())).toEqual(plan);expect(complete).toHaveBeenCalledTimes(2);expect(complete.mock.calls[0][1]?.maxTokens).toBe(8192);
  });
  it('does not send another request for an invalid plan or truncated patch',async()=>{
   const p=makeMockProvider(),complete=vi.spyOn(p,'complete').mockResolvedValue({text:JSON.stringify(envelope()),finishReason:'length',usage:{promptTokens:1,completionTokens:1}});await expect(requestPatch(p,req(),plan)).rejects.toBeInstanceOf(PatchError);expect(complete).toHaveBeenCalledOnce();await expect(requestPatch(p,req(),{...plan,filesPlanned:[]})).rejects.toBeInstanceOf(PatchError);expect(complete).toHaveBeenCalledOnce();

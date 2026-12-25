@@ -1,6 +1,6 @@
 import {createHash} from 'node:crypto';
 import {z} from 'zod';
-import type {AIProvider} from '../providers/types';
+import type {AIProvider,ChatMessage} from '../providers/types';
 import type {GenerateRequest,GeneratedFile,Plan} from './schemas';
 import {isSafePath,withinSizeLimits} from '../security/pathGuard';
 import {containsPotentialSecret} from '../security/secrets';
@@ -27,7 +27,8 @@ function wellFormedUnicode(value:string){
  return true;
 }
 export class PatchError extends Error{
- constructor(readonly code:'invalid_patch'|'patch_conflict'='invalid_patch'){
+ /** `hint` goes only back to the model for one correction, never to the user or logs. Absent = do not retry (e.g. possible secret). */
+ constructor(readonly code:'invalid_patch'|'patch_conflict'='invalid_patch',readonly hint?:string){
   super(code==='patch_conflict'?'Navrhovaná úprava sa nezhoduje jednoznačne s pôvodným kódom. Nič sa nepoužilo; obnov podklady a skús novú úlohu.':'AI nevrátilo platný cielený návrh. Nič sa nepoužilo; skús zadanie spresniť.');
  }
 }
@@ -39,24 +40,36 @@ export function patchBase(files:GenerateRequest['context']['files']){
  * Descending offsets preserve unrelated content and CRLF/Unicode verbatim. */
 export function applyTextEdits(original:string,edits:z.infer<typeof Edit>[]):string{
  if(!wellFormedUnicode(original)||edits.some(edit=>!wellFormedUnicode(edit.search)||!wellFormedUnicode(edit.replace)))throw new PatchError('patch_conflict');
- const ranges=edits.map(edit=>{if(original.length>1024&&edit.search===original)throw new PatchError('patch_conflict');const start=original.indexOf(edit.search);if(start<0||original.indexOf(edit.search,start+1)!==-1||edit.search===edit.replace)throw new PatchError('patch_conflict');return{...edit,start,end:start+edit.search.length};}).sort((a,b)=>a.start-b.start);
- if(ranges.some((range,i)=>i>0&&range.start<ranges[i-1].end))throw new PatchError('patch_conflict');
+ const ranges=edits.map((edit,i)=>{
+  const fail=(reason:string)=>new PatchError('patch_conflict',`edits[${i}]: ${reason}`);
+  if(original.length>1024&&edit.search===original)throw fail('search nesmie tvoriť celý súbor; nahraď iba potrebný úsek.');
+  const start=original.indexOf(edit.search);
+  if(start<0)throw fail('search sa v pôvodnom súbore nenachádza; skopíruj ho znak po znaku vrátane medzier a koncov riadkov.');
+  if(original.indexOf(edit.search,start+1)!==-1)throw fail('search sa v pôvodnom súbore vyskytuje viackrát; pridaj okolitý kód, aby bol jedinečný.');
+  if(edit.search===edit.replace)throw fail('search a replace sú rovnaké; vynechaj túto náhradu.');
+  return{...edit,start,end:start+edit.search.length};}).sort((a,b)=>a.start-b.start);
+ if(ranges.some((range,i)=>i>0&&range.start<ranges[i-1].end))throw new PatchError('patch_conflict','náhrady v edits sa prekrývajú; spoj ich do jednej.');
  let result=original;for(const range of [...ranges].reverse())result=result.slice(0,range.start)+range.replace+result.slice(range.end);return result;
 }
 export function materializePatch(files:GenerateRequest['context']['files'],value:unknown,planned:readonly string[]){
  const base=patchBase(files),parsed=PatchEnvelopeSchema.safeParse(value);
- if(!parsed.success)throw new PatchError();
+ if(!parsed.success)throw new PatchError('invalid_patch','JSON nemá požadovaný tvar: '+parsed.error.issues.slice(0,5).map(i=>i.path.join('.')+' '+i.code).join('; '));
  const patch=parsed.data,paths=patch.changes.map(c=>c.path);
+ if(planned.length&&(new Set(paths).size!==paths.length||paths.length!==planned.length||paths.some(p=>!planned.includes(p))))throw new PatchError('invalid_patch','changes musí obsahovať práve jeden záznam pre každý z plannedFiles: '+planned.join(', '));
  if(!planned.length||new Set(planned).size!==planned.length||planned.some(p=>!isPatchPath(p))||new Set(paths).size!==paths.length||paths.length!==planned.length||paths.some(p=>!planned.includes(p))||!wellFormedUnicode(patch.summary)||containsPotentialSecret(patch.summary))throw new PatchError();
  const next=new Map([...base].map(([p,f])=>[p,f.content])),changes:GeneratedFile[]=[];
  for(const change of patch.changes){
   if(!isPatchPath(change.path)||!wellFormedUnicode(change.path)||containsPotentialSecret(change.path))throw new PatchError();const current=base.get(change.path);
   if(change.action==='create'){
-   if(current)throw new PatchError('patch_conflict');next.set(change.path,change.content);changes.push({path:change.path,content:change.content,action:'create'});
+   if(current)throw new PatchError('patch_conflict',change.path+': súbor už existuje, použi action modify.');next.set(change.path,change.content);changes.push({path:change.path,content:change.content,action:'create'});
   }else{
-   if(!current||current.sha256!==change.beforeSha256)throw new PatchError('patch_conflict');
+   if(!current)throw new PatchError('patch_conflict',change.path+': súbor neexistuje, použi action create.');
+   if(current.sha256!==change.beforeSha256)throw new PatchError('patch_conflict',change.path+': beforeSha256 nesedí, skopíruj presne '+current.sha256);
    if(change.action==='delete'){next.delete(change.path);changes.push({path:change.path,content:'',action:'delete'});}
-   else{const content=applyTextEdits(current.content,change.edits);if(content===current.content)throw new PatchError('patch_conflict');next.set(change.path,content);changes.push({path:change.path,content,action:'modify'});}
+   else{
+    let content:string;
+    try{content=applyTextEdits(current.content,change.edits);}catch(error){throw error instanceof PatchError&&error.hint?new PatchError(error.code,change.path+' '+error.hint):error;}
+    if(content===current.content)throw new PatchError('patch_conflict');next.set(change.path,content);changes.push({path:change.path,content,action:'modify'});}
   }
  }
  const candidate=[...next].map(([path,content])=>({path,content}));
@@ -86,13 +99,22 @@ export async function requestPatch(provider:AIProvider,request:GenerateRequest,p
  const base=patchBase(request.context.files);
  if(!plan.filesPlanned.length||new Set(plan.filesPlanned).size!==plan.filesPlanned.length||plan.filesPlanned.some(p=>!isPatchPath(p)))throw new PatchError();
  const payload=JSON.stringify({prompt:request.prompt,mode:request.mode,plan,plannedFiles:plan.filesPlanned,context:{...request.context,files:undefined},files:[...base.values()]});
- const response=await provider.complete([{role:'system',content:PATCH_SYSTEM},{role:'user',content:payload}],{maxTokens:generationOutputBudget(provider),temperature:0.1,signal});
- signal?.throwIfAborted();if(response.finishReason==='length')throw new PatchError();
- assertSecretFreeModelText(response.text);
- // Jediný pokus: konfliktný (stale sha), orezaný ani neplatný patch sa zámerne neopakuje.
- // parsePatchJson toleruje markdown obaly, čím znižuje počet neplatných odpovedí bez retry.
- let value:unknown;try{value=parsePatchJson(response.text);}catch{throw new PatchError();}
- return materializePatch(request.context.files,value,plan.filesPlanned);
+ const messages:ChatMessage[]=[{role:'system',content:PATCH_SYSTEM},{role:'user',content:payload}],maxTokens=generationOutputBudget(provider);
+ // Najviac jedna oprava s presným dôvodom. Orezaný výstup a možné tajomstvo sa neopakujú;
+ // aj druhý návrh prechádza rovnakou presnou kontrolou voči pôvodným súborom.
+ for(let attempt=0;;attempt++){
+  const response=await provider.complete(messages,{maxTokens,temperature:0.1,signal});
+  signal?.throwIfAborted();if(response.finishReason==='length')throw new PatchError();
+  assertSecretFreeModelText(response.text);
+  try{
+   let value:unknown;try{value=parsePatchJson(response.text);}catch{throw new PatchError('invalid_patch','odpoveď nie je platný JSON.');}
+   return materializePatch(request.context.files,value,plan.filesPlanned);
+  }catch(error){
+   if(attempt>0||!(error instanceof PatchError)||!error.hint)throw error;
+   messages.push({role:'assistant',content:response.text},{role:'user',content:`Návrh sa nedal použiť. Dôvod: ${error.hint}\nOprav ho a vráť znova CELÝ JSON podľa pôvodných pravidiel. Skontroluj aj ostatné edits: každý search musí byť presná a jedinečná kópia z pôvodného súboru.`});
+   try{assertContextBudget(provider,messages,maxTokens);}catch{throw error;}
+  }
+ }
 }
 
 /** Build diagnostics select the affected files; the same exact-source validator applies.
