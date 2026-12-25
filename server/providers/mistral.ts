@@ -12,6 +12,8 @@ export interface MistralConfig {
   /** Mistral Agents (console.mistral.ai) — agent id "ag:…". Volanie cez /v1/agents/completions. */
   agentId?: string;
   baseUrl?: string;
+  /** Voliteľné reasoning_effort (len chat-completions). Nenastavené = API default. */
+  reasoningEffort?: 'none' | 'low' | 'medium' | 'high';
   timeoutMs?: number;
 }
 
@@ -49,6 +51,7 @@ export class MistralProvider implements AIProvider {
   readonly name = 'mistral';
   readonly model: string;
   private readonly agentId?: string;
+  private readonly reasoningEffort?: 'none' | 'low' | 'medium' | 'high';
   private readonly cfg: Required<Pick<MistralConfig, 'apiKey' | 'model' | 'baseUrl' | 'timeoutMs'>>;
 
   constructor(cfg: MistralConfig, private transport: ProviderTransport) {
@@ -60,6 +63,7 @@ export class MistralProvider implements AIProvider {
       if (!cfg.model) throw new Error('invalid_provider_configuration');
       this.model = cfg.model;
     }
+    this.reasoningEffort = cfg.reasoningEffort;
     this.cfg = {
       apiKey: cfg.apiKey,
       model: this.model,
@@ -78,6 +82,7 @@ export class MistralProvider implements AIProvider {
       stream: opts.stream,
       // JSON režim len pre chat-completions (agents endpoint ho nepodporuje).
       ...(opts.responseFormat === 'json' && !this.agentId ? { response_format: { type: 'json_object' } } : {}),
+      ...(this.reasoningEffort && !this.agentId ? { reasoning_effort: this.reasoningEffort } : {}),
     };
   }
 

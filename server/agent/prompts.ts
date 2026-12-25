@@ -18,14 +18,15 @@ Odpovedaj VÝHRADNE JSON objektom (žiadny markdown, žiadne markdown bloky):
 {"summary": string, "steps": [{"id": string, "title": string, "detail": string}], "filesPlanned": string[]}
 Pravidlá pre mode "create":
 - 6-10 krokov, každý id krátky (napr. "scaffold", "types", "data", "hooks", "components", "features", "styles", "polish").
-- filesPlanned: počet podľa zadania; jednoduchá appka približne 5–8 súborov, nikdy viac ako 16, zoradené od základov k vrchu. VŽDY obsahuje:
+- filesPlanned: počet podľa zadania; jednoduchá appka približne 5–8 súborov, väčšia appka najviac 14 súborov, zoradené od základov k vrchu. src/index.css je až za komponentmi a musí pokryť všetky triedy z nich. VŽDY obsahuje:
   package.json, index.html, src/main.tsx, src/App.tsx, src/index.css, README.md a navyše:
   - src/types.ts — doménové typy a rozhrania pre celú appku,
   - src/data/*.ts — bohatá mock dátová vrstva (15+ realistických položiek),
   - src/hooks/*.ts — min. 2 custom hooky (filtrovanie/triedenie/persist state),
-  - src/components/*.tsx — min. 5 reusable komponentov + layout komponenty,
+  - src/components/*.tsx — min. 3 reusable komponenty + layout komponent,
   - src/lib/*.ts alebo src/utils/*.ts — helper funkcie (formát dátumov, čísel, validácia).
 - detail každého kroku presne popíše, čo a v ktorých súboroch vznikne (1-2 vety, max 300 znakov).
+- krok "styles" v pláne určí farby (hex), rozostupy a spoločné triedy (napr. .card, .btn, .app-shell), ktoré použije src/index.css a komponenty; index.css sa generuje až po komponentoch.
 - filesPlanned nesmie obsahovať cesty mimo projektu ani žiadne secrets.
 - Pri mode "iterate"/"fix" plánuj 4-8 krokov a špecifické úpravy existujúcich súborov.`;
 const SYSTEM_EDIT_PLAN=`Si Forge Edit Planner — plánuj cielené úpravy existujúceho projektu.
@@ -108,7 +109,7 @@ export async function requestPlan(provider: AIProvider, req: GenerateRequest, si
     if (signal?.aborted || !(err instanceof ProviderError) || err.kind !== 'protocol') throw err;
     first = { ok: false, reason: 'invalid_json' };
   }
-  if (first.ok) return first.plan;
+  if (first.ok) return enforceFileLimit(provider, messages, first.plan, signal);
   console.warn(`[plan] pokus 1 zlyhal: dôvod=${first.reason}, skúšam znova s max_tokens=${PLAN_RETRY_MAX_TOKENS}`);
   const retryMessages: ChatMessage[] = [...messages, { role: 'user', content: PLAN_RETRY_HINT }];
   let second: PlanAttempt;
@@ -118,9 +119,30 @@ export async function requestPlan(provider: AIProvider, req: GenerateRequest, si
     if (signal?.aborted || !(err instanceof ProviderError) || err.kind !== 'protocol') throw err;
     throw new ProviderError('protocol');
   }
-  if (second.ok) return second.plan;
+  if (second.ok) return enforceFileLimit(provider, messages, second.plan, signal);
   console.warn(`[plan] pokus 2 zlyhal: dôvod=${second.reason}`);
   throw new ProviderError('protocol');
+}
+
+export const MAX_PLAN_FILES = 14;
+/** Plán nad limit: jedna žiadosť o menší plán. Prijme sa, ak je platný a kratší; inak
+ *  ostane pôvodný plán. Oboje sa zapíše do logu. Zoznam sa nikdy neodreže. */
+async function enforceFileLimit(provider: AIProvider, messages: ChatMessage[], plan: Plan, signal?: AbortSignal): Promise<Plan> {
+  if (plan.filesPlanned.length <= MAX_PLAN_FILES) return plan;
+  console.warn(`[plan] plán má ${plan.filesPlanned.length} súborov, limit ${MAX_PLAN_FILES}; žiadam menší plán`);
+  let again: PlanAttempt | null = null;
+  try {
+    again = await attemptPlan(provider, [...messages, { role: 'user', content: `Tvoj plán má ${plan.filesPlanned.length} súborov. Limit je ${MAX_PLAN_FILES}. Vráť JSON s najviac ${MAX_PLAN_FILES} súbormi: zlúč malé moduly, zachovaj package.json, index.html, src/main.tsx, src/App.tsx a src/index.css.` }], PLAN_RETRY_MAX_TOKENS, signal);
+  } catch (err) {
+    if (signal?.aborted) throw err;
+    console.warn(`[plan] menší plán je nevalidný: ${(err as Error).message.slice(0, 160)}`);
+  }
+  if (again?.ok && again.plan.filesPlanned.length < plan.filesPlanned.length) {
+    console.warn(`[plan] menší plán prijatý: ${again.plan.filesPlanned.length} súborov (limit ${MAX_PLAN_FILES}${again.plan.filesPlanned.length <= MAX_PLAN_FILES ? ', splnený' : ', nesplnený'})`);
+    return again.plan;
+  }
+  console.warn(`[plan] menší plán nesplnil limit; prijímam pôvodný plán s ${plan.filesPlanned.length} súbormi`);
+  return plan;
 }
 
 /** Jedno-volanie generovanie (fallback a kompatibilita — clampnuté na jeden batch). */
@@ -153,12 +175,13 @@ const RATE_LIMIT_MAX_TRIES = 3;
 /** Poradie vrstiev: základy (typy, dáta) sú kontextom pre vyššie vrstvy, pretože ich importujú. */
 function batchOrder(path: string): number {
   if (path === 'package.json' || path === 'index.html') return 0;
-  if (path === 'src/main.tsx' || path === 'src/index.css') return 1;
+  if (path === 'src/main.tsx') return 1;
   if (path.startsWith('src/types')) return 2;
   if (path.startsWith('src/data/') || path.startsWith('src/lib/') || path.startsWith('src/utils/')) return 3;
   if (path.startsWith('src/hooks/')) return 4;
   if (path.startsWith('src/components/')) return 5;
   if (path === 'src/App.tsx') return 8;
+  if (path === 'src/index.css') return 9; /* CSS až po komponentoch, aby pokrylo ich triedy */
   return 6; /* README a ostatné na koniec */
 }
 
@@ -184,10 +207,31 @@ export function planBatches(filesPlanned: string[], maxBatchFiles = BATCH_MAX_FI
   return layers.length ? layers.flat() : [[]];
 }
 
-/** Kontext už vygenerovaných súborov — pre konzistentné importy a props v ďalších vrstvách. */
-function generatedContext(files: GeneratedFile[]): string {
+export const TYPE_OR_EXPORT_LINE = /^\s*(export\s|type\s|interface\s)/;
+const SIGNATURE_LINE_MAX = 200;
+/** Kontext už vygenerovaných súborov. Plný obsah iba pre závislosti (názov súboru sa spomína
+ *  v pláne alebo v batchi); ostatné súbory len cesty, exporty a typové deklarácie. */
+function generatedContext(files: GeneratedFile[], plan: Plan, batch: string[]): string {
   if (!files.length) return 'Zatiaľ žiadne vygenerované súbory (prvý batch).';
-  return JSON.stringify(files.map(({path,content})=>({path,content})));
+  const words = new Set([plan.summary, ...plan.steps.flatMap(s => [s.title, s.detail]), ...batch].join('\n').split(/\W+/));
+  return JSON.stringify(files.map(({ path, content }) => {
+    const name = (path.split('/').pop() ?? path).replace(/\.[^.]+$/, '');
+    if (words.has(name)) return { path, content };
+    const signatures = content.split('\n').filter(l => TYPE_OR_EXPORT_LINE.test(l)).map(l => l.trim().slice(0, SIGNATURE_LINE_MAX));
+    return { path, signatures };
+  }));
+}
+
+/** Názvy tried použité v už vygenerovaných komponentoch; index.css ich musí pokryť. */
+export function classTokensUsed(files: GeneratedFile[]): string[] {
+  const tokens = new Set<string>();
+  for (const f of files) {
+    if (!/\.(tsx|jsx)$/.test(f.path)) continue;
+    for (const m of f.content.matchAll(/className\s*=\s*\{?\s*["'`]([^"'`}]*)["'`]/g)) {
+      m[1].split(/\s+/).filter(t => /^[A-Za-z][\w-]*$/.test(t)).forEach(t => tokens.add(t));
+    }
+  }
+  return [...tokens].sort().slice(0, 400);
 }
 
 /** Completion s automatickým pokračovaním: ak model usekol na max_tokens ('length'),
@@ -274,8 +318,9 @@ async function generateBatch(
     `Plán:\n${plan.summary}`,
     `Kroky: ${plan.steps.map(s => s.title).join('; ')}`,
     `Kompletný zoznam všetkých plánovaných súborov projektu: ${plan.filesPlanned.join(', ')}`,
-    `Už vygenerované súbory (kontext — NEgeneruj ich znova, rešpektuj ich typy a exporty):\n${generatedContext(context)}`,
+    `Už vygenerované súbory (kontext — NEgeneruj ich znova, rešpektuj ich typy a exporty):\n${generatedContext(context, plan, files)}`,
     contextBlock(req),
+    files.includes('src/index.css') ? `Triedy použité v komponentoch (CSS musí definovať štýl pre každú z nich): ${classTokensUsed(context).join(' ')}` : '',
     `GENERUJ TENTO BATCH (iba tieto súbory): ${files.join(', ')}`
   ].filter(Boolean).join('\n');
   const messages: ChatMessage[] = [

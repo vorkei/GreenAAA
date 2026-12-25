@@ -153,7 +153,8 @@ describe('model output is checked before another inference call', () => {
   const usage = { promptTokens: 1, completionTokens: 1 };
   const plan = {
     ...planFixture(),
-    filesPlanned: ['src/App.tsx', 'src/index.css', 'src/first.ts', 'src/second.ts', 'src/third.ts'],
+    // Jedna dávka v prvej vrstve: súbežné dávky by pred zablokovaním vytvorili ďalšie volanie, nie pokračovanie.
+    filesPlanned: ['src/App.tsx', 'src/index.css', 'src/first.ts'],
   };
   const escaped = '\\u006d' + canary.slice(1);
   const complete = (text: string, finishReason: 'stop' | 'length' = 'stop') => ({

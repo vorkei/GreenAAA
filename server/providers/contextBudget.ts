@@ -1,5 +1,15 @@
 import type {AIProvider,ChatMessage} from './types';
 export const DEFAULT_CONTEXT_WINDOW=65_536;
+/** Overené okná Mistral modelov (tokeny). Neznámy model ostáva na konzervatívnom predvolenom okne. */
+export const MISTRAL_CONTEXT_WINDOWS:Readonly<Record<string,number>>={
+  'mistral-small-latest':262_144,
+  'codestral-latest':256_000,
+  'mistral-medium-latest':262_144,
+  'mistral-large-latest':1_048_576,
+};
+export function contextWindowForModel(model:string|undefined):number{
+  return (model!==undefined&&MISTRAL_CONTEXT_WINDOWS[model])||DEFAULT_CONTEXT_WINDOW;
+}
 export class ContextBudgetError extends Error{
   constructor(){super('Kontext projektu prekračuje kapacitu vybraného modelu. Vyber model s väčším kontextom alebo zmenši projekt. Súbory sa neskrátili a projekt zostal zachovaný.');}
 }
