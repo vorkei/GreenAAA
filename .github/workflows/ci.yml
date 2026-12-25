@@ -26,11 +26,14 @@ jobs:
       - name: Static diagnostics (config, hygiene, imports, deps)
         run: npm run diagnose -- --only config,hygiene,imports,deps --fast
 
-      - name: Install Playwright Chromium (shared)
+      - name: Install Playwright Chromium (legacy)
         run: |
           cd tools/ci
           npm install
           npx playwright install --with-deps chromium
+
+      - name: Install Playwright Chromium (React)
+        run: npx playwright install chromium
 
       - name: Typecheck (React)
         run: npx tsc --noEmit
