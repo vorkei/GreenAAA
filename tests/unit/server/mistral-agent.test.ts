@@ -110,9 +110,14 @@ describe('SSE keep-alive (proxy idle guard)', () => {
       const gate = new Promise<void>(resolve => { release = resolve; });
       let call = 0;
       const transport: ProviderTransport = {
-        async postChat() {
+        async postChat(body: unknown) {
           // Prvé volanie (plan) drží run otvorený, kým virtuálny čas neodbehne 15s.
           if (call === 0) { await gate; call = 1; return Response.json({ choices: [{ message: { content: planJson } }] }); }
+          // Dávky súborov sú streamované (SSE), plán ostáva JSON.
+          if ((body as { stream?: boolean })?.stream === true) {
+            const text = 'data: ' + JSON.stringify({ choices: [{ delta: { content: filesJson } }] }) + '\n\n' + 'data: ' + JSON.stringify({ choices: [{ delta: {}, finish_reason: 'stop' }], usage: { prompt_tokens: 10, completion_tokens: 20 } }) + '\n\ndata: [DONE]\n\n';
+            return new Response(text, { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
+          }
           return Response.json({ choices: [{ message: { content: filesJson } }] });
         },
       };

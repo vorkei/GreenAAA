@@ -100,7 +100,7 @@ export function makeProvider(cfg: ServerConfig, transport?: ProviderTransport): 
     makeFetchTransport({
       apiKey: cfg.mistralApiKey,
       baseUrl,
-      timeoutMs: cfg.requestTimeoutMs ?? 120_000
+      timeoutMs: 45_000 /* limit nečinnosti streamu; celý beh drží requestTimeoutMs (300 s) */
     });
   return new MistralProvider(
     { apiKey: cfg.mistralApiKey, model: cfg.mistralModel ?? 'mistral-large-latest', baseUrl },

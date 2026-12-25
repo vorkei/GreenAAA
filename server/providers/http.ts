@@ -43,9 +43,13 @@ export function makeProviderTransport(config:{apiKey:string;url:string;timeoutMs
   if(url.protocol!=='https:'||url.username||url.password||url.hash||url.search)throw new Error('invalid_provider_endpoint');
   if(!Number.isFinite(config.timeoutMs)||config.timeoutMs<100||config.timeoutMs>120_000)throw new Error('invalid_provider_timeout');
   return{async postChat(body,signal){
-    signal?.throwIfAborted();const timeout=AbortSignal.timeout(config.timeoutMs),merged=signal?AbortSignal.any([signal,timeout]):timeout;
+    signal?.throwIfAborted();
+    /* Časový limit kryje LEN čakanie na hlavičky odpovede (idle/connect). Telo streamu má vlastný
+       limit nečinnosti v providerovi, takže dlhé, ale živé streamy nezabíja. */
+    const headers=new AbortController(),timer=setTimeout(()=>headers.abort(),config.timeoutMs),merged=signal?AbortSignal.any([signal,headers.signal]):headers.signal;
     try{return await fetcher(config.url,{method:'POST',redirect:'error',headers:{'Content-Type':'application/json',Authorization:'Bearer '+config.apiKey,...config.headers},body:JSON.stringify(body),signal:merged});}
-    catch{if(signal?.aborted)signal.throwIfAborted();throw new ProviderError(timeout.aborted?'timeout':'network');}
+    catch{if(signal?.aborted)signal.throwIfAborted();throw new ProviderError(headers.signal.aborted?'timeout':'network');}
+    finally{clearTimeout(timer);}
   }};
 }
 /** Complete SSE records, bounded UTF-8 buffering, CRLF and reader cleanup. */

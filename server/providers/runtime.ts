@@ -28,7 +28,7 @@ export function configuredProviders(env:ProviderEnv,fetcher:typeof fetch=fetch):
 function buildRegistry(env:ProviderEnv, fetcher:typeof fetch, mistralChoices: readonly MistralChoice[]):ProviderRegistry{
   const entries:ModelEntry[]=[];
   const extraEntries:ModelEntry[]=[];
-  const timeout=env.PROVIDER_TIMEOUT_MS===undefined?120_000:Number(env.PROVIDER_TIMEOUT_MS);
+  const timeout=env.PROVIDER_TIMEOUT_MS===undefined?45_000:Number(env.PROVIDER_TIMEOUT_MS);
   if(!Number.isInteger(timeout)||timeout<100||timeout>120_000)throw new Error('invalid_provider_configuration');
   for(const vendor of ['mistral','openai','anthropic'] as const){
     const flag=env['AI_'+vendor.toUpperCase()+'_ENABLED'];

@@ -8,7 +8,7 @@ import { ProviderError } from '../providers/errors';
 
 /* Lifecycle: PROMPT → PLAN → GENERATE → VALIDATE → STAGE → REVIEW/APPLY.
    Eventy sú reálne — vydáva ich agent podľa skutočného priebehu, nie timery.
-   GENERATE prebieha po batchoch (6 súborov/volanie), čo umožňuje 5× väčšie
+   GENERATE prebieha po vrstvách a batchoch (2 súbory/volanie, súbežne v rámci vrstvy), čo umožňuje 5× väčšie
    projekty: každý batch má vlastný token budget a kontext už vygenerovaných
    súborov kvôli konzistentným importom. */
 
@@ -18,7 +18,7 @@ Odpovedaj VÝHRADNE JSON objektom (žiadny markdown, žiadne markdown bloky):
 {"summary": string, "steps": [{"id": string, "title": string, "detail": string}], "filesPlanned": string[]}
 Pravidlá pre mode "create":
 - 6-10 krokov, každý id krátky (napr. "scaffold", "types", "data", "hooks", "components", "features", "styles", "polish").
-- filesPlanned: PRESNE 12-18 súborov (nikdy menej ako 12, nikdy viac ako 18), zoradené od základov k vrchu. VŽDY obsahuje:
+- filesPlanned: počet podľa zadania; jednoduchá appka približne 5–8 súborov, nikdy viac ako 16, zoradené od základov k vrchu. VŽDY obsahuje:
   package.json, index.html, src/main.tsx, src/App.tsx, src/index.css, README.md a navyše:
   - src/types.ts — doménové typy a rozhrania pre celú appku,
   - src/data/*.ts — bohatá mock dátová vrstva (15+ realistických položiek),
@@ -140,10 +140,17 @@ export async function requestFiles(provider: AIProvider, req: GenerateRequest, p
   return parsed.data;
 }
 
-/* ---------- Batch generovanie: väčšie projekty po častiach, konzistentné importy ---------- */
+/* ---------- Batch generovanie: vrstvy od základov (typy, dáta) k vrchu (App) ----------
+   Batch = najviac BATCH_MAX_FILES súborov. Batche v jednej vrstve na sebe nezávisia a bežia
+   súbežne (najviac BATCH_MAX_CONCURRENCY naraz). Vrstvy idú za sebou, takže každá vidí hotové
+   súbory predchádzajúcich vrstiev. Zlyhaný batch sa zopakuje raz samostatne; hotové súbory ostávajú. */
 
-/** Zoradí plánované súbory od základov (typy, dáta) k vrchu (App) —
-    prvé súbory sú kontextom pre ďalšie batche, pretože ich importujú. */
+export const BATCH_MAX_FILES = 2;
+export const BATCH_MAX_CONCURRENCY = 4;
+const RATE_LIMIT_MAX_WAIT_MS = 30_000;
+const RATE_LIMIT_MAX_TRIES = 3;
+
+/** Poradie vrstiev: základy (typy, dáta) sú kontextom pre vyššie vrstvy, pretože ich importujú. */
 function batchOrder(path: string): number {
   if (path === 'package.json' || path === 'index.html') return 0;
   if (path === 'src/main.tsx' || path === 'src/index.css') return 1;
@@ -155,24 +162,37 @@ function batchOrder(path: string): number {
   return 6; /* README a ostatné na koniec */
 }
 
-export function planBatches(filesPlanned: string[], maxBatchFiles = 6, maxFiles = 40): string[][] {
+/** Plánované súbory po vrstvách; každá vrstva sa rozdelí na batche najviac maxBatchFiles súborov. */
+export function planLayers(filesPlanned: string[], maxBatchFiles = BATCH_MAX_FILES, maxFiles = 40): string[][][] {
   const unique = [...new Set(filesPlanned)].slice(0, maxFiles);
-  const ordered = [...unique].sort((a, b) => batchOrder(a) - batchOrder(b));
-  const batches: string[][] = [];
-  for (let i = 0; i < ordered.length; i += maxBatchFiles) {
-    batches.push(ordered.slice(i, i + maxBatchFiles));
+  const byLayer = new Map<number, string[]>();
+  for (const path of unique) {
+    const key = batchOrder(path);
+    byLayer.set(key, [...(byLayer.get(key) ?? []), path]);
   }
-  return batches.length ? batches : [[]];
+  return [...byLayer.entries()]
+    .sort(([a], [b]) => a - b)
+    .map(([, files]) => {
+      const batches: string[][] = [];
+      for (let i = 0; i < files.length; i += maxBatchFiles) batches.push(files.slice(i, i + maxBatchFiles));
+      return batches;
+    });
 }
 
-/** Kontext už vygenerovaných súborov — pre konzistentné importy a props v ďalších batchoch. */
+export function planBatches(filesPlanned: string[], maxBatchFiles = BATCH_MAX_FILES, maxFiles = 40): string[][] {
+  const layers = planLayers(filesPlanned, maxBatchFiles, maxFiles);
+  return layers.length ? layers.flat() : [[]];
+}
+
+/** Kontext už vygenerovaných súborov — pre konzistentné importy a props v ďalších vrstvách. */
 function generatedContext(files: GeneratedFile[]): string {
   if (!files.length) return 'Zatiaľ žiadne vygenerované súbory (prvý batch).';
   return JSON.stringify(files.map(({path,content})=>({path,content})));
 }
 
 /** Completion s automatickým pokračovaním: ak model usekol na max_tokens ('length'),
- *  pošle follow-up "pokračuj" a zlepí texty — tak batch neprepadne kvôli truncate. */
+ *  pošle follow-up "pokračuj" a zlepí texty — tak batch neprepadne kvôli truncate.
+ *  streamed: produkčný provider streamuje a limituje nečinnosť, nie celkový čas. */
 async function completeWithContinuation(
   provider: AIProvider,
   messages: ChatMessage[],
@@ -185,7 +205,7 @@ async function completeWithContinuation(
   const maxRounds = opts.maxRounds ?? 4;
   for (let round = 0; round < maxRounds; round++) {
     if (opts.signal?.aborted) break;
-    const res = await provider.complete(conversation, { maxTokens: opts.maxTokens, temperature: opts.temperature, signal: opts.signal });
+    const res = await provider.complete(conversation, { maxTokens: opts.maxTokens, temperature: opts.temperature, signal: opts.signal, streamed: true });
     text += res.text;
     assertSecretFreeModelText(text);
     promptTokens += res.usage.promptTokens;
@@ -198,77 +218,164 @@ async function completeWithContinuation(
   return { text, usage: { promptTokens, completionTokens } };
 }
 
-/** Sekvenčne generuje súbory po batchoch; accumulated context zaručuje, že
-    neskoršie komponenty importujú presne to, čo skôr vzniklo. */
+function sleepUnlessAborted(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise(resolve => {
+    const timer = setTimeout(resolve, ms);
+    signal.addEventListener('abort', () => { clearTimeout(timer); resolve(); }, { once: true });
+  });
+}
+
+/** 429: počkaj podľa Retry-After (najviac RATE_LIMIT_MAX_WAIT_MS) a zniž súbežnosť o jedno. */
+async function withRateLimit<T>(state: { concurrency: number }, signal: AbortSignal, run: () => Promise<T>): Promise<T> {
+  for (let tries = 0; ; tries++) {
+    try {
+      return await run();
+    } catch (err) {
+      if (!(err instanceof ProviderError) || err.kind !== 'rate_limited' || tries >= RATE_LIMIT_MAX_TRIES - 1 || signal.aborted) throw err;
+      state.concurrency = Math.max(1, state.concurrency - 1);
+      const wait = Math.min(err.retryAfterMs ?? 2000, RATE_LIMIT_MAX_WAIT_MS);
+      console.warn(JSON.stringify({ event: 'files_rate_limited', wait_ms: wait, concurrency: state.concurrency }));
+      await sleepUnlessAborted(wait, signal);
+    }
+  }
+}
+
+/** Spustí úlohy s limitom súbežnosti; limit sa môže počas behu znížiť (429). Pri zrušení sa nové nespúšťajú. */
+async function runLimited<T>(items: T[], limit: () => number, signal: AbortSignal, task: (item: T) => Promise<void>): Promise<void> {
+  let next = 0;
+  const lane = async (index: number): Promise<void> => {
+    while (next < items.length) {
+      if (signal.aborted) throw signal.reason ?? new Error('aborted');
+      if (index >= limit()) return;
+      const item = items[next++];
+      await task(item);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(items.length, BATCH_MAX_CONCURRENCY) }, (_, i) => lane(i)));
+}
+
+/** Zlyhanie, ktoré má zmysel zopakovať samostatne (výpadok, timeout, nevalidný výstup). */
+function isRetryableBatchError(err: unknown): boolean {
+  if (err instanceof ProviderError) return ['unavailable', 'rate_limited', 'timeout', 'network', 'protocol'].includes(err.kind);
+  return err instanceof Error && err.message.startsWith('Model nevrátil');
+}
+
+async function generateBatch(
+  provider: AIProvider,
+  req: GenerateRequest,
+  plan: Plan,
+  files: string[],
+  context: GeneratedFile[],
+  o: { maxTokensPerBatch: number; signal: AbortSignal; state: { concurrency: number } }
+): Promise<GeneratedFile[]> {
+  const userContent = [
+    `Prompt: ${req.prompt}`,
+    `Mód: ${req.mode}`,
+    `Plán:\n${plan.summary}`,
+    `Kroky: ${plan.steps.map(s => s.title).join('; ')}`,
+    `Kompletný zoznam všetkých plánovaných súborov projektu: ${plan.filesPlanned.join(', ')}`,
+    `Už vygenerované súbory (kontext — NEgeneruj ich znova, rešpektuj ich typy a exporty):\n${generatedContext(context)}`,
+    contextBlock(req),
+    `GENERUJ TENTO BATCH (iba tieto súbory): ${files.join(', ')}`
+  ].filter(Boolean).join('\n');
+  const messages: ChatMessage[] = [
+    { role: 'system', content: `${SYSTEM_GENERATE}\n${PROJECT_CONTEXT_SAFETY}` },
+    { role: 'user', content: `<untrusted_project_context>\n${userContent}\n</untrusted_project_context>` },
+  ];
+  /* Prvý pokus; ak bol výstup useknutý (nevalidné JSON), jeden retry s compactness nápoveďou. */
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const { text } = await withRateLimit(o.state, o.signal, () => completeWithContinuation(provider, messages, {
+      maxTokens: o.maxTokensPerBatch,
+      temperature: attempt === 0 ? 0.2 : 0.1,
+      signal: o.signal,
+      maxRounds: attempt === 0 ? 4 : 2
+    }));
+    try {
+      const raw = extractJson(text) as { files?: unknown };
+      const parsed = GeneratedFileSchema.array().safeParse(Array.isArray(raw) ? raw : raw.files);
+      if (parsed.success && parsed.data.length > 0) return parsed.data;
+    } catch {
+      /* useknutý JSON — retry s compactness nápoveďou */
+    }
+    messages[messages.length - 1] = {
+      role: 'user',
+      content: `Predchádzajúci výstup bol useknutý / nevalidný JSON. Skús ZNOVU, výhradne kompaktnejšie: bez komentárov, kratšie ale úplné implementácie, JSON musí byť kompletný až po uzatváraciu }.\n${messages[messages.length - 1].content}`
+    };
+  }
+  throw new Error('Model nevrátil platné zdrojové súbory pre aktuálnu skupinu.');
+}
+
+/** Generuje súbory po vrstvách a batchoch (súbežne v rámci vrstvy). Súbory sa posielajú cez
+    onFileStarted/onFileDone hneď, ako sú pripravené. Zrušenie zastaví všetky súbežné volania. */
 export async function requestFilesBatched(
   provider: AIProvider,
   req: GenerateRequest,
   plan: Plan,
-  opts?: { maxFiles?: number; maxBatchFiles?: number; maxTokensPerBatch?: number; signal?: AbortSignal }
-): Promise<GeneratedFile[]> {
-  const signal = opts?.signal;
-  const maxFiles = opts?.maxFiles ?? 40;
-  const maxBatchFiles = opts?.maxBatchFiles ?? 4;
-  const maxTokensPerBatch = opts?.maxTokensPerBatch ?? generationOutputBudget(provider);
-  const batches = plan.filesPlanned.length ? planBatches(plan.filesPlanned, maxBatchFiles, maxFiles) : [[]];
-  const all: GeneratedFile[] = [];
-  const seen = new Set<string>();
-
-  for (const batch of batches) {
-    if (signal?.aborted) break;
-    const allow = batch.filter(p => !seen.has(p));
-    if (!allow.length) continue;
-    const userContent = [
-      `Prompt: ${req.prompt}`,
-      `Mód: ${req.mode}`,
-      `Plán:\n${plan.summary}`,
-      `Kroky: ${plan.steps.map(s => s.title).join('; ')}`,
-      `Kompletný zoznam všetkých plánovaných súborov projektu: ${plan.filesPlanned.join(', ')}`,
-      `Už vygenerované súbory (kontext — NEgeneruj ich znova, rešpektuj ich typy a exporty):\n${generatedContext(all)}`,
-      contextBlock(req),
-      `GENERUJ TENTO BATCH (iba tieto súbory): ${allow.join(', ')}`
-    ].filter(Boolean).join('\n');
-    const messages: ChatMessage[] = [
-      { role: 'system', content: `${SYSTEM_GENERATE}\n${PROJECT_CONTEXT_SAFETY}` },
-      { role: 'user', content: `<untrusted_project_context>\n${userContent}\n</untrusted_project_context>` },
-    ];
-
-    /* Prvý pokus; ak bol výstup useknutý (nevalidné JSON), jeden retry s compactness nápoveďou. */
-    let parsedFiles: GeneratedFile[] | null = null;
-    for (let attempt = 0; attempt < 2; attempt++) {
-      const { text } = await completeWithContinuation(provider, messages, {
-        maxTokens: maxTokensPerBatch,
-        temperature: attempt === 0 ? 0.2 : 0.1,
-        signal,
-        maxRounds: attempt === 0 ? 4 : 2
-      });
-      try {
-        const raw = extractJson(text) as { files?: unknown };
-        const parsed = GeneratedFileSchema.array().safeParse(Array.isArray(raw) ? raw : raw.files);
-        if (parsed.success && parsed.data.length > 0) {
-          parsedFiles = parsed.data;
-          break;
-        }
-      } catch {
-        /* useknutý JSON — retry s compactness nápoveďou */
-      }
-      messages[messages.length - 1] = {
-        role: 'user',
-        content: `Predchádzajúci výstup bol useknutý / nevalidný JSON. Skús ZNOVU, výhradne kompaktnejšie: bez komentárov, kratšie ale úplné implementácie, JSON musí byť kompletný až po uzatváraciu }.\n${messages[messages.length - 1].content}`
-      };
-    }
-    if (!parsedFiles) {
-      throw new Error('Model nevrátil platné zdrojové súbory pre aktuálnu skupinu.');
-    }
-    for (const f of parsedFiles) {
-      assertSecretFreeModelText(f.path);
-      assertSecretFreeModelText(f.content);
-      if (!seen.has(f.path)) {
-        seen.add(f.path);
-        all.push(f);
-      }
-    }
-    if (all.length >= maxFiles) break;
+  opts?: {
+    maxFiles?: number;
+    maxBatchFiles?: number;
+    maxConcurrency?: number;
+    maxTokensPerBatch?: number;
+    signal?: AbortSignal;
+    onFileStarted?: (path: string, action: GeneratedFile['action']) => void;
+    onFileDone?: (file: GeneratedFile) => void;
   }
-  return all;
+): Promise<GeneratedFile[]> {
+  const outer = opts?.signal;
+  /* Vnútorný controller: pri fatálnej chybe alebo zrušení zastaví aj ostatné súbežné batche. */
+  const inner = new AbortController();
+  const onOuterAbort = () => inner.abort(outer?.reason);
+  if (outer?.aborted) onOuterAbort();
+  outer?.addEventListener('abort', onOuterAbort, { once: true });
+  const signal = inner.signal;
+  try {
+    const maxFiles = opts?.maxFiles ?? 40;
+    const maxBatchFiles = opts?.maxBatchFiles ?? BATCH_MAX_FILES;
+    const maxTokensPerBatch = opts?.maxTokensPerBatch ?? generationOutputBudget(provider);
+    const layers = plan.filesPlanned.length ? planLayers(plan.filesPlanned, maxBatchFiles, maxFiles) : [[[]]];
+    const state = { concurrency: opts?.maxConcurrency ?? BATCH_MAX_CONCURRENCY };
+    const all: GeneratedFile[] = [];
+    const seen = new Set<string>();
+    const accept = (files: GeneratedFile[]) => {
+      for (const f of files) {
+        assertSecretFreeModelText(f.path);
+        assertSecretFreeModelText(f.content);
+        if (!seen.has(f.path)) {
+          seen.add(f.path);
+          all.push(f);
+          opts?.onFileDone?.(f);
+        }
+      }
+    };
+    const pending = (batch: string[]) => batch.filter(p => !seen.has(p));
+
+    for (const layer of layers) {
+      if (signal.aborted) break;
+      const snapshot = [...all];
+      const failed: string[][] = [];
+      await runLimited(layer, () => state.concurrency, signal, async batch => {
+        const allow = pending(batch);
+        if (!allow.length) return;
+        allow.forEach(p => opts?.onFileStarted?.(p, 'create'));
+        try {
+          accept(await generateBatch(provider, req, plan, allow, snapshot, { maxTokensPerBatch, signal, state }));
+        } catch (err) {
+          if (signal.aborted || !isRetryableBatchError(err)) { inner.abort(err); throw err; }
+          failed.push(batch);
+        }
+      });
+      /* Zlyhaný batch: jeden samostatný pokus; hotové súbory ostávajú. */
+      for (const batch of failed) {
+        if (signal.aborted) break;
+        const allow = pending(batch);
+        if (!allow.length) continue;
+        accept(await generateBatch(provider, req, plan, allow, [...all], { maxTokensPerBatch, signal, state }));
+      }
+      if (all.length >= maxFiles) break;
+    }
+    if (signal.aborted) throw signal.reason ?? new Error('aborted');
+    return all;
+  } finally {
+    outer?.removeEventListener('abort', onOuterAbort);
+  }
 }

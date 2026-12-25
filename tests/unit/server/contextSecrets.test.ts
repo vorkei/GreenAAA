@@ -117,7 +117,9 @@ describe('model metadata and generated path secret guard', () => {
     const events = await collect(requestFixture(), provider);
 
     expect(complete).toHaveBeenCalledTimes(2);
-    expect(events.some(event => event.type === 'stage' || event.type === 'file_started' || event.type === 'done')).toBe(false);
+    /* Priebežné file_started nesie len PLÁNOVANÚ (bezpečnú) cestu; zakázané je stage/done a akýkoľvek event s canary. */
+    expect(events.some(event => event.type === 'stage' || event.type === 'done')).toBe(false);
+    expect(events.filter(event => event.type === 'file_done').length).toBe(0);
     expect(events.at(-1)).toMatchObject({ type: 'error', code: 'secret_in_output' });
     expect(JSON.stringify(events)).not.toContain(canary);
   });
