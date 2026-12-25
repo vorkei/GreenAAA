@@ -2,7 +2,7 @@
 
 ## 📍 Kde sme · 25. 12. 2026
 
-**Stručne:** jadro editora funguje a je široko otestované, ale produkt ešte nie je overený od registrácie po platbu. Žiadny z míľnikov M1–M6 nie je uzavretý. Najbližší cieľ je bezpečne nasadiť PR #102. **Produkcia: NO-GO.**
+**Stručne:** jadro editora funguje a je široko otestované, ale produkt ešte nie je overený od registrácie po platbu. Žiadny z míľnikov M1–M6 nie je uzavretý. PR #102 je od 25. 12. nasadený v produkcii (`2ab5d38`, migrácie 029–031).
 
 | Rozsah | Lokálne overené | Čiastočne | Otvorené | Spolu |
 |---|---|---|---|---|
@@ -18,7 +18,7 @@ Počty vychádzajú z tabuliek v sekcii 2. Nie sú to percentá hotovej práce, 
 - Hosting frontendu cez Caddy namiesto Vercelu; produkčná doména `lov.vorkei.com`.
 - Repozitár patrí od 25. 12. účtu `vorkei`; staré odkazy v tomto súbore GitHub presmeruje.
 
-**Rozpracované: [PR #102](https://github.com/vorkei/LOV-DEVIL-BUILDER-2026/pull/102) (draft, nezlúčený, nenasadený)**
+**Nasadené: [PR #102](https://github.com/vorkei/LOV-DEVIL-BUILDER-2026/pull/102)**
 - Overenie e-mailu, obnova hesla, limity prihlasovania, zdieľanie s expiráciou a výmaz účtu.
 - Deploy so zálohou pred migráciami a návratom na predošlú verziu. Migrácie 029–031.
 
@@ -29,18 +29,19 @@ Počty vychádzajú z tabuliek v sekcii 2. Nie sú to percentá hotovej práce, 
 | Testy v prehliadači | ✅ CI, React 30 z 30 a staršia verzia 6 zo 6 |
 | Izolácia sandboxu v Dockeri | ✅ CI, 33 z 33 |
 | Skúška nasadenia a návratu | ✅ CI na `aceec0a`: nasadenie, návrat, výpadok databázy s obnovou aj hlavičky Caddy |
-| Stav VPS, záloha a premenné prostredia | ✅ skontrolované iba na čítanie 25. 12.; beží `b7a81dc` so schémou 028, denná záloha má overenú obnovu |
-| Smerovanie `/p/` v nginx na správne API | 🟡 opravené a otestované lokálne, čaká na CI |
+| Stav VPS, záloha a premenné prostredia | ✅ skontrolované 25. 12.; denná záloha má overenú obnovu |
+| Smerovanie `/p/` v nginx na správne API | ✅ nasadené |
+| Živý test: registrácia, prihlásenie, uloženie projektu, náhľad, AI | ✅ testovací účet 25. 12. |
+| Overovací e-mail a obnova hesla | 🟡 odosielanie z `lov.vorkei.com` funguje; čaká kliknutie na odkaz v reálnej schránke |
 
 **Ďalšie kroky v poradí**
-1. CI s opravou nginx a doplnenie premenných na serveri podľa [runbooku](DEPLOY-RUNBOOK.md).
-2. Rozhodnutie GO/NO-GO.
-3. Zlúčenie PR #102 a nasadenie so zálohou. Zdieľanie zostáva vypnuté.
-4. Jeden úplný živý tok: registrácia → zadanie → AI → uloženie → publikovanie na verejnú adresu.
-5. Stripe v testovacom režime: nákup, zmena plánu, zrušenie.
-6. Meranie živej kvality AI, nákladov a času do prvej aplikácie.
+1. Otestovať overovací odkaz a obnovu hesla v reálnej schránke.
+2. Živé publikovanie projektu na verejnú adresu. Zdieľanie zostáva vypnuté.
+3. Uvoľniť miesto na disku servera.
+4. Stripe v testovacom režime: nákup, zmena plánu, zrušenie.
+5. Meranie živej kvality AI, nákladov a času do prvej aplikácie.
 
-**Neoverené v produkcii:** celý prihlásený tok, publikovanie a platby. Predchádzajúci prehľad: [stav k 16. 12. 2026](BACKLOG-STAV-2026-12-16.md); jeho časť o nepoužívaní GitHub Actions už neplatí.
+**Neoverené v produkcii:** odkazy z e-mailov, publikovanie a platby. Predchádzajúci prehľad: [stav k 16. 12. 2026](BACKLOG-STAV-2026-12-16.md); jeho časť o nepoužívaní GitHub Actions už neplatí.
 
 ---
 

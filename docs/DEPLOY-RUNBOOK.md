@@ -26,7 +26,7 @@ Najprv kópia: `cp -p /opt/lov-devil/.env /root/lov-env-pred-deployom`.
 | Premenná | Hodnota | Prečo |
 |---|---|---|
 | `TRUSTED_PROXIES` | brána siete `lov-net` (zisti príkazom nižšie) | bez nej majú všetci návštevníci spoločný limit prihlásení |
-| `RESEND_API_KEY`, `EMAIL_FROM` | dodá vlastník | bez nej sa neposiela overenie e-mailu ani obnova hesla |
+| `RESEND_API_KEY`, `EMAIL_FROM` | dodá vlastník; adresa musí byť na doméne overenej v Resende (`noreply@lov.vorkei.com`) | bez nej sa neposiela overenie e-mailu ani obnova hesla |
 | `SHARE_ENABLED` | nenastavovať | zdieľanie zostáva vypnuté |
 
 ```bash
