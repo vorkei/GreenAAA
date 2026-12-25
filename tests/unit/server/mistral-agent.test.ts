@@ -78,13 +78,14 @@ describe('Mistral Agents provider wiring', () => {
         : Response.json({ data: [card('codestral-latest'), card('mistral-large-latest')] }),
     );
     const providers = await configuredProvidersWithMistralCatalog({ MISTRAL_API_KEY: 'test-only', MISTRAL_AGENT_ID: agentId }, fetcher);
-    expect(providers.catalog().models.map(model => model.id)).toEqual(['mistral', 'codestral', 'mistral-large']);
+    // Katalóg codestral kartu obsahuje, ale picker ju už neponúka (retirement 31. 12. 2026).
+    expect(providers.catalog().models.map(model => model.id)).toEqual(['mistral', 'mistral-large']);
     await providers.route('mistral')[0].provider.complete([{ role: 'user', content: 'A' }]);
-    await providers.route('codestral')[0].provider.complete([{ role: 'user', content: 'B' }]);
+    await providers.route('mistral-large')[0].provider.complete([{ role: 'user', content: 'B' }]);
     expect(String(fetcher.mock.calls[1][0])).toBe('https://api.mistral.ai/v1/agents/completions');
     expect(JSON.parse(String(fetcher.mock.calls[1][1]?.body)).agent_id).toBe(agentId);
     expect(String(fetcher.mock.calls[2][0])).toBe('https://api.mistral.ai/v1/chat/completions');
-    expect(JSON.parse(String(fetcher.mock.calls[2][1]?.body)).model).toBe('codestral-latest');
+    expect(JSON.parse(String(fetcher.mock.calls[2][1]?.body)).model).toBe('mistral-large-latest');
   });
 
   it('odmieta neplatný agent id (provider aj runtime wiring)', () => {

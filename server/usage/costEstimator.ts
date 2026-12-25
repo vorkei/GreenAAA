@@ -6,7 +6,12 @@ import { quoteUsage, type PricePolicy, type UnpricedReason } from './pricing';
 /** Predvolený kurz (1 USD = 0,92 EUR). Prevádzka ho prepíše cez AI_USD_EUR_RATE. */
 export const DEFAULT_USD_EUR_RATE = '0.92';
 const MICRO = 1_000_000n;
-/** Router ids → presný model reportovaný Mistralom (pozri runtime.ts MISTRAL_CHOICES). */
+/** Router ids → presný model reportovaný Mistralom (pozri runtime.ts MISTRAL_CHOICES).
+ *  Alias 'codestral' → 'codestral-latest' je LEGACY pre historické záznamy o spotrebe
+ *  (codestral-latest Mistral retires 31. 12. 2026); staré záznamy musia ostať čitateľné.
+ *  Ceny sa berú VÝHRADNE z operátorskej premennej AI_PRICE_POLICY_JSON podľa oficiálneho
+ *  cenníka Mistral (https://docs.mistral.ai/platform/pricing/, overené 2026-12-25) —
+ *  v kóde nie sú žiadne hardcodované ceny. */
 export const MODEL_ALIASES: Readonly<Record<string, string>> = Object.freeze({
   'mistral-small': 'mistral-small-latest',
   codestral: 'codestral-latest',

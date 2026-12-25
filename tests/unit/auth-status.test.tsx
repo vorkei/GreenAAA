@@ -49,6 +49,10 @@ describe('verified authentication status', () => {
     expect(await fetchAuthStatus()).toEqual({ state: 'authenticated', ...signedIn });
     expect(await fetchAuthStatus()).toEqual({ state: 'anonymous' });
   });
+  it.each([[false, { emailVerified: false }], [true, { emailVerified: true }], ['no', {}]])('passes on emailVerified=%s only as a boolean', async (emailVerified, expected) => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ ...signedIn, emailVerified })));
+    expect(await fetchAuthStatus()).toEqual({ state: 'authenticated', ...signedIn, ...expected });
+  });
   it.each([{}, { ...signedIn, user: null }, { ...signedIn, quota: { remaining: 10 } }])('rejects a malformed successful response', async payload => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json(payload)));
     expect(await fetchAuthStatus()).toEqual({ state: 'unavailable' });

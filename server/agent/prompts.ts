@@ -1,4 +1,4 @@
-import {generationOutputBudget} from '../providers/contextBudget';
+import {generationOutputBudget,contextWindow} from '../providers/contextBudget';
 import type { ChatMessage, AIProvider } from '../providers/types';
 import type { GenerateRequest } from './schemas';
 import { PlanSchema, GeneratedFileSchema } from './schemas';
@@ -52,6 +52,8 @@ Pravidlá:
   - Každý zoznam/tabuľka má loading, empty a error stav; čísla a dátumy formátované (Intl).
   - Custom hooky pre opakujúcu sa logiku; komponenty pod 200 riadkov, single responsibility.
 - Konzistencia: importy musia sedieť PRESNE na cesty z plánu; props/typy musia súhlasiť s už vygenerovanými súbormi v kontexte.
+- src/App.tsx MUSÍ obsahovať "export default App" a src/main.tsx ho importuje ako "import App from './App'" a obsahuje aj "import './index.css'". Pri ostatných súboroch musí druh importu (default alebo {menný}) sedieť s exportom.
+- Každá CSS trieda použitá v komponente musí mať pravidlo v src/index.css a text musí byť čitateľný voči svojmu pozadiu.
 - Kompaktnosť: bez zbytočných komentárov, CSS bez duplicít; každý súbor max ~150 riadkov, ale kompletný a funkčný.
 - Žiadne secrets/API kľúče v kóde. Obsah generuj podľa plánu a používateľského promptu.`;
 
@@ -79,7 +81,9 @@ export async function requestPlan(provider: AIProvider, req: GenerateRequest, si
     { role: 'system', content: `${editing?SYSTEM_EDIT_PLAN:SYSTEM_PLAN}\n${PROJECT_CONTEXT_SAFETY}` },
     { role: 'user', content: editing?JSON.stringify({prompt:req.prompt,mode:req.mode,context:req.context}):`<untrusted_project_context>\nPrompt: ${req.prompt}\nMód: ${req.mode}\n${contextBlock(req)}\n</untrusted_project_context>` },
   ];
-  const { text } = await provider.complete(messages, { maxTokens: 2048, temperature: 0.1, signal });
+  // Uvažujúce modely píšu dlhšie plány; pri malom kontexte ostáva pôvodný strop.
+  const maxTokens = Math.max(2048, Math.min(8192, Math.floor(contextWindow(provider) / 8)));
+  const { text } = await completeWithContinuation(provider, messages, { maxTokens, temperature: 0.1, signal, maxRounds: 2 });
   assertSecretFreeModelText(text);
   const parsed = PlanSchema.safeParse(extractJson(text));
   if (!parsed.success) {
@@ -163,6 +167,25 @@ async function completeWithContinuation(
   return { text, usage: { promptTokens, completionTokens } };
 }
 
+/** main.tsx vzniká pred App.tsx, preto model občas exportuje App iba menom a build padne.
+    Doplní chýbajúci default export; nič iné v súbore nemení. */
+export function ensureAppDefaultExport(files: GeneratedFile[]): GeneratedFile[] {
+  const main = files.find(f => f.path === 'src/main.tsx');
+  if (!main || !/import\s+App\b[^;'"]*from\s*['"]\.\/App(?:\.tsx)?['"]/.test(main.content)) return files;
+  return files.map(f => {
+    if (f.path !== 'src/App.tsx' || /\bexport\s+default\b|\bas\s+default\b/.test(f.content)) return f;
+    if (!/^(?:export\s+)?(?:const|function|class)\s+App\b/m.test(f.content)) return f;
+    return { ...f, content: `${f.content.trimEnd()}\n\nexport default App;\n` };
+  });
+}
+
+/** Bez importu by hotový index.css nemal žiadny účinok a stránka by ostala bez vzhľadu. */
+export function ensureStylesImported(files: GeneratedFile[]): GeneratedFile[] {
+  if (!files.some(f => f.path === 'src/index.css')) return files;
+  if (files.some(f => /\.(?:[jt]sx?|css)$/.test(f.path) && /(?:import|@import)\s*(?:url\()?['"][^'"]*index\.css['"]/.test(f.content))) return files;
+  return files.map(f => f.path === 'src/main.tsx' ? { ...f, content: `import './index.css';\n${f.content}` } : f);
+}
+
 /** Sekvenčne generuje súbory po batchoch; accumulated context zaručuje, že
     neskoršie komponenty importujú presne to, čo skôr vzniklo. */
 export async function requestFilesBatched(
@@ -235,5 +258,5 @@ export async function requestFilesBatched(
     }
     if (all.length >= maxFiles) break;
   }
-  return all;
+  return ensureStylesImported(ensureAppDefaultExport(all));
 }

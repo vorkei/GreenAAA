@@ -22,7 +22,7 @@ import { cors } from 'hono/cors';
 import { bodyLimit } from 'hono/body-limit';
 import { z } from 'zod';
 import { projectRouter } from './projects/routes';
-import { shareRouter } from './share/routes';
+import { shareRouter, startShareCleanup } from './share/routes';
 import { privateBlueprintRouter } from './projects/privateBlueprints';
 import { readProjectStoragePolicy, type ProjectStoragePolicy } from './projects/storage';
 import { MistralProvider, makeFetchTransport } from './providers/mistral';
@@ -43,6 +43,7 @@ import { githubConnectRouter } from './routes/githubConnect';
 import { githubCloudRouter, isCloudGitHubRoute, type CloudGitHubWiring } from './routes/githubCloud';
 import { exportRouter } from './routes/export';
 import { LocalBudgetGuard } from './security/budget';
+import { clientIp } from './security/clientIp';
 import { containsPotentialSecret, redactSecrets } from './security/secrets';
 import { authRouter } from './auth/routes';
 import { googleAuthRouter } from './auth/google';
@@ -55,7 +56,7 @@ import { readCloudGitHubConfig, makeCloudGitHubWiring } from './integrations/git
 import { probeCloudGitHubSchema } from './integrations/githubSchema';
 import type { DbLike } from './db/pool';
 import type { QuotaStore, QuotaSnapshot } from './security/quotaStore';
-import { makeInMemoryRateLimiter, type AsyncRateLimiter } from './security/rateLimit';
+import { makeInMemoryRateLimiter, makeSyncRateLimiter, type AsyncRateLimiter } from './security/rateLimit';
 import { billingRouter, billingWebhook } from './billing/routes';
 import { BillingService, probeBillingSchema } from './billing/service';
 import { readBillingConfig, billingMode } from './billing/config';
@@ -65,7 +66,7 @@ import { PublishService, probePublishSchema } from './publish/service';
 import { publishRouter } from './publish/routes';
 import { publicPublishApp } from './publish/public';
 import { makeStripeBillingGateway } from './billing/gateway';
-import { assertProductionRuntime } from './production';
+import { assertNoAnonymousPublicBind, assertProductionRuntime } from './production';
 import { readBillingMaintenanceInterval, startBillingMaintenance } from './billing/reconcile';
 
 /* Hono backend — server-only Mistral integrácia.
@@ -112,20 +113,7 @@ export function makeProvider(cfg: ServerConfig, transport?: ProviderTransport): 
 /** Default per-user budget for the jobs routes: 2× the client poll rate (2 s → 30/min). */
 export const AGENT_JOBS_RATE_LIMIT_PER_MIN = 60;
 
-export function makeRateLimiter(maxPerMin: number) {
-  const hits = new Map<string, number[]>();
-  return (key: string): boolean => {
-    const now = Date.now();
-    const list = (hits.get(key) ?? []).filter((t) => now - t < 60_000);
-    if (list.length >= maxPerMin) {
-      hits.set(key, list);
-      return false;
-    }
-    list.push(now);
-    hits.set(key, list);
-    return true;
-  };
-}
+export const makeRateLimiter = makeSyncRateLimiter;
 
 /** Mount the pilot and authenticated API routes according to the supplied runtime wiring. */
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
@@ -362,7 +350,8 @@ export function createApp(
   /* Compile-only build cez spoločný executor; výsledné HTML je pre sandbox iframe. */
   app.post('/api/sandbox/build', async (c) => {
     if (cfg.publicDeployment) return c.json({ error: 'public_runtime_not_authorized' }, 503);
-    if (!rateLimit('sandbox')) return c.json({ error: 'rate_limit' }, 429);
+    // Per používateľ: jeden účet nesmie vyčerpať buildy ostatným (bez auth podľa IP).
+    if (!rateLimit('sandbox:' + (getUserFromContext(c)?.id ?? clientIp(c)))) return c.json({ error: 'rate_limit' }, 429);
     let body: unknown;
     try {
       body = await c.req.json();
@@ -750,6 +739,14 @@ export function makeMockProvider(): AIProvider {
   };
 }
 
+/** Optional positive integer from the environment; a malformed value stops startup. */
+function positiveIntEnv(name: string): number | undefined {
+  const raw = process.env[name]?.trim();
+  if (!raw) return undefined;
+  if (!/^[1-9]\d{0,6}$/.test(raw)) throw new Error(`${name} musí byť kladné celé číslo.`);
+  return Number(raw);
+}
+
 /* ---------- štart servera (keď je spustený priamo) ---------- */
 if (
   (process.argv[1] && process.argv[1].endsWith('server/index.ts')) ||
@@ -759,6 +756,9 @@ if (
   // server/production.ts): durable auth, pinned DB schema, HTTPS origin allowlist and
   // the isolated sandbox runner are mandatory. This process is never a Vercel Function.
   assertProductionRuntime(process.env);
+  assertNoAnonymousPublicBind(process.env);
+  if (process.env.AUTH_ENABLED === '1' && !process.env.RESEND_API_KEY?.trim())
+    console.warn('[Forge AI] RESEND_API_KEY chýba: obnovenie hesla a overenie e-mailu neodošlú žiadnu správu.');
   const cfg: ServerConfig = {
     mistralApiKey: process.env.MISTRAL_API_KEY,
     mistralModel: process.env.MISTRAL_MODEL ?? 'mistral-large-latest',
@@ -767,6 +767,9 @@ if (
     port: Number(process.env.PORT ?? 8787),
     // BIND=0.0.0.0 pre behind-proxy (Docker/VPS); default ostáva loopback.
     bind: process.env.BIND ?? '127.0.0.1',
+    // Spoločný strop celej inštancie (nie na účet); bez nastavenia platí 2 súbežne / 30 denne.
+    maxConcurrentRuns: positiveIntEnv('AI_MAX_CONCURRENT_RUNS'),
+    maxRunsPerDay: positiveIntEnv('AI_MAX_RUNS_PER_DAY'),
     aiGenerationEnabled: process.env.AI_GENERATION_ENABLED !== '0',
     // PUBLIC_RUNTIME=1 keeps the hard AI/sandbox block even for a validated deployment.
     publicDeployment: process.env.PUBLIC_RUNTIME === '1'
@@ -828,6 +831,7 @@ if (
     const publicApp = publicPublishApp(publishConfig, authWiring.db, authWiring.publish.artifacts);
     serve({ fetch: publicApp.fetch, hostname: publishConfig.bind, port: publishConfig.port });
   }
+  if (authWiring) startShareCleanup(authWiring.db);
   const app = createApp(cfg, provider, { auth: authWiring, agentRateLimit: agentLimiter, providers: registry });
   serve({ fetch: app.fetch, port: cfg.port, hostname: cfg.bind });
   console.log(

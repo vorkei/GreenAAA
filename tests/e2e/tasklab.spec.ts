@@ -150,6 +150,25 @@ test('TaskLab J: mobile layout and keyboard-only dialog behavior', async ({ page
   await page.screenshot({ path: 'tests/e2e/test-results/tasklab-mobile.png', fullPage: true });
 });
 
+test('TaskLab does not steal focus that moved before a dialog finished opening or closing', async ({ page }) => {
+  // A slow frame makes the race between the focus hand-over and the keyboard happen every time.
+  await page.addInitScript(() => {
+    window.requestAnimationFrame = callback => window.setTimeout(() => callback(performance.now()), 400);
+  });
+  await openTaskLab(page);
+  await page.getByRole('button', { name: '+ Nová úloha' }).click();
+  await page.getByLabel('Názov *').fill('Rýchla úloha');
+  await page.getByLabel('Popis').focus();
+  await page.waitForTimeout(600);
+  await expect(page.getByLabel('Popis')).toBeFocused();
+
+  await page.getByRole('button', { name: 'Vytvoriť úlohu' }).click();
+  const remove = page.getByRole('button', { name: 'Vymazať', exact: true });
+  await remove.focus();
+  await page.waitForTimeout(600);
+  await expect(remove).toBeFocused();
+});
+
 test('TaskLab keeps CRUD usable and reports that blocked browser storage is temporary', async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(window, 'localStorage', {

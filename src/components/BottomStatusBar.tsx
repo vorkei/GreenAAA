@@ -5,11 +5,6 @@ import type { QuotaInfo } from '../services/auth';
 export function BottomStatusBar({ quota }: { quota?: QuotaInfo }) {
   const st = useStore();
   const [autocompleteOn, setAutocompleteOn] = useState(true);
-  const storeQuota = useStore(s => (s as { quota?: QuotaInfo }).quota);
-
-  const activeQuota = quota || storeQuota;
-  const creditsRemaining = activeQuota ? activeQuota.remaining : 1240;
-  const creditsTotal = activeQuota ? activeQuota.limit : 2000;
   const sandboxActive = !!st.sandboxHtml;
 
   const toggleAutocomplete = () => {
@@ -31,6 +26,8 @@ export function BottomStatusBar({ quota }: { quota?: QuotaInfo }) {
           type="button"
           className={'status-item status-btn' + (autocompleteOn ? ' active' : '')}
           onClick={toggleAutocomplete}
+          aria-label="Autocomplete"
+          aria-pressed={autocompleteOn}
           title={autocompleteOn ? 'Autocomplete je aktívny · klikni pre vypnutie' : 'Autocomplete je vypnutý · klikni pre zapnutie'}
         >
           <span className="status-icon" aria-hidden="true">⊘</span>
@@ -41,6 +38,7 @@ export function BottomStatusBar({ quota }: { quota?: QuotaInfo }) {
           type="button"
           className="status-item status-btn"
           onClick={handleReportIssue}
+          aria-label="Report issue"
           title="Nahlásiť problém alebo spätú väzbu"
         >
           <span className="status-icon" aria-hidden="true">🐛</span>
@@ -54,19 +52,22 @@ export function BottomStatusBar({ quota }: { quota?: QuotaInfo }) {
       </div>
 
       <div className="status-bar-right">
-        <div
-          className="status-item status-quota"
-          title={`Zostáva ${creditsRemaining} z ${creditsTotal} kreditov`}
-        >
-          <span className="status-icon quota-bars" aria-hidden="true">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-              <path d="M18 20V10M12 20V4M6 20v-6" />
-            </svg>
-          </span>
-          <span className="status-text">
-            Vorkei Free <strong className="font-mono">{creditsRemaining} / {creditsTotal}</strong> updated just now
-          </span>
-        </div>
+        {/* Bez známeho limitu sa neukazuje nič, nie vymyslené číslo. */}
+        {quota && (
+          <div
+            className="status-item status-quota"
+            title={`Zostáva ${quota.remaining} z ${quota.limit} mesačných AI úloh`}
+          >
+            <span className="status-icon quota-bars" aria-hidden="true">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                <path d="M18 20V10M12 20V4M6 20v-6" />
+              </svg>
+            </span>
+            <span className="status-text">
+              {quota.plan === 'pro' ? 'VORKEI Pro' : 'VORKEI Free'} <strong className="font-mono">{quota.remaining} / {quota.limit}</strong>
+            </span>
+          </div>
+        )}
 
         <button
           type="button"

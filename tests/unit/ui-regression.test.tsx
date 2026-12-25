@@ -46,6 +46,18 @@ describe('BottomStatusBar', () => {
     render(<BottomStatusBar quota={{ used: 3, limit: 10, remaining: 7, plan: 'free' } as never} />);
     expect(document.body.textContent).toContain('7');
     expect(document.body.textContent).toContain('10');
+    expect(document.body.textContent).toContain('VORKEI Free');
+  });
+
+  it('names the real plan', () => {
+    render(<BottomStatusBar quota={{ used: 0, limit: 500, remaining: 500, plan: 'pro' }} />);
+    expect(document.querySelector('.status-quota')).toHaveTextContent('VORKEI Pro 500 / 500');
+  });
+
+  it('does not invent a balance, plan or freshness when the quota is unknown', () => {
+    render(<BottomStatusBar />);
+    expect(document.querySelector('.status-quota')).toBeNull();
+    expect(document.body.textContent).not.toMatch(/1240|2000|Free|just now/);
   });
 
   it('exposes a labelled contentinfo footer for assistive tech', () => {

@@ -47,6 +47,7 @@ const safeCodes = new Set([
   "billing_checkout_pending",
   "billing_provider_unavailable",
   "billing_subscription_exists",
+  "billing_test_restricted",
   "billing_reconciliation_required",
   "billing_configuration_changed",
   "billing_price_unavailable",

@@ -42,7 +42,7 @@ describe('smartRouter.route with allowPremium=false', () => {
   it('every premium rule (architecture, large context, long prompt) is clamped to the best non-premium model', () => {
     for (const [prompt, files] of [[ARCH, 0], ['x', 12], ['y'.repeat(4001), 0]] as const) {
       const d = smartRoute(prompt, 'generate', { fileCount: files, allowPremium: false });
-      expect(d.model).toBe('codestral');
+      expect(d.model).toBe('mistral-small');
       expect(d.reason).toBe('plan_tier_clamp');
       expect(isPremiumModel(d.model)).toBe(false);
     }
@@ -65,7 +65,7 @@ describe('selectGenerationRoute respects plan tier (flag ON)', () => {
       }
     }
     const free = selectGenerationRoute(registry, { ...on, plan: 'free' });
-    expect(free.decision).toEqual({ model: 'codestral', reason: 'plan_tier_clamp' });
+    expect(free.decision).toEqual({ model: 'mistral-small', reason: 'plan_tier_clamp' });
   });
   it('pro gets mistral-large with AI_FALLBACK_MODELS after it', () => {
     const { registry } = prodRegistry(['codestral']);
@@ -106,9 +106,10 @@ describe('HTTP + worker: plan comes from the server-side user row', () => {
         body: JSON.stringify({ projectId: 'p1', prompt: ARCH, mode: 'create' }) })));
     };
     const free = await call('alice', 'pro');
-    expect(free.find(e => e.type === 'run_started')?.route).toEqual({ model: 'codestral', reason: 'plan_tier_clamp' });
+    expect(free.find(e => e.type === 'run_started')?.route).toEqual({ model: 'mistral-small', reason: 'plan_tier_clamp' });
     expect(r.large.calls.n).toBe(0);
-    expect(r.code.calls.n).toBeGreaterThan(0);
+    expect(r.small.calls.n).toBeGreaterThan(0);
+    expect(r.code.calls.n).toBe(0);
     const pro = await call('paul', 'pro');
     expect(pro.find(e => e.type === 'run_started')?.route).toEqual({ model: 'mistral-large', reason: 'architecture_keywords' });
     expect(r.large.calls.n).toBeGreaterThan(0);
@@ -123,7 +124,7 @@ describe('HTTP + worker: plan comes from the server-side user row', () => {
     for (const id of ['j1', 'j2']) {
       const job = await store.get('alice', id);
       expect(job!.state).toBe('succeeded');
-      expect((job!.events.find(e => (e as { type: string }).type === 'run_started') as { route?: unknown }).route).toEqual({ model: 'codestral', reason: 'plan_tier_clamp' });
+      expect((job!.events.find(e => (e as { type: string }).type === 'run_started') as { route?: unknown }).route).toEqual({ model: 'mistral-small', reason: 'plan_tier_clamp' });
     }
     expect(r.large.calls.n).toBe(0);
     await store.create({ id: 'j3', ownerId: 'paul', idempotencyKey: 'k3', request: { projectId: 'p1', prompt: ARCH, mode: 'create' } });

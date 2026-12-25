@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { mkdtempSync, readFileSync, writeFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { allowedOrigins, validCallback } from '../../../server/security/oauthPolicy';
+import { allowedOrigins, isTrustedOrigin, validCallback } from '../../../server/security/oauthPolicy';
 import { EncryptedSessionStore } from '../../../server/security/sessionStore';
 import { buildProject } from '../../../server/sandbox/builder';
 
@@ -16,6 +16,16 @@ it('requires exact production origins and callback path', () => {
   expect(validCallback('https://example.invalid/api/github/auth/callback')).toBe(true);
   expect(validCallback('https://example.invalid.attacker.invalid/api/github/auth/callback')).toBe(false);
   expect(validCallback('https://example.invalid/api/github/auth/callback?next=evil')).toBe(false);
+});
+it('trusts Lovable hosts only by explicit non-production opt-in', () => {
+  const allowed = new Set(['https://app.example.test', 'https://mine.lovable.app']), foreign = 'https://attacker.lovable.app';
+  expect(isTrustedOrigin('https://mine.lovable.app', allowed)).toBe(true);
+  expect(isTrustedOrigin(foreign, allowed)).toBe(false);
+  vi.stubEnv('TRUST_LOVABLE_ORIGINS', '1');
+  expect(isTrustedOrigin(foreign, allowed)).toBe(true);
+  expect(isTrustedOrigin('https://lovable.app.evil.test', allowed)).toBe(false);
+  vi.stubEnv('NODE_ENV', 'production');
+  expect(isTrustedOrigin(foreign, allowed)).toBe(false);
 });
 it('encrypts persistent sessions, rejects tampering, expires and isolates IDs', () => {
   const dir = mkdtempSync(join(tmpdir(), 'synthetic-session-'));

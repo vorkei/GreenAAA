@@ -9,8 +9,8 @@ import {MAX_AI_MODELS} from '../../shared/aiModels';
 type ProviderEnv = Readonly<Record<string, string | undefined>>;
 const MISTRAL_BASE = 'https://api.mistral.ai/v1';
 const MISTRAL_BASES = new Set([MISTRAL_BASE, 'https://api.eu.mistral.ai/v1', 'https://api.us.mistral.ai/v1']);
+// codestral-latest je zámerne vynechaný: Mistral ho retires 31. 12. 2026 a picker ho už nesmie ponúkať.
 const MISTRAL_CHOICES = [
-  { id: 'codestral', model: 'codestral-latest', label: 'Codestral (kód a aplikácie)' },
   { id: 'mistral-large', model: 'mistral-large-latest', label: 'Mistral Large (architektúra a logika)' },
   { id: 'mistral-small', model: 'mistral-small-latest', label: 'Mistral Small (rýchle úpravy)' },
   { id: 'mistral-medium', model: 'mistral-medium-latest', label: 'Mistral Medium' },
@@ -84,7 +84,8 @@ export async function configuredProvidersWithMistralCatalog(env: ProviderEnv, fe
     if (!Array.isArray(data)) return baseline;
     const cards = data.map(record);
     choices = MISTRAL_CHOICES.flatMap(choice => {
-      // Katalóg môže uvádzať verziu (napr. codestral-2508) — matchujeme presné id aj aliasy.
+      // Katalóg môže uvádzať verziu (napr. mistral-large-2512) — matchujeme presné id aj aliasy.
+      // Dostupnosť sa vždy overuje voči oficiálnemu katalógu /v1/models, neháda sa (platí aj pre devstral-latest).
       const card = cards.find(entry => entry.id === choice.model || (Array.isArray(entry.aliases) && entry.aliases.includes(choice.model)));
       if (!card || card.archived === true || record(card.capabilities).completion_chat !== true ||
           primary.model === choice.model || (Array.isArray(card.aliases) && card.aliases.includes(primary.model))) return [];

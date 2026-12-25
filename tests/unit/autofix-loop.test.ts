@@ -100,7 +100,7 @@ describe('bezpečnostné nálezy AST guardu sa nikdy neposielajú AI', () => {
 });
 
 const secret = 'agent9-autofix-test-secret-0123456789012345678';
-const db = { query: async (sql: string, params?: unknown[]) => sql === 'SELECT id, email, plan, plan_expires_at FROM users WHERE id=$1' && params?.[0] === 'alice'
+const db = { query: async (sql: string, params?: unknown[]) => sql === 'SELECT id, email, plan, plan_expires_at, session_version FROM users WHERE id=$1' && params?.[0] === 'alice'
   ? { rows: [{ id: 'alice', email: 'alice@example.test', plan: 'free', plan_expires_at: null }], rowCount: 1 } : { rows: [], rowCount: 0 } };
 describe('Bora W3 P3-5: autofix s reálnym HostExecutorom a AST guardom (probe A1)', () => {
   it('AI patch, ktorý pridá eval, zastaví AST guard: blocked=security, žiadny ďalší pokus a návrh sa zahodí', async () => {
@@ -235,11 +235,12 @@ describe('HTTP /api/sandbox/autofix: smart router (fake registry, žiadne live v
     expect(r.codestral.complete).not.toHaveBeenCalled();
   });
 
-  it('bez modelId: 12+ súborov by išlo na mistral-large, ale bez pro plánu sa zníži na codestral (Bora W3 P3-2)', async () => {
+  it('bez modelId: 12+ súborov by išlo na mistral-large, ale bez pro plánu sa zníži na mistral-small (Bora W3 P3-2)', async () => {
     const r = registry(), many = Array.from({ length: 12 }, (_, i) => ({ path: i ? `src/m${i}.ts` : 'src/main.tsx', content: 'export {};' }));
     const body = await (await post(app(r.providers), { files: many })).json();
-    expect(body.route).toEqual({ model: 'codestral', reason: 'plan_tier_clamp' });
-    expect(r.codestral.complete).toHaveBeenCalledOnce();
+    expect(body.route).toEqual({ model: 'mistral-small', reason: 'plan_tier_clamp' });
+    expect(r.small.complete).toHaveBeenCalledOnce();
+    expect(r.codestral.complete).not.toHaveBeenCalled();
     expect(r.large.complete).not.toHaveBeenCalled();
   });
 

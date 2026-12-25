@@ -7,6 +7,7 @@ export function ShareModal() {
   const lastShareUrl = useStore(s => s.lastShareUrl);
   const setShareModalOpen = useStore(s => s.setShareModalOpen);
   const toast = useStore(s => s.toast);
+  const revokeShareLink = useStore(s => s.revokeShareLink);
 
   const [copied, setCopied] = useState(false);
 
@@ -100,6 +101,9 @@ export function ShareModal() {
           <span className="sm-footer-brand">
             ⚡ Powered by <strong>VORKEI Cloud Engine</strong>
           </span>
+          <button type="button" className="btn-ghost" id="revokeShareBtn" onClick={() => void revokeShareLink()}>
+            Zrušiť odkaz
+          </button>
           <button
             type="button"
             className="btn-ghost sm-done-btn"

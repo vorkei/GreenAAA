@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest';
 import { configuredProvidersWithMistralCatalog } from '../../../server/providers/runtime';
+import { route as smartRoute } from '../../../server/providers/smartRouter';
 import { createApp } from '../../../server/index';
 
 const env = { MISTRAL_API_KEY: 'test-only', MISTRAL_MODEL: 'mistral-large-latest' };
@@ -12,38 +13,81 @@ describe('verified Mistral model picker', () => {
   it('lists key-visible options in Hono and routes the chosen model upstream', async () => {
     const fetcher = vi.fn<typeof fetch>(async (_url, init) =>
       init?.method === 'POST'
-        ? Response.json({ model: 'codestral-latest', choices: [{ message: { content: 'OK' } }] })
+        ? Response.json({ model: 'mistral-small-latest', choices: [{ message: { content: 'OK' } }] })
         : Response.json({ data: [card('codestral-latest'), card('mistral-large-latest'), card('mistral-small-latest'), card('unlisted-model')] }),
     );
     const providers = await configuredProvidersWithMistralCatalog(env, fetcher);
     const app = createApp({}, providers.defaultProvider, { providers });
     const response = await app.request('/api/ai-models');
     expect(response.status).toBe(200);
+    // Katalóg codestral kartu OBSAHUJE, ale picker ju neponúka (retirement 31. 12. 2026).
     expect(await response.json()).toMatchObject({
       defaultId: 'mistral',
       models: [
         { id: 'mistral', model: 'mistral-large-latest', fallbackIds: [] },
-        { id: 'codestral', label: 'Codestral (kód a aplikácie)', model: 'codestral-latest', fallbackIds: [] },
         { id: 'mistral-small', label: 'Mistral Small (rýchle úpravy)', model: 'mistral-small-latest', fallbackIds: [] },
       ],
     });
     expect(fetcher.mock.calls[0][0]).toBe('https://api.mistral.ai/v1/models');
-    await providers.route('codestral')[0].provider.complete([{ role: 'user', content: 'Fixture' }]);
+    await providers.route('mistral-small')[0].provider.complete([{ role: 'user', content: 'Fixture' }]);
     expect(String(fetcher.mock.calls[1][0])).toBe('https://api.mistral.ai/v1/chat/completions');
-    expect(JSON.parse(String(fetcher.mock.calls[1][1]?.body)).model).toBe('codestral-latest');
+    expect(JSON.parse(String(fetcher.mock.calls[1][1]?.body)).model).toBe('mistral-small-latest');
   });
 
-  it('matches versioned catalog cards through aliases (codestral-XXXX ↔ codestral-latest)', async () => {
-    const fetcher = vi.fn<typeof fetch>(async () => Response.json({
-      data: [card('codestral-2508', true, ['codestral-latest']), card('mistral-large-latest'), card('mistral-small-latest')],
+  it('neponúka codestral ani s kartou v katalógu, ani bez nej — a routing funguje ďalej', async () => {
+    // Katalóg BEZ codestral karty.
+    const without = vi.fn<typeof fetch>(async () => Response.json({
+      data: [card('mistral-large-latest'), card('mistral-small-latest')],
     }));
-    // Primárny model je codestral-latest → codestral voľba sa deduplikuje, zostáva Large + Small.
+    const providersWithout = await configuredProvidersWithMistralCatalog(env, without);
+    expect(providersWithout.catalog().models.map(model => model.id)).toEqual(['mistral', 'mistral-small']);
+    // Katalóg S codestral kartou — aj tak sa neponúkne.
+    const withCard = vi.fn<typeof fetch>(async () => Response.json({
+      data: [card('codestral-latest'), card('mistral-large-latest'), card('mistral-small-latest')],
+    }));
+    const providersWith = await configuredProvidersWithMistralCatalog(env, withCard);
+    expect(providersWith.catalog().models.map(model => model.id)).toEqual(['mistral', 'mistral-small']);
+    for (const providers of [providersWithout, providersWith]) {
+      const ids = providers.catalog().models.map(model => model.id);
+      expect(ids).not.toContain('codestral');
+      expect(providers.route(undefined)[0].id).toBe('mistral');
+      expect(providers.route('mistral-small')[0].id).toBe('mistral-small');
+      const decision = smartRoute('Navrhni architektúru databázy', 'generate', { availableModels: ids });
+      expect(ids).toContain(decision.model);
+      expect(decision.model).not.toBe('codestral');
+    }
+  });
+
+  it('devstral-latest sa ponúkne len keď ho katalóg obsahuje (completion_chat, nearchivovaný)', async () => {
+    const withDevstral = vi.fn<typeof fetch>(async () => Response.json({
+      data: [card('mistral-large-latest'), card('devstral-latest')],
+    }));
+    expect((await configuredProvidersWithMistralCatalog(env, withDevstral)).catalog().models.map(model => model.id))
+      .toEqual(['mistral', 'devstral']);
+    // Katalóg devstral kartu nemá → v ponuke nie je.
+    const withoutDevstral = vi.fn<typeof fetch>(async () => Response.json({
+      data: [card('mistral-large-latest'), card('mistral-small-latest')],
+    }));
+    expect((await configuredProvidersWithMistralCatalog(env, withoutDevstral)).catalog().models.map(model => model.id))
+      .toEqual(['mistral', 'mistral-small']);
+    // Archivovaná alebo ne-chat karta sa tiež neponúkne.
+    for (const devstral of [{ ...card('devstral-latest'), archived: true }, card('devstral-latest', false)]) {
+      const fetcher = vi.fn<typeof fetch>(async () => Response.json({ data: [card('mistral-large-latest'), devstral] }));
+      expect((await configuredProvidersWithMistralCatalog(env, fetcher)).catalog().models.map(model => model.id))
+        .toEqual(['mistral']);
+    }
+  });
+
+  it('matches versioned catalog cards through aliases (mistral-large-XXXX ↔ mistral-large-latest)', async () => {
+    const fetcher = vi.fn<typeof fetch>(async () => Response.json({
+      data: [card('mistral-large-2512', true, ['mistral-large-latest']), card('mistral-small-latest')],
+    }));
+    // Primárny model je mistral-large-latest → mistral-large voľba sa deduplikuje, zostáva Small.
     const providers = await configuredProvidersWithMistralCatalog(
-      { ...env, MISTRAL_MODEL: 'codestral-latest' }, fetcher,
+      { ...env, MISTRAL_MODEL: 'mistral-large-latest' }, fetcher,
     );
     expect(providers.catalog().models).toMatchObject([
-      { id: 'mistral', model: 'codestral-latest' },
-      { id: 'mistral-large', model: 'mistral-large-latest' },
+      { id: 'mistral', model: 'mistral-large-latest' },
       { id: 'mistral-small', model: 'mistral-small-latest' },
     ]);
   });
@@ -58,14 +102,15 @@ describe('verified Mistral model picker', () => {
         data: [small, card('codestral-latest')],
       }));
       const providers = await configuredProvidersWithMistralCatalog(env, fetcher);
-      expect(providers.catalog().models.map(model => model.id)).toEqual(['mistral', 'codestral']);
+      // codestral karta v katalógu je, ale picker ju neponúka; small je omitted v každom variante.
+      expect(providers.catalog().models.map(model => model.id)).toEqual(['mistral']);
     }
     // Karta aliasujúca primárny model sa nepovoľuje ako druhý výber.
     const alias = vi.fn<typeof fetch>(async () => Response.json({
-      data: [card('codestral-2508', true, ['codestral-latest'])],
+      data: [card('mistral-large-2512', true, ['mistral-large-latest'])],
     }));
     expect((await configuredProvidersWithMistralCatalog(
-      { ...env, MISTRAL_MODEL: 'codestral-latest' }, alias,
+      { ...env, MISTRAL_MODEL: 'mistral-large-latest' }, alias,
     )).catalog().models.map(model => model.id)).toEqual(['mistral']);
   });
 
@@ -89,7 +134,7 @@ describe('verified Mistral model picker', () => {
     }, fetcher);
     expect(providers.catalog().defaultId).toBe('openai');
     expect(providers.catalog().models.map(model => model.id)).toEqual([
-      'openai', 'mistral', 'codestral', 'mistral-small', 'mistral-medium', 'ministral-14b',
+      'openai', 'mistral', 'mistral-small', 'mistral-medium', 'ministral-14b',
     ]);
   });
 });

@@ -1,4 +1,5 @@
 import { AiUsageCard } from './AiUsageCard';
+import { VerifyEmailCard } from '../auth/VerifyEmailCard';
 import { BillingCard } from '../billing/BillingCard';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useStore } from '../../stores/useAppStore';
@@ -14,7 +15,7 @@ function storageSize(bytes:number):string {
 }
 
 const errors:Record<string,string>={access_denied:'Server odmietol prístup. Over prihlásenie a obnov stránku.',history_conflict:'Už uloženú históriu nemožno prepísať. Lokálny obsah zachováš uložením samostatnej serverovej kópie.',conflict:'Na serveri je iná revízia. Lokálny obsah zostal zachovaný. Ulož ho ako kópiu alebo otvor serverovú verziu.',network:'Spojenie sa prerušilo. Zápis už mohol prebehnúť. Obnov zoznam a porovnaj serverovú verziu; lokálny obsah zostal zachovaný.',login_required:'Relácia vypršala. Znovu sa prihlás.',deleted:'Projekt je na serveri v koši. Najprv ho obnov.',project_limits:'Projekt prekračuje limity alebo obsahuje nepovolené údaje. Lokálna verzia zostala zachovaná.',local_storage:'Lokálnu kópiu sa nepodarilo bezpečne uložiť. Projekt sa neprepína.',busy:'Najprv dokonči generovanie, kontrolu zmien alebo editáciu súboru.',stale:'Projekt alebo účet sa počas operácie zmenil. Výsledok sa neotvoril.',rate_limit:'Priveľa požiadaviek. Skús to o chvíľu znova.'};
-export function ProjectLibrary({enabled,onClose,quota,onRefreshQuota,userId}:{enabled:boolean;onClose:()=>void;quota?:QuotaInfo;onRefreshQuota?:()=>void;userId?:string}){
+export function ProjectLibrary({enabled,onClose,quota,onRefreshQuota,userId,unverifiedEmail}:{enabled:boolean;onClose:()=>void;quota?:QuotaInfo;onRefreshQuota?:()=>void;userId?:string;unverifiedEmail?:string}){
   const dialog=useRef<HTMLDialogElement>(null),controller=useRef<AbortController|null>(null),alive=useRef(false);
   const [local,setLocal]=useState<StoredProject[]>([]),[remote,setRemote]=useState<RemoteMetadata[]>([]);
   const [deleted,setDeleted]=useState(false),[next,setNext]=useState<string|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState('');
@@ -50,6 +51,7 @@ export function ProjectLibrary({enabled,onClose,quota,onRefreshQuota,userId}:{en
     </div>
     {busy&&<p role="status">Pracujem s projektmi…</p>}{error&&<p role="alert">{error}</p>}{message&&<p role="status">{message}</p>}
     {blocked&&<p>Pred prepnutím dokonči rozpracovanú operáciu alebo úpravu súboru.</p>}
+    {enabled&&unverifiedEmail&&<VerifyEmailCard email={unverifiedEmail}/>}
     {enabled&&quota&&<section className="project-storage" aria-label="Mesačná spotreba AI">
       <p><b>AI úlohy tento mesiac</b> · {quota.used} z {quota.limit} · zostáva {quota.remaining}</p>
       <progress aria-label="Využité AI úlohy" value={Math.min(quota.used,quota.limit)} max={quota.limit}/>
