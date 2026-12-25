@@ -90,6 +90,8 @@ describe('P0 rate limity na /api/auth/*', () => {
   });
 
   it('forgot-password: per-e-mail limit 3/min a žiadna enumerácia účtov', async () => {
+    vi.stubEnv('RESEND_API_KEY', 'test-mail-key');
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 200 })));
     // Neexistujúci e-mail vracia rovnaké ok:true (žiadna enumerácia).
     for (let i = 0; i < 3; i++) {
       const res = await post(authApp, '/api/auth/forgot-password', { email: 'ghost@example.test' });

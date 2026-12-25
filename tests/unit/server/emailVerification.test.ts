@@ -238,7 +238,45 @@ describe('P0 email verification + Google link hardening', () => {
     expect(user.rows[0].email_verified_at).not.toBeNull();
   });
 
+  const forgot = (email: string) => authApp.request('/api/auth/forgot-password', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email })
+  });
+
+  it('forgot-password bez RESEND: rovnaká 503 pre každú adresu a žiadny token', async () => {
+    await db.query('INSERT INTO users (id,email,password_hash) VALUES ($1,$2,$3)', ['u4', 'u4@example.test', 'x']);
+    for (const email of ['u4@example.test', 'ghost@example.test']) {
+      const res = await forgot(email);
+      expect(res.status).toBe(503);
+      expect(await res.json()).toEqual({ error: 'email_not_configured' });
+    }
+    expect((await db.query('SELECT id FROM password_reset_tokens')).rows).toHaveLength(0);
+  });
+
+  it.each([
+    ['odmietnutý', async () => new Response('{"message":"secret-detail"}', { status: 403 }), 'HTTP 403'],
+    ['nedostupný', async () => { throw new Error('secret-detail'); }, 'sieťová chyba']
+  ])('Resend %s: zlyhanie je v logu bez adresy, odkazu a kľúča', async (_name, reply, reason) => {
+    vi.stubEnv('RESEND_API_KEY', 'test-mail-key');
+    vi.stubGlobal('fetch', vi.fn(reply));
+    await db.query('INSERT INTO users (id,email,password_hash) VALUES ($1,$2,$3)', ['u5', 'u5@example.test', 'x']);
+    const spies = (['log', 'info', 'warn', 'error', 'debug'] as const).map(level => vi.spyOn(console, level).mockImplementation(() => {}));
+    const logged = () => JSON.stringify(spies.flatMap(spy => spy.mock.calls));
+    try {
+      // Odpoveď ostáva rovnaká ako pre neznámu adresu, aby neprezradila existenciu účtu.
+      expect((await forgot('u5@example.test')).status).toBe(200);
+      await vi.waitFor(() => expect(logged()).toContain(reason));
+      expect(logged()).not.toMatch(/reset_token|u5@example\.test|test-mail-key|secret-detail/);
+    } finally {
+      spies.forEach(spy => spy.mockRestore());
+    }
+  });
+
   it('forgot-password neloguje reset odkaz ani e-mail (P0)', async () => {
+    vi.stubEnv('RESEND_API_KEY', 'test-mail-key');
+    const mailer = vi.fn(async (_input: unknown, _init?: { body?: string }) => new Response('{}', { status: 200 }));
+    vi.stubGlobal('fetch', mailer);
     await db.query('INSERT INTO users (id,email,password_hash) VALUES ($1,$2,$3)', ['u3', 'u3@example.test', 'x']);
     const infoSpy = vi.spyOn(console, 'info').mockImplementation(() => {});
     const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
@@ -248,6 +286,7 @@ describe('P0 email verification + Google link hardening', () => {
       body: JSON.stringify({ email: 'u3@example.test' })
     });
     expect(res.status).toBe(200);
+    expect(String(mailer.mock.calls[0]?.[1]?.body)).toContain('reset_token=');
     const logged = [...infoSpy.mock.calls, ...logSpy.mock.calls].flat().join(' ');
     expect(logged).not.toContain('reset_token');
     expect(logged).not.toContain('u3@example.test');

@@ -64,8 +64,11 @@ async function sendMail(to: string, subject: string, text: string): Promise<bool
         text
       })
     });
+    // Predmet je pevný text; adresa, odkaz ani odpoveď poskytovateľa do logu nejdú.
+    if (!res.ok) console.warn(`[Forge Auth] E-mail „${subject}“ nebol prijatý (HTTP ${res.status}).`);
     return res.ok;
   } catch {
+    console.warn(`[Forge Auth] E-mail „${subject}“ nebol odoslaný (sieťová chyba).`);
     return false;
   }
 }
@@ -206,6 +209,8 @@ export function authRouter(deps: AuthDeps) {
     if (!limits.forgotIp(`forgot_ip:${clientIp(c)}`) || !limits.forgotEmail(`forgot_email:${email}`)) {
       return c.json({ error: 'rate_limit' }, 429);
     }
+    // Pred lookupom, aby bola odpoveď rovnaká pre každú adresu.
+    if (!process.env.RESEND_API_KEY?.trim()) return c.json({ error: 'email_not_configured' }, 503);
 
     const found = await q('SELECT id, email FROM users WHERE email = $1', [email]);
     const user = found.rows[0];
@@ -225,9 +230,7 @@ export function authRouter(deps: AuthDeps) {
       const base = (process.env.LOV_APP_URL || 'http://localhost:5173/').replace(/\/$/, '');
       const resetUrl = `${base}/?reset_token=${rawToken}`;
       // P0: reset odkaz sa NIKDY neloguje (predtým console.info s raw tokenom
-      // a e-mailom — kto čítal logy, vedel resetovať ľubovoľný účet). Bez
-      // nakonfigurovaného RESEND sa e-mail neodošle; token zostáva iba ako
-      // hash v DB a po 30 minútach expiruje.
+      // a e-mailom — kto čítal logy, vedel resetovať ľubovoľný účet).
       // Nečaká sa: trvanie odoslania by prezradilo, že účet existuje. sendMail nikdy nevyhodí chybu.
       void sendMail(user.email, 'Obnovenie hesla — VORKEI Builder',
         `Požiadal si o obnovenie hesla. Odkaz je platný 30 minút:\n${resetUrl}`);

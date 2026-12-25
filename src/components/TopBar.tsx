@@ -100,11 +100,6 @@ export function TopBar({ onOpenProjects, quota }: { onOpenProjects?: () => void;
           </button>
           <AiModelMenu open={st.modelMenuOpen} />
         </div>
-        <button className="btn-ghost hide-m" id="remixBtn" title="Remix komunitného projektu"
-          onClick={() => { st.newProject(); st.goHome(); st.toast('Remix — projekt nahraný do promptu'); }}>
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 1l4 4-4 4M3 11V9a4 4 0 0 1 4-4h14M7 23l-4-4 4-4M21 13v2a4 4 0 0 1-4 4H3" /></svg>
-          Remix
-        </button>
         <button className="btn-ghost hide-m" id="exportBtn"
           onClick={() => { void st.exportToZip(); }}>
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" /></svg>

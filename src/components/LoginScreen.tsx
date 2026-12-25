@@ -53,7 +53,9 @@ export function LoginScreen({ onAuthenticated }: Props) {
       if (res.ok) {
         setNotice('Ak účet s týmto e-mailom existuje, odoslali sme pokyny na obnovenie hesla.');
       } else {
-        setError(res.error === 'invalid_email' ? 'Neplatný e-mail.' : 'Požiadavku sa nepodarilo odoslať. Skús znova.');
+        setError(res.error === 'invalid_email' ? 'Neplatný e-mail.'
+          : res.error === 'email_not_configured' ? 'Obnovenie hesla e-mailom teraz nie je dostupné. Kontaktuj podporu.'
+          : 'Požiadavku sa nepodarilo odoslať. Skús znova.');
       }
       return;
     }

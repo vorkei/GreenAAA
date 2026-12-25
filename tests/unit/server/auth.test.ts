@@ -251,12 +251,12 @@ describe('password reset flow (forgot-password + reset-password)', () => {
 
   it('validates email, avoids enumeration, and issues a single-use reset token', async () => {
     const app = authApp(db);
+    const mail = captureResetEmail();
     expect((await post(app, '/api/auth/forgot-password', { email: 'not-an-email' })).status).toBe(400);
     expect((await post(app, '/api/auth/forgot-password', { email: 'unknown@example.com' })).status).toBe(200);
 
     await post(app, '/api/auth/register', { email: 'reset@example.com', password: 'oldpassword123' });
 
-    const mail = captureResetEmail();
     const forgotRes = await post(app, '/api/auth/forgot-password', { email: 'reset@example.com' });
     expect(forgotRes.status).toBe(200);
 

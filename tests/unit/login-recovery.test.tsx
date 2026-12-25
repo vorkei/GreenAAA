@@ -16,4 +16,13 @@ describe('login recovery', () => {
     await waitFor(() => expect(authenticated).toHaveBeenCalledTimes(1));
     expect(fetch).toHaveBeenCalledTimes(2);
   });
+
+  it('tells the user when password reset e-mail is not configured', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockImplementation(async () => Response.json({ error: 'email_not_configured' }, { status: 503 })));
+    render(<LoginScreen onAuthenticated={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: /Zabudnuté heslo/ }));
+    fireEvent.change(screen.getByLabelText('E-mail'), { target: { value: 'test@example.com' } });
+    fireEvent.submit(screen.getByLabelText('E-mail').closest('form')!);
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Obnovenie hesla e-mailom teraz nie je dostupné'));
+  });
 });
