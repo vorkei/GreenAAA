@@ -104,6 +104,7 @@ async function continuePlan(provider: AIProvider, messages: ChatMessage[], parti
     { role: 'assistant', content: partial },
     { role: 'user', content: 'Odpoveď bola useknutá. Pokračuj presne tam, kde skončila, a vráť celý výsledok ako platný JSON podľa schémy.' },
   ], { maxTokens: PLAN_RETRY_MAX_TOKENS, temperature: 0.1, signal, responseFormat: 'json' });
+  signal?.throwIfAborted();
   assertSecretFreeModelText(res.text);
   if (res.finishReason === 'length') return null;
   for (const candidate of [partial + res.text, res.text]) {
@@ -135,7 +136,7 @@ export async function requestPlan(provider: AIProvider, req: GenerateRequest, si
   if (first.reason === 'length' && first.text !== undefined) {
     const continued = await continuePlan(provider, messages, first.text, signal);
     if (continued) return enforceFileLimit(provider, messages, continued, signal);
-    throw new ProviderError('protocol'); /* zrezaný výstup sa pokračuje jedným volaním; ďalší pokus nie */
+    signal?.throwIfAborted();
   }
   console.warn(`[plan] pokus 1 zlyhal: dôvod=${first.reason}, skúšam znova s max_tokens=${PLAN_RETRY_MAX_TOKENS}`);
   const retryMessages: ChatMessage[] = [...messages, { role: 'user', content: PLAN_RETRY_HINT }];

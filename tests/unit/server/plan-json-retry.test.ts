@@ -72,9 +72,40 @@ describe('requestPlan: JSON plán a retry', () => {
   it('retry zlyhá → ProviderError protocol (retriable v run.ts)', async () => {
     const { provider, calls } = scripted([{ text: '{"broken', finishReason: 'length' }, { text: '{"still' , finishReason: 'length' }]);
     const err = await requestPlan(provider, req as any).catch(e => e);
-    expect(calls).toHaveLength(2);
+    // Zrezaný výstup: pokračovanie (1 volanie) a potom jeden úplne nový pokus (1 volanie) — spolu 3, nie 2.
+    expect(calls).toHaveLength(3);
     expect(err).toBeInstanceOf(ProviderError);
     expect(err.kind).toBe('protocol');
+  });
+
+  it('zlyhané pokračovanie → jeden úplne nový pokus bez zrezaného textu', async () => {
+    const { provider, calls } = scripted([
+      { text: '{"broken', finishReason: 'length' },
+      { text: 'nie je to JSON' },
+      { text: planJson },
+    ]);
+    const plan = await requestPlan(provider, req as any);
+    expect(plan.steps).toHaveLength(2);
+    expect(calls).toHaveLength(3);
+    expect(calls[2].messages.some(m => m.role === 'assistant')).toBe(false);
+    expect(calls[2].messages.at(-1)?.content).toContain('platný JSON');
+  });
+
+  it('zrušenie počas pokračovania nespustí nový pokus', async () => {
+    const abort = new AbortController();
+    let n = 0;
+    const provider: AIProvider = {
+      name: 'mock', model: 'mock',
+      async complete() {
+        n++;
+        if (n === 1) return { text: '{"broken', finishReason: 'length', usage: { promptTokens: 1, completionTokens: 1 } } as CompletionResult;
+        abort.abort();
+        throw new DOMException('aborted', 'AbortError');
+      },
+      async *stream() { yield { finishReason: 'stop' as const }; },
+    };
+    await expect(requestPlan(provider, req as any, abort.signal)).rejects.toBeDefined();
+    expect(n).toBe(2);
   });
 
   it('prázdna odpoveď aj v retry → protocol, nie generické zlyhanie', async () => {
