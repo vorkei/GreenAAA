@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Idempotently patch the LOV-DEVIL nginx site, validate it and reload nginx.
 
-- /p/ is public (auth_basic off); /api/share/ needs a login and gets no exception,
+- /p/ is public (auth_basic off) and served by the API; /api/share/ needs a login and gets no exception,
 - every proxied location appends the real client IP, which the rate limits rely on,
 - the app itself may not be framed by other sites.
 The original file is restored when `nginx -t` rejects the result.
@@ -24,6 +24,8 @@ PUBLIC = """    location /p/ {
 
 """ % XFF
 API = re.compile(r"^[ \t]*location /api/ \{", re.M)
+# /p/ on some servers was left pointing at the port of another service.
+P_UPSTREAM = re.compile(r"(location /p/ \{[^{}]*?proxy_pass )[^;]+;")
 # A location body without nested blocks, which is all this site uses.
 LOCATION = re.compile(r"(location [^{}]*\{)([^{}]*)(\})")
 
@@ -31,6 +33,7 @@ LOCATION = re.compile(r"(location [^{}]*\{)([^{}]*)(\})")
 def patch(text: str) -> str:
     # Older deploys opened /api/share/ to anonymous visitors.
     text = re.sub(r"^[ \t]*location /api/share/ \{[^{}]*\}\n*", "", text, flags=re.M)
+    text = P_UPSTREAM.sub(r"\1http://127.0.0.1:8788;", text)
     first = API.search(text)
     if first and "location /p/ {" not in text:
         text = text[: first.start()] + PUBLIC + text[first.start():]

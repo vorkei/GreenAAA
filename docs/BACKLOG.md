@@ -28,18 +28,19 @@ Počty vychádzajú z tabuliek v sekcii 2. Nie sú to percentá hotovej práce, 
 | Integračné testy na PostgreSQL 16 | ✅ CI, 201 z 201 |
 | Testy v prehliadači | ✅ CI, React 30 z 30 a staršia verzia 6 zo 6 |
 | Izolácia sandboxu v Dockeri | ✅ CI, 33 z 33 |
-| Skúška nasadenia a návratu | 🟡 CI: nasadenie aj návrat prešli. Pri výpadku databázy API spadlo; opravené a otestované lokálne, čaká na ďalší beh |
-| Stav VPS, záloha a premenné prostredia | ⬜ neoverené |
+| Skúška nasadenia a návratu | ✅ CI na `aceec0a`: nasadenie, návrat, výpadok databázy s obnovou aj hlavičky Caddy |
+| Stav VPS, záloha a premenné prostredia | ✅ skontrolované iba na čítanie 25. 12.; beží `b7a81dc` so schémou 028, denná záloha má overenú obnovu |
+| Smerovanie `/p/` v nginx na správne API | 🟡 opravené a otestované lokálne, čaká na CI |
 
 **Ďalšie kroky v poradí**
-1. Zelená skúška nasadenia v CI vrátane výpadku databázy a kontroly Caddy.
-2. Kontrola VPS iba na čítanie, runbook a rozhodnutie GO/NO-GO.
+1. CI s opravou nginx a doplnenie premenných na serveri podľa [runbooku](DEPLOY-RUNBOOK.md).
+2. Rozhodnutie GO/NO-GO.
 3. Zlúčenie PR #102 a nasadenie so zálohou. Zdieľanie zostáva vypnuté.
 4. Jeden úplný živý tok: registrácia → zadanie → AI → uloženie → publikovanie na verejnú adresu.
 5. Stripe v testovacom režime: nákup, zmena plánu, zrušenie.
 6. Meranie živej kvality AI, nákladov a času do prvej aplikácie.
 
-**Neoverené v produkcii:** nasadená verzia, celý prihlásený tok, publikovanie a platby. Predchádzajúci prehľad: [stav k 16. 12. 2026](BACKLOG-STAV-2026-12-16.md); jeho časť o nepoužívaní GitHub Actions už neplatí.
+**Neoverené v produkcii:** celý prihlásený tok, publikovanie a platby. Predchádzajúci prehľad: [stav k 16. 12. 2026](BACKLOG-STAV-2026-12-16.md); jeho časť o nepoužívaní GitHub Actions už neplatí.
 
 ---
 
