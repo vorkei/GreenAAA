@@ -31,6 +31,8 @@ export function BottomStatusBar({ quota }: { quota?: QuotaInfo }) {
           type="button"
           className={'status-item status-btn' + (autocompleteOn ? ' active' : '')}
           onClick={toggleAutocomplete}
+          aria-label="Autocomplete"
+          aria-pressed={autocompleteOn}
           title={autocompleteOn ? 'Autocomplete je aktívny · klikni pre vypnutie' : 'Autocomplete je vypnutý · klikni pre zapnutie'}
         >
           <span className="status-icon" aria-hidden="true">⊘</span>
@@ -41,6 +43,7 @@ export function BottomStatusBar({ quota }: { quota?: QuotaInfo }) {
           type="button"
           className="status-item status-btn"
           onClick={handleReportIssue}
+          aria-label="Report issue"
           title="Nahlásiť problém alebo spätú väzbu"
         >
           <span className="status-icon" aria-hidden="true">🐛</span>

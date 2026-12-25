@@ -61,7 +61,8 @@
   .btn-ghost:hover{background:var(--bg-hover);color:var(--text)}
 
   /* ============ Top bar ============ */
-  .topbar{height:52px;flex-shrink:0;display:flex;align-items:center;justify-content:space-between;overflow-x:auto;-webkit-overflow-scrolling:touch;
+  /* Bez overflow: orezal by rozbaľovacie okná (Nastavenia, výber modelu). */
+  .topbar{height:52px;flex-shrink:0;display:flex;align-items:center;justify-content:space-between;
     gap:10px;padding:0 14px;border-bottom:1px solid var(--border);background:var(--bg-app);
     backdrop-filter:blur(12px);position:relative;z-index:60}
   .tb-group{display:flex;align-items:center;gap:8px;min-width:0}
@@ -83,7 +84,7 @@
     font-size:11.5px;color:var(--muted);white-space:nowrap;transition:.12s}
   .seg button:hover{background:var(--bg-hover);color:var(--text)}
   .seg button.active{background:var(--accent-soft);color:var(--text);box-shadow:inset 0 -2px var(--accent-text)}
-  .avatar-chip{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#f59e0b,#ef4444);
+  .avatar-chip{width:32px;height:32px;flex-shrink:0;border-radius:50%;background:linear-gradient(135deg,#f59e0b,#ef4444);
     color:var(--bg-app);font-weight:700;font-size:11px;display:flex;align-items:center;justify-content:center}
   .pop-wrap{position:relative}
   .dropdown{position:absolute;top:calc(100% + 6px);right:0;min-width:210px;background:var(--bg-elevated);
@@ -406,8 +407,12 @@
   #promptInput{width:100%;background:none;border:none;resize:none;color:var(--text);
     font-family:inherit;font-size:13.5px;line-height:1.55;min-height:44px;max-height:160px;overflow-y:auto}
   #promptInput::placeholder{color:var(--muted)}
-  .comp-actions{display:flex;align-items:center;justify-content:space-between}
+  .comp-actions{display:flex;align-items:center;justify-content:space-between;gap:8px}
   .comp-left,.comp-right{display:flex;align-items:center;gap:6px}
+  /* Voľby sa posúvajú v riadku, tlačidlo Odoslať ostáva vždy viditeľné. */
+  .comp-left{flex:1;min-width:0;overflow-x:auto;scrollbar-width:none}
+  .comp-left::-webkit-scrollbar{display:none}
+  .comp-left>*,.comp-right{flex-shrink:0}
   .token-count{font-size:10.5px;color:var(--muted);font-family:var(--mono);white-space:nowrap}
 
   /* ---- Resizer ---- */
@@ -788,6 +793,13 @@
   .g-price.owned{color:#34d399;background:rgba(5,150,105,.14);border-color:#14532d}
 
   /* ============ Responsive ============ */
+  /* Užší desktop: vedľajšie akcie ostávajú ako ikony, aby sa zmestili Publikovať a Nastavenia. */
+  @media (min-width:1024px) and (max-width:1535px){
+    .topbar .tb-label,.topbar .save-status,.topbar .vis-chip{display:none}
+  }
+  @media (min-width:1024px) and (max-width:1199px){
+    .topbar .chip>.hide-m,#modelChip>.hide-s{display:none}
+  }
   @media (max-width:1023px){
     .topbar{padding:0 10px;gap:7px}
     .app-name{display:none}
@@ -1870,6 +1882,10 @@ button[aria-busy="true"]{cursor:progress}
   .status-bar-left,
   .status-bar-right {
     gap: 8px;
+  }
+  /* Na mobile ostáva pri tlačidlách ikona; názov nesie aria-label. */
+  .status-bar-left .status-btn .status-text {
+    display: none;
   }
   .status-quota .status-text {
     max-width: 140px;
