@@ -73,7 +73,10 @@ server {
         proxy_pass http://127.0.0.1:8788;
         proxy_set_header Host $host;
     }
-    location / { return 200 "ok"; }
+    root /opt/lov-devil/dist;
+    location / {
+        try_files $uri /index.html;
+    }
 }
 S
 sudo ln -sf /etc/nginx/sites-available/lov-devil /etc/nginx/sites-enabled/lov-devil
@@ -108,6 +111,12 @@ docker exec lov-devil-api sh -c 'touch /data/sessions/.smoke && rm /data/session
 docker exec lov-devil-api node_modules/.bin/tsx scripts/account-erasure.ts || die 'skúšobný výmaz účtov'
 [ "$(status http://127.0.0.1:8081/api/health)" = 200 ] || die 'nginx proxy'
 sudo grep -q 'X-Forwarded-For' /etc/nginx/sites-available/lov-devil || die 'nginx bez X-Forwarded-For'
+for path in / /api/health; do
+  headers=$(curl -sD - -o /dev/null "http://127.0.0.1:8081$path")
+  for name in X-Frame-Options Strict-Transport-Security X-Content-Type-Options; do
+    grep -qi "^$name:" <<<"$headers" || die "nginx: $path bez $name"
+  done
+done
 
 step 'Výpadok databázy: proces prežije, odpovie 503 a zotaví sa'
 docker stop lov-postgres >/dev/null

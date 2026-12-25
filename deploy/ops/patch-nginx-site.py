@@ -3,7 +3,8 @@
 
 - /p/ is public (auth_basic off) and served by the API; /api/share/ needs a login and gets no exception,
 - every proxied location appends the real client IP, which the rate limits rely on,
-- the app itself may not be framed by other sites.
+- the app itself may not be framed by other sites,
+- the app and the API send HSTS and nosniff; the app also sends a Referrer-Policy.
 The original file is restored when `nginx -t` rejects the result.
 """
 import re
@@ -13,6 +14,13 @@ from pathlib import Path
 
 XFF = "proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;"
 FRAME = "add_header X-Frame-Options SAMEORIGIN always;"
+SHARED = (
+    FRAME,
+    'add_header Strict-Transport-Security "max-age=31536000" always;',
+    "add_header X-Content-Type-Options nosniff always;",
+)
+# Not for /p/: shared pages already get a stricter policy from the API.
+REFERRER = "add_header Referrer-Policy strict-origin-when-cross-origin always;"
 PUBLIC = """    location /p/ {
         auth_basic off;
         proxy_pass http://127.0.0.1:8788;
@@ -28,6 +36,31 @@ API = re.compile(r"^[ \t]*location /api/ \{", re.M)
 P_UPSTREAM = re.compile(r"(location /p/ \{[^{}]*?proxy_pass )[^;]+;")
 # A location body without nested blocks, which is all this site uses.
 LOCATION = re.compile(r"(location [^{}]*\{)([^{}]*)(\})")
+APP = re.compile(r"(^[ \t]*location / \{)([^{}]*try_files[^{}]*\})", re.M)
+SERVER = re.compile(r"^server \{.*?^\}", re.M | re.S)
+
+
+def add_headers(match: "re.Match[str]") -> str:
+    """nginx drops inherited add_header lines in a location that has its own, so both levels get them."""
+    block = match.group(0)
+    api = API.search(block)
+    if not api:
+        return block
+
+    def in_app(app: "re.Match[str]") -> str:
+        head, body = app.groups()
+        missing = [h for h in (*SHARED, REFERRER) if h not in body]
+        return head + "".join("\n        " + h for h in missing) + body
+
+    outside = LOCATION.sub("", block)
+    missing = [h for h in SHARED if h not in outside]
+    if missing and FRAME in outside:
+        # Four spaces mark the server level; lines inside a location are indented deeper.
+        line = "\n    " + FRAME
+        block = block.replace(line, line + "".join("\n    " + h for h in missing), 1)
+    elif missing:
+        block = block[: api.start()] + "".join("    " + h + "\n" for h in missing) + "\n" + block[api.start():]
+    return APP.sub(in_app, block)
 
 
 def patch(text: str) -> str:
@@ -38,8 +71,7 @@ def patch(text: str) -> str:
     if first and "location /p/ {" not in text:
         text = text[: first.start()] + PUBLIC + text[first.start():]
         first = API.search(text)
-    if first and FRAME not in text:
-        text = text[: first.start()] + "    " + FRAME + "\n\n" + text[first.start():]
+    text = SERVER.sub(add_headers, text)
 
     def add_ip(match: "re.Match[str]") -> str:
         head, body, tail = match.groups()

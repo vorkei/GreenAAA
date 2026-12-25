@@ -10,6 +10,11 @@ async function openWorkspace(page: Page, width: number, height: number) {
   await expect(page.locator('.plan-step.done').first()).toBeVisible({ timeout: 10_000 });
 }
 
+/** Zostatok AI úloh sa ukazuje iba prihlásenému používateľovi. */
+const signIn = (page: Page) => page.route('**/api/auth/me', route => route.fulfill({ json: {
+  user: { id: 'alice', email: 'alice@example.test', plan: 'free' }, quota: { used: 0, limit: 1000, remaining: 1000, plan: 'free' }
+} }));
+
 /** Vráti selektory prvkov, ktorých okraj je mimo okna bez akéhokoľvek posúvania. */
 const outside = (page: Page, selectors: string[]) => page.evaluate(list => list.flatMap(selector => {
   const el = document.querySelector(selector);
@@ -21,6 +26,7 @@ const outside = (page: Page, selectors: string[]) => page.evaluate(list => list.
 
 for (const width of [360, 390]) {
   test(`mobil ${width}px: Odoslať aj stavový riadok sú celé na obrazovke`, async ({ page }) => {
+    await signIn(page);
     await openWorkspace(page, width, 844);
     expect(await outside(page, ['#sendBtn', '#workspaceModelChip', '.status-quota', '.status-bell'])).toEqual([]);
     const overlap = await page.evaluate(() =>
@@ -63,9 +69,7 @@ for (const width of [360, 390, 768, 1024, 1280, 1440]) {
 
 for (const width of [1024, 1100, 1279, 1280, 1440, 1536, 1719, 1720]) {
   test(`prihlásený používateľ ${width}px: lišta sa zmestí aj s limitom a dlhým názvom modelu`, async ({ page }) => {
-    await page.route('**/api/auth/me', route => route.fulfill({ json: {
-      user: { id: 'alice', email: 'alice@example.test', plan: 'free' }, quota: { used: 0, limit: 1000, remaining: 1000, plan: 'free' }
-    } }));
+    await signIn(page);
     await page.setViewportSize({ width, height: 800 });
     await page.goto(APP_URL);
     await expect(page.locator('.topbar [aria-label^="Spotreba AI"]')).toHaveCount(1);

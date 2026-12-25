@@ -53,7 +53,7 @@ Skript odloží starý obraz, zostaví nový, urobí zálohu s overením obnovy,
 1. `https://lov.vorkei.com/api/health` vráti 200 a `ok: true`.
 2. Registrácia, prihlásenie, odhlásenie a obnova hesla s testovacím účtom.
 3. Uloženie projektu, jedno vygenerovanie cez AI a zostavenie náhľadu.
-4. Hlavička `X-Frame-Options: SAMEORIGIN` na hlavnej stránke.
+4. Hlavičky `X-Frame-Options`, `Strict-Transport-Security`, `X-Content-Type-Options` a `Referrer-Policy` na hlavnej stránke.
 5. Pätnásť minút sleduj `docker logs -f lov-devil-api`.
 
 ## 5. Návrat späť

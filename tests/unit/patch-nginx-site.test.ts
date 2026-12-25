@@ -53,4 +53,29 @@ ${server('x').split('\n').slice(1).join('\n')}`;
     expect(once).toMatch(/location \/ine\/ \{\s*proxy_pass http:\/\/127\.0\.0\.1:8790;/);
     expect(patch(once)).toBe(once);
   });
+
+  it('pridá bezpečnostné hlavičky každému serveru aplikácie a presmerovanie nechá tak', () => {
+    const redirect = `server {
+    listen 80;
+    location / {
+        return 301 https://$host$request_uri;
+    }
+}
+`;
+    const out = patch(server('a.example') + server('b.example') + redirect);
+    expect(out.endsWith(redirect)).toBe(true);
+    // Raz pre server (API) a raz v location /, ktorá by inak zdedené hlavičky stratila.
+    for (const header of ['X-Frame-Options SAMEORIGIN', 'Strict-Transport-Security "max-age=31536000"', 'X-Content-Type-Options nosniff'])
+      expect(out.split(`add_header ${header} always;`)).toHaveLength(5);
+    // Iba aplikácia: zdieľané stránky pod /p/ posielajú z API prísnejšiu hodnotu.
+    expect(out.match(/location \/ \{[^}]*Referrer-Policy strict-origin-when-cross-origin always;[^}]*try_files/g)).toHaveLength(2);
+    expect(out.match(/Referrer-Policy/g)).toHaveLength(2);
+    expect(patch(out)).toBe(out);
+  });
+
+  it('doplní hlavičky aj tam, kde už je iba X-Frame-Options', () => {
+    const frame = '    add_header X-Frame-Options SAMEORIGIN always;\n\n';
+    const out = patch(server('a.example').replace('    location /api/ {', frame + '    location /api/ {'));
+    expect(out).toBe(patch(server('a.example')));
+  });
 });
