@@ -39,6 +39,19 @@ chmod +x $REMOTE_DIR/deploy/*.sh 2>/dev/null || true
 chmod 600 $REMOTE_DIR/.env"
 
 echo "==> 4/7 Docker build API obrazu (lov-devil-api)"
+# Build prevezme meno lov-devil-api a Docker môže nepomenovaný obraz bežiacej verzie zmazať.
+# Vlastné meno ho zachová pre návrat.
+remote "bash -s" <<'REMOTE'
+set -eu
+for name in lov-devil-api lov-devil-api-previous; do
+  docker container inspect "$name" >/dev/null 2>&1 || continue
+  docker tag "$(docker inspect -f '{{.Image}}' "$name")" lov-devil-api:previous || {
+    echo 'STOP: obraz bežiacej verzie v Dockeri chýba, návrat by nebol možný. Nič sa nezmenilo; bežiaci kontajner nereštartuj ani nemaž.'
+    exit 1
+  }
+  break
+done
+REMOTE
 remote "docker build -t lov-devil-api -f $REMOTE_DIR/deploy/Dockerfile $REMOTE_DIR/"
 
 echo "==> 5/7 Záloha databázy a migrácie z nového obrazu (starý kontajner stále beží)"

@@ -19,7 +19,10 @@ const fail = m => { save(); console.error(m); process.exit(1); };
 const print = image => crypto.createHash('sha256').update(image + '|' + s.schema).digest('hex');
 const imageId = ref => s.tags[ref] || ref;
 s.log.push('docker ' + a.join(' '));
+// Ako containerd úložisko: obraz bez mena po builde zmizne, aj keď z neho beží kontajner.
+const exists = image => Object.values(s.tags).includes(image);
 if (a[0] === 'build') s.tags['lov-devil-api'] = 'sha256:new';
+else if (a[0] === 'tag') { if (!exists(imageId(a[1]))) fail('No such image'); s.tags[a[2]] = imageId(a[1]); }
 else if (a[0] === 'container') { if (!s.containers[a[2]]) fail('missing'); }
 else if (a[0] === 'inspect') {
   const c = s.containers[a.at(-1)]; if (!c) fail('missing');
@@ -35,6 +38,7 @@ else if (a[0] === 'run') {
   const env = envFile ? fs.readFileSync(envFile, 'utf8').split('\n').filter(Boolean) : [];
   const at = a.findIndex(x => x === 'lov-devil-api' && a[a.indexOf(x) - 1] !== '--name' || x.startsWith('sha256:'));
   const image = imageId(a[at] || a.at(-1));
+  if (!exists(image)) fail('No such image: ' + image);
   if (a.includes('-d')) {
     const name = a[a.indexOf('--name') + 1], ref = a.at(-1);
     if (s.containers[name]) fail('name in use');
@@ -72,11 +76,11 @@ describe('deploy/vps-redeploy.sh', () => {
     writeFileSync(join(dir, 'bin', name), `#!/bin/bash\n${body}\n`);
     chmodSync(join(dir, 'bin', name), 0o755);
   };
-  const setup = async (options: { fail?: string; pin?: string; previousName?: string } = {}) => {
+  const setup = async (options: { fail?: string; pin?: string; previousName?: string; tags?: Record<string, string> } = {}) => {
     const remote = join(dir, 'remote');
     writeFileSync(join(remote, '.env'), `NEW_ONLY=1\nDATABASE_SCHEMA_SHA256=${options.pin ?? await digest('sha256:new', 'after')}\n`);
     writeFileSync(join(dir, 'state.json'), JSON.stringify({
-      schema: 'before', fail: options.fail ?? '', log: [], tags: { 'lov-devil-api': 'sha256:old' },
+      schema: 'before', fail: options.fail ?? '', log: [], tags: options.tags ?? { 'lov-devil-api': 'sha256:old' },
       containers: { [options.previousName ?? 'lov-devil-api']: { image: 'sha256:old', running: true, hardened: false,
         env: ['OLD_ONLY=a b', `DATABASE_SCHEMA_SHA256=${await digest('sha256:old', 'before')}`] } },
     } satisfies State));
@@ -155,6 +159,15 @@ if [ "$cmd" = 'bash -s' ]; then sed "s#/opt/lov-devil#$FAKE_DIR/remote#g" | bash
     // Dočasný súbor s prostredím (tajomstvami) nesmie zostať na disku.
     const envFile = /--env-file (\S+) .*sha256:old/.exec(state().log.join('\n'))![1];
     expect(existsSync(envFile)).toBe(false);
+  }, 60_000);
+
+  it('keď obraz bežiacej verzie chýba, skončí ešte pred buildom', async () => {
+    await setup({ tags: { 'lov-devil-api': 'sha256:other' } });
+    const run = deploy();
+    expect(run.code).toBe(1);
+    expect(run.out).toContain('obraz bežiacej verzie v Dockeri chýba');
+    expect(state().log.some(line => line.startsWith('docker build'))).toBe(false);
+    expectOldUntouched();
   }, 60_000);
 
   it('po prerušenom deployi nájde predošlý kontajner pod záložným menom', async () => {
