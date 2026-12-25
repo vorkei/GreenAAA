@@ -26,6 +26,22 @@ Bez `.env.local` appka volá `http://10.0.2.2:8787`, čo je počítač z pohľad
 Mock server predvolene počúva len na `127.0.0.1` (emulátoru to stačí). Pre telefón vo Wi-Fi
 ho spusti ako `BIND=0.0.0.0 npm run server:mock` a len v dôveryhodnej sieti.
 
+### Spustenie v prehliadači (web)
+
+```bash
+# 1. v koreni repa: backend, ktorý povolí origin Expo webu (localhost:8081)
+npm run server:mock:web        # http://127.0.0.1:8787
+
+# 2. v apps/mobile: web na porte 8081
+cd apps/mobile
+EXPO_PUBLIC_API_BASE_URL=http://127.0.0.1:8787 npx expo start --web   # http://localhost:8081
+```
+
+Prehliadač nemá prístup k `10.0.2.2`, preto treba `EXPO_PUBLIC_API_BASE_URL` nastaviť na
+`127.0.0.1` (shell premenná má prednosť pred `.env.local`). Backend na webe musí mať
+v `GITHUB_ALLOWED_ORIGINS` origin `http://localhost:8081`; to rieši skript `server:mock:web`.
+Bundle pre web vieš zostaviť takto: `npx expo export --platform web --output-dir dist-web`.
+
 ## Overenie
 
 ```bash

@@ -1,6 +1,17 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useEffect, useRef, type ComponentRef } from 'react';
+import { Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { colors, neonGradient } from '../lib/theme';
+
+// Web: multiline TextInput sa renderuje ako <textarea rows={2}>, takže prázdne pole má 2 riadky.
+// Výšku preto riadime priamo na DOM uzle: začína na 44 px a rastie s obsahom do 140 px.
+const WEB_MIN_HEIGHT = 44;
+const WEB_MAX_HEIGHT = 140;
+
+interface WebTextArea {
+  style: { height: string };
+  scrollHeight: number;
+}
 
 interface Props {
   value: string;
@@ -12,6 +23,17 @@ interface Props {
 
 export function Composer({ value, onChangeText, onSend, onStop, streaming }: Props) {
   const canSend = value.trim().length > 0 && !streaming;
+  const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
+
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const area = inputRef.current as unknown as WebTextArea | null;
+    if (!area) return;
+    area.style.height = 'auto';
+    const height = Math.min(WEB_MAX_HEIGHT, Math.max(WEB_MIN_HEIGHT, area.scrollHeight));
+    area.style.height = `${height}px`;
+  }, [value]);
+
   return (
     <LinearGradient
       colors={neonGradient}
@@ -21,12 +43,15 @@ export function Composer({ value, onChangeText, onSend, onStop, streaming }: Pro
     >
       <View style={styles.inner}>
         <TextInput
+          ref={inputRef}
           value={value}
           onChangeText={onChangeText}
           placeholder="Opíš svoj nápad…"
           placeholderTextColor={colors.muted}
           style={styles.input}
           multiline
+          // Na webe rows=1 (inak RNW default 2); na Androide zostáva pôvodné správanie.
+          numberOfLines={Platform.OS === 'web' ? 1 : undefined}
           maxLength={4000}
           editable={!streaming}
           accessibilityLabel="Zadanie pre AI"

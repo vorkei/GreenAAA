@@ -67,6 +67,10 @@ jobs:
         working-directory: apps/mobile
         run: npx expo export --platform android --output-dir dist
 
+      - name: Web bundle
+        working-directory: apps/mobile
+        run: npx expo export --platform web --output-dir dist-web
+
       - name: Backend log on failure
         if: failure()
         run: cat /tmp/mock-server.log || true
