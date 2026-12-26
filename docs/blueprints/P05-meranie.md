@@ -2,7 +2,7 @@
 26. 12. 2026. Dáta: [cases.json](../../server/evals/generation/cases.json), [schéma](../../server/evals/generation/schema.json), [validátor](../../server/evals/generation/validate.py).
 ## Spustené bez AI
 `python3 server/evals/generation/validate.py`
-Výstup lokálneho izolovaného pokusu (macOS 13.7.8 x86_64, Node 24.24.0, Python 3; presná minor verzia Python NOT TESTED):
+Výstup lokálneho izolovaného pokusu (macOS 13.7.8 x86_64, Node 24.24.0, Python 3.9.6):
 ```text
 PASS: 80 cases; new=40 (SK=16 CZ=8 EN=16); edit=25; repair=15; checks=3..6; unique IDs/prompts; 3 negative controls rejected
 NOT TESTED: application fixtures and browser execution
