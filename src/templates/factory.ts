@@ -1,3 +1,4 @@
+import { PROJECT_TSCONFIG_JSON, PROJECT_VITE_CONFIG } from '../../shared/projectConfig';
 import type { Blueprint, BlueprintBrand } from './types';
 import { templateTheme } from './theme';
 
@@ -10,8 +11,8 @@ export function defineBlueprint({ app, data = 'export {};', types = 'export {};'
       dependencies: { react: '18.3.1', 'react-dom': '18.3.1' },
       devDependencies: { '@types/react': '^18.3.12', '@types/react-dom': '^18.3.1', typescript: '~5.6.2', vite: '^6.0.5' } }, null, 2)),
     file('index.html', '<!doctype html><html lang="sk"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>VORKEI Starter</title></head><body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body></html>'),
-    file('tsconfig.json', JSON.stringify({ compilerOptions: { target: 'ES2022', lib: ['ES2022', 'DOM', 'DOM.Iterable'], module: 'ESNext', moduleResolution: 'bundler', jsx: 'react-jsx', strict: true, skipLibCheck: true, noEmit: true }, include: ['src'] }, null, 2)),
-    file('vite.config.ts', 'import { defineConfig } from "vite";\nexport default defineConfig({});\n'),
+    file('tsconfig.json', PROJECT_TSCONFIG_JSON),
+    file('vite.config.ts', PROJECT_VITE_CONFIG),
     file('README.md', '# ' + meta.title + '\n\n' + meta.description + '\n\n## Spustenie\n\n```sh\nnpm install\nnpm run dev\nnpm run build\n```\n\nÚdaje sú ukážkové a stav je lokálny v prehliadači. Backend, platby, odosielanie správ a skutočné prihlasovanie treba pripojiť pred publikovaním. Šablóna neposiela dáta do externých služieb.\n'),
     file('src/main.tsx', 'import { StrictMode } from "react";\nimport { createRoot } from "react-dom/client";\nimport App from "./App";\nimport "./index.css";\ncreateRoot(document.getElementById("root")!).render(<StrictMode><App /></StrictMode>);\n'),
     file('src/index.css', templateTheme),

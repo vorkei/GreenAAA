@@ -23,7 +23,8 @@ interface ExportDialogProps {
   onDownloadZip?: () => void;
 }
 
-type CloudDeployStatus = 'idle' | 'queued' | 'building' | 'ready' | 'error';
+/* queued = odosielam; requested = poskytovateľ prijal webhook (build sa neoveruje, preto nie je „hotovo“); error. */
+type CloudDeployStatus = 'idle' | 'queued' | 'requested' | 'error';
 
 export function ExportDialog({
   projectTitle,
@@ -49,11 +50,6 @@ export function ExportDialog({
     setErrorMessage(null);
 
     try {
-      // Simulate state progression Queued -> Building
-      const timer = setTimeout(() => {
-        setDeployStatus('building');
-      }, 1000);
-
       const res = await fetch(apiUrl('/api/github/deploy-hook'), {
         method: 'POST',
         credentials: 'include',
@@ -63,8 +59,6 @@ export function ExportDialog({
           provider,
         }),
       });
-
-      clearTimeout(timer);
 
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
@@ -78,7 +72,8 @@ export function ExportDialog({
         jobId: data.jobId,
         statusUrl: data.statusUrl,
       });
-      setDeployStatus('ready');
+      // Poskytovateľ prijal požiadavku. Výsledok buildu tu nevieme overiť, preto nepíšeme „hotovo“.
+      setDeployStatus('requested');
     } catch (err) {
       setErrorMessage(String(err));
       setDeployStatus('error');
@@ -173,21 +168,17 @@ export function ExportDialog({
               />
             </label>
 
-            {/* Status indicator: Queued -> Building -> Ready */}
+            {/* Stav: odoslané → prijaté poskytovateľom. „Hotovo“ sa nezobrazuje bez overenia výsledku. */}
             {deployStatus !== 'idle' && (
               <div className="oce-progress">
                 <div className="oce-steps">
-                  <div className={`oce-step${deployStatus === 'queued' ? ' active' : deployStatus === 'building' || deployStatus === 'ready' ? ' done' : ''}`}>
-                    <span className="oce-step-dot">{deployStatus === 'queued' ? '…' : deployStatus === 'building' || deployStatus === 'ready' ? '✓' : '○'}</span>
-                    <span className="oce-step-label">Queued (Čaká v poradí)</span>
+                  <div className={`oce-step${deployStatus === 'queued' ? ' active' : deployStatus === 'requested' ? ' done' : ''}`}>
+                    <span className="oce-step-dot">{deployStatus === 'queued' ? '…' : deployStatus === 'requested' ? '✓' : '○'}</span>
+                    <span className="oce-step-label">Požiadavka odoslaná</span>
                   </div>
-                  <div className={`oce-step${deployStatus === 'building' ? ' active' : deployStatus === 'ready' ? ' done' : ''}`}>
-                    <span className="oce-step-dot">{deployStatus === 'building' ? '…' : deployStatus === 'ready' ? '✓' : '○'}</span>
-                    <span className="oce-step-label">Building (Kompilácia v cloude)</span>
-                  </div>
-                  <div className={`oce-step${deployStatus === 'ready' ? ' done' : ''}`}>
-                    <span className="oce-step-dot">{deployStatus === 'ready' ? '✓' : '○'}</span>
-                    <span className="oce-step-label">Ready (Nasadené na produkcii)</span>
+                  <div className="oce-step">
+                    <span className="oce-step-dot">○</span>
+                    <span className="oce-step-label">Build a nasadenie: over v dashboarde poskytovateľa</span>
                   </div>
                 </div>
               </div>
@@ -197,11 +188,12 @@ export function ExportDialog({
               <div className="oce-error-box">❌ Chyba deployu: {errorMessage}</div>
             )}
 
-            {deployStatus === 'ready' && deployResult && (
+            {deployStatus === 'requested' && (
               <div className="oce-success" style={{ padding: '8px 0' }}>
-                <div className="oce-success-icon" style={{ fontSize: '24px' }}>🎉</div>
-                <div className="oce-success-title" style={{ fontSize: '15px' }}>Build bol úspešne spustený!</div>
-                {deployResult.statusUrl && (
+                <div className="oce-success-icon" style={{ fontSize: '24px' }}>📨</div>
+                <div className="oce-success-title" style={{ fontSize: '15px' }}>Požiadavka odoslaná</div>
+                <p style={{ fontSize: '13px' }}>Poskytovateľ prijal webhook. Výsledok buildu sa tu neoveruje; skontroluj ho v dashboarde.</p>
+                {deployResult?.statusUrl && (
                   <a
                     href={deployResult.statusUrl}
                     target="_blank"
@@ -217,11 +209,11 @@ export function ExportDialog({
 
             <button
               className="oce-btn primary full"
-              disabled={!webhookUrl || deployStatus === 'queued' || deployStatus === 'building'}
+              disabled={!webhookUrl || deployStatus === 'queued'}
               onClick={handleTriggerDeploy}
             >
-              {deployStatus === 'queued' || deployStatus === 'building'
-                ? '⏳ Spúšťam build…'
+              {deployStatus === 'queued'
+                ? '⏳ Odosielam požiadavku…'
                 : '🚀 Spustiť Cloud Deploy'}
             </button>
           </div>

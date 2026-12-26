@@ -567,10 +567,6 @@ export function Workspace() {
                 onClick={() => { if (!html) { st.toast('Zatiaľ žiadne HTML na obnovenie', 'warn'); return; } setPreviewRevision(value => value + 1); st.toast('Preview obnovený', 'ok'); }}>
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 12a9 9 0 1 1-2.6-6.4L21 8M21 3v5h-5" /></svg>
               </button>
-              <button className="icon-btn hide-m" id="openTabBtn" title="Otvoriť v novom tabe" style={{ padding: '0 7px' }}
-                onClick={() => st.toast('Sandbox upozornenie: otváram v novom tabe (demo)', 'warn')}>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14 21 3" /></svg>
-              </button>
             </>}
             <button className="icon-btn" id="snapBtn" title="Uložiť verziu (Ctrl+S)" style={{ padding: '0 7px' }} onClick={st.manualSnapshot}>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2Z" /><circle cx="12" cy="13" r="4" /></svg>

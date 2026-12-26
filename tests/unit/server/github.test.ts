@@ -1,3 +1,4 @@
+import { ensureProjectConfig } from '../../../shared/projectConfig';
 import crypto from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../../../server/index';
@@ -187,6 +188,8 @@ describe('GitHub OAuth and export security', () => {
       { path: 'README.md', content: '# Exported' },
       { path: 'src/main.ts', content: 'export const ok = true;\n' }
     ];
+    // Server doplní tsconfig.json a vite.config.ts (shared/projectConfig.ts); očakávaný strom je rovnaký zdroj.
+    const expectedFiles = ensureProjectConfig(files);
     let refReads = 0;
     const api = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
       const url = String(input);
@@ -212,7 +215,7 @@ describe('GitHub OAuth and export security', () => {
       if (url.endsWith('/git/trees') && init?.method === 'POST') {
         const payload = JSON.parse(String(init.body));
         expect(payload.base_tree).toBe('tree-parent');
-        expect(payload.tree).toHaveLength(files.length);
+        expect(payload.tree).toHaveLength(expectedFiles.length);
         return json({ sha: 'tree-new' }, 201);
       }
       if (url.endsWith('/git/commits') && init?.method === 'POST') {
@@ -228,7 +231,7 @@ describe('GitHub OAuth and export security', () => {
       if (url.endsWith('/git/trees/tree-new?recursive=1')) {
         return json({
           truncated: false,
-          tree: files.map((file) => ({ path: file.path, type: 'blob', sha: blobSha(file.content) }))
+          tree: expectedFiles.map((file) => ({ path: file.path, type: 'blob', sha: blobSha(file.content) }))
         });
       }
       throw new Error(`Unexpected GitHub request: ${init?.method} ${url}`);
@@ -249,7 +252,7 @@ describe('GitHub OAuth and export security', () => {
     await expect(response.json()).resolves.toMatchObject({
       ok: true,
       commitSha: 'commit-new',
-      filesUploaded: 2
+      filesUploaded: expectedFiles.length
     });
   });
 

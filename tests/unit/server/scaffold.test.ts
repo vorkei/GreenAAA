@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { REQUIRED_SCAFFOLD, withRequiredScaffold } from '../../../server/agent/scaffold';
+import { ensureProjectConfig as withRequiredScaffold, PROJECT_TSCONFIG_JSON } from '../../../shared/projectConfig';
 import { SYSTEM_GENERATE } from '../../../server/agent/prompts';
 import { verifyTypes } from '../../../server/agent/verify';
 
@@ -20,8 +20,7 @@ describe('povinný scaffold vygenerovaného projektu', () => {
   });
 
   it('kanonický tsconfig je platný JSON a zapína strict a bundler', () => {
-    const tsconfig = REQUIRED_SCAFFOLD.find(f => f.path === 'tsconfig.json')!;
-    const parsed = JSON.parse(tsconfig.content);
+    const parsed = JSON.parse(PROJECT_TSCONFIG_JSON);
     expect(parsed.compilerOptions.strict).toBe(true);
     expect(parsed.compilerOptions.moduleResolution).toBe('bundler');
   });

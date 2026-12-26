@@ -46,8 +46,9 @@ function cacheWriter(record: StoredJobCache) {
     save() { dirty = true; flush(); },
     /** Terminal / user abort: stop writing and drop the cache entry. */
     clear() { closed = true; void deleteJobCache(record.jobId).catch(() => {}); },
-    /** Transport failed: keep the last written state so a reload can resume. */
-    close() { if (!closed && dirty && !busy) flush(); closed = true; },
+    /* Transport failed: keep the latest state so a reload can resume. Nezatvára zapisovač: ak zápis práve beží,
+       jeho finally dopíše posledný dirty stav (inak by posledné udalosti zostali v cache nezapísané). */
+    close() { if (!closed && dirty && !busy) flush(); },
   };
 }
 
