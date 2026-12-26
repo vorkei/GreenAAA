@@ -30,7 +30,11 @@ let queue: Promise<unknown> = Promise.resolve();
 
 /** Jedna kontrola naraz; každá s limitom 20 s a pamäťou 384 MB. Prostredie procesu je prázdne. */
 export function verifyTypes(files: Array<{ path: string; content: string }>): Promise<VerifyResult> {
-  const run = queue.then(() => runWorker(files));
+  // Jeden opakovaný pokus len keď proces vôbec nenaštartoval (preťaženie systému). Chyba typov alebo exit kód sa neopakuje.
+  const run = queue.then(async () => {
+    try { return await runWorker(files); }
+    catch (error) { if (error instanceof Error && error.message === 'verify_spawn_failed') return runWorker(files); throw error; }
+  });
   queue = run.catch(() => undefined);
   return run;
 }
@@ -43,7 +47,7 @@ function runWorker(files: Array<{ path: string; content: string }>): Promise<Ver
     const timer = setTimeout(() => { child.kill('SIGKILL'); reject(new Error('verify_timeout')); }, VERIFY_TIMEOUT_MS);
     child.stdout.setEncoding('utf8');
     child.stdout.on('data', chunk => { out += chunk; if (out.length > 4_000_000) child.kill('SIGKILL'); });
-    child.on('error', () => { clearTimeout(timer); reject(new Error('verify_failed')); });
+    child.on('error', () => { clearTimeout(timer); reject(new Error('verify_spawn_failed')); });
     child.on('close', code => {
       clearTimeout(timer);
       if (code !== 0) return reject(new Error(`verify_failed code=${code} ${err.slice(0, 300)}`));

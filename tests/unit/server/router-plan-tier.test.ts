@@ -1,5 +1,12 @@
+vi.mock('../../../server/agent/verify', async (orig) => {
+  const actual = await orig<typeof import('../../../server/agent/verify')>();
+  // Rýchla náhrada kontroly typov: generovanie tu testuje smerovanie plánu, nie typy (tie sú v verify-typecheck-real.test.ts).
+  return { ...actual, verifyTypes: async () => ({ ok: true, fatal: [], warnings: [], reads: [] }) };
+});
+import { passingSandbox } from '../../helpers/passingSandbox';
+import { passingBuild } from '../../helpers/passingBuild';
 // @vitest-environment node
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { newDb } from 'pg-mem';
 import { createApp, makeMockProvider } from '../../../server/index';
 import { ProviderRegistry } from '../../../server/providers/registry';
@@ -96,14 +103,16 @@ describe('HTTP + worker: plan comes from the server-side user row', () => {
 
   it('free user: architecture prompt is clamped, mistral-large gets 0 calls; pro user gets mistral-large', async () => {
     const db = await mkdb(); const r = prodRegistry();
-    const app = createApp({}, null, { providers: r.registry, rateLimit: () => true, smartRouter: true,
+    const app = createApp({}, null, { providers: r.registry, rateLimit: () => true, smartRouter: true, sandbox: passingSandbox,
       auth: { db, jwtSecret: secret, quota: new InMemoryQuotaStore(), usage: new InMemoryAiUsageStore() }, agentJobs: { workerEnabled: false, startWorker: false } });
     const call = async (sub: string, plan: 'free' | 'pro') => {
       // The token claims 'pro' for alice too: the server must trust the DB row, not the claim.
       const tok = await signToken({ sub, email: `${sub}@example.test`, plan }, secret);
-      return sse(await app.request(new Request('http://localhost/api/agent/generate', { method: 'POST',
+      const events = await sse(await app.request(new Request('http://localhost/api/agent/generate', { method: 'POST',
         headers: { 'Content-Type': 'application/json', Cookie: `lov_token=${tok}; lov_csrf=t`, 'X-CSRF-Token': 't' },
         body: JSON.stringify({ projectId: 'p1', prompt: ARCH, mode: 'create' }) })));
+      expect(events.some(e => e.type === 'done')).toBe(true);
+      return events;
     };
     const free = await call('alice', 'pro');
     expect(free.find(e => e.type === 'run_started')?.route).toEqual({ model: 'mistral-small', reason: 'plan_tier_clamp' });
@@ -118,9 +127,9 @@ describe('HTTP + worker: plan comes from the server-side user row', () => {
   it('worker: free owner is clamped via planFor, a failing plan lookup is treated as free', async () => {
     const db = await mkdb(); const store = new PostgresAgentJobStore(db); const r = prodRegistry();
     await store.create({ id: 'j1', ownerId: 'alice', idempotencyKey: 'k1', request: { projectId: 'p1', prompt: ARCH, mode: 'create' } });
-    await new AgentWorker({ store, providers: r.registry, smartRouter: true, planFor: async () => 'free', resilience: { sleep: async () => {} } }).drain();
+    await new AgentWorker({ verifyBuild: passingBuild, store, providers: r.registry, smartRouter: true, planFor: async () => 'free', resilience: { sleep: async () => {} } }).drain();
     await store.create({ id: 'j2', ownerId: 'alice', idempotencyKey: 'k2', request: { projectId: 'p1', prompt: ARCH, mode: 'create' } });
-    await new AgentWorker({ store, providers: r.registry, smartRouter: true, planFor: async () => { throw new Error('db down'); }, resilience: { sleep: async () => {} } }).drain();
+    await new AgentWorker({ verifyBuild: passingBuild, store, providers: r.registry, smartRouter: true, planFor: async () => { throw new Error('db down'); }, resilience: { sleep: async () => {} } }).drain();
     for (const id of ['j1', 'j2']) {
       const job = await store.get('alice', id);
       expect(job!.state).toBe('succeeded');
@@ -128,7 +137,7 @@ describe('HTTP + worker: plan comes from the server-side user row', () => {
     }
     expect(r.large.calls.n).toBe(0);
     await store.create({ id: 'j3', ownerId: 'paul', idempotencyKey: 'k3', request: { projectId: 'p1', prompt: ARCH, mode: 'create' } });
-    await new AgentWorker({ store, providers: r.registry, smartRouter: true, planFor: async () => 'pro', resilience: { sleep: async () => {} } }).drain();
+    await new AgentWorker({ verifyBuild: passingBuild, store, providers: r.registry, smartRouter: true, planFor: async () => 'pro', resilience: { sleep: async () => {} } }).drain();
     expect(r.large.calls.n).toBeGreaterThan(0);
   });
 });

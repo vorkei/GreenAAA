@@ -1,3 +1,5 @@
+import { passingSandbox } from '../../helpers/passingSandbox';
+import { passingBuild } from '../../helpers/passingBuild';
 // @vitest-environment node
 import { afterEach, describe, expect, it } from 'vitest';
 import { newDb } from 'pg-mem';
@@ -30,7 +32,7 @@ async function setup() {
   const d = counted('d'), large = counted('l');
   const registry = new ProviderRegistry([{ id: 'mistral', label: 'D', provider: d.provider }, { id: 'mistral-large', label: 'L', provider: large.provider }]);
   const quota = new InMemoryQuotaStore();
-  const app = createApp({}, null, { providers: registry, rateLimit: () => true, auth: { db, jwtSecret: secret, quota, usage: new InMemoryAiUsageStore() }, agentJobs: { workerEnabled: false, startWorker: false } });
+  const app = createApp({}, null, { providers: registry, rateLimit: () => true, sandbox: passingSandbox, auth: { db, jwtSecret: secret, quota, usage: new InMemoryAiUsageStore() }, agentJobs: { workerEnabled: false, startWorker: false } });
   const req = async (sub: string, path: string, body: unknown) => {
     const tok = await signToken({ sub, email: sub + '@example.test', plan: 'pro' }, secret); // claim says pro: the DB row decides
     return app.request(new Request('http://localhost' + path, { method: 'POST', headers: { 'Content-Type': 'application/json', Cookie: `lov_token=${tok}; lov_csrf=t`, 'X-CSRF-Token': 't' }, body: JSON.stringify(body) }));
@@ -51,7 +53,10 @@ describe('premium model block for non-pro plans', () => {
   it('generate: pro is unchanged', async () => {
     const t = await setup();
     const res = await t.req('paul', '/api/agent/generate', gen);
-    expect(res.status).toBe(200); await res.text();
+    expect(res.status).toBe(200);
+    const body = await res.text();
+    expect(body).toContain('"type":"done"');
+    expect(body).not.toContain('verification_failed');
     expect(t.large.calls.n).toBeGreaterThan(0);
   });
   it('autofix: free gets 403 before quota and AI', async () => {
@@ -66,7 +71,7 @@ describe('premium model block for non-pro plans', () => {
     const t = await setup(); const store = new PostgresAgentJobStore(t.db);
     await store.create({ id: 'j1', ownerId: 'alice', idempotencyKey: 'k1', request: gen });
     await store.create({ id: 'j2', ownerId: 'paul', idempotencyKey: 'k2', request: gen });
-    await new AgentWorker({ store, providers: t.registry, planFor: planLookup(t.db), resilience: { sleep: async () => {} } }).drain();
+    await new AgentWorker({ verifyBuild: passingBuild, store, providers: t.registry, planFor: planLookup(t.db), resilience: { sleep: async () => {} } }).drain();
     const j1 = await store.get('alice', 'j1'), j2 = await store.get('paul', 'j2');
     expect(j1!.state).toBe('failed');
     expect(JSON.stringify(j1)).toContain('plan_upgrade_required');

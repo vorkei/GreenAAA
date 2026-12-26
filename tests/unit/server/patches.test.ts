@@ -1,3 +1,4 @@
+import { passingBuild } from '../../helpers/passingBuild';
 // @vitest-environment node
 import {describe,expect,it,vi} from 'vitest';
 import {materializePatch,sourceHash,PatchError,applyTextEdits,requestPatch} from '../../../server/agent/patches';
@@ -11,7 +12,7 @@ const modify=(over:Record<string,unknown>={})=>({path:files[0].path,action:'modi
 const envelope=(changes:unknown[]=[modify()])=>({version:1,summary:'Mení sa iba farba hlavného tlačidla.',changes});
 const req=()=>GenerateRequestSchema.parse({projectId:'patch',prompt:'Zmeň farbu hlavného tlačidla na červenú.',mode:'iterate',context:{files,history:[]}});
 const plan={summary:'Jedna farba',steps:[{id:'color',title:'Uprav farbu'}],filesPlanned:['src/index.css']};
-async function events(p:AIProvider,request:unknown=req()){const result:AgentEvent[]=[];for await(const e of runAgent(request,{runId:'patch-run',provider:p,maxFiles:40}))result.push(e);return result;}
+async function events(p:AIProvider,request:unknown=req()){const result:AgentEvent[]=[];for await(const e of runAgent(request,{ verifyBuild: passingBuild,runId:'patch-run',provider:p,maxFiles:40}))result.push(e);return result;}
 describe('exact source-bound patches',()=>{
  it('materializes one CSS edit while preserving Unicode, CRLF and every unrelated byte/file',()=>{
   const original=JSON.stringify(files),result=materializePatch(files,envelope(),plan.filesPlanned);expect(result.files).toEqual([{path:'src/index.css',content:files[0].content.replace('#2563eb','#dc2626'),action:'modify'}]);expect(JSON.stringify(files)).toBe(original);expect(result.files[0].content).toContain('🌍 */\r\n');

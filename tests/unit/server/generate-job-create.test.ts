@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { passingSandbox } from '../../helpers/passingSandbox';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { newDb } from 'pg-mem';
 import { dbFromPool, type DbLike } from '../../../server/db/pool';
@@ -38,7 +39,7 @@ async function setup(override: Partial<AgentJobStore>) {
   const quota = new InMemoryQuotaStore();
   const budget = new LocalBudgetGuard({ maxConcurrent: 1, maxRunsPerDay: 5 });
   const jobs = storeWith(db, override);
-  const app = createApp({}, null, { providers: new ProviderRegistry([{ id: 'default', label: 'AI', provider }]), rateLimit: () => true, budget, jobs,
+  const app = createApp({}, null, { providers: new ProviderRegistry([{ id: 'default', label: 'AI', provider }]), rateLimit: () => true, budget, jobs, sandbox: passingSandbox,
     auth: { db, jwtSecret: secret, quota, usage: new InMemoryAiUsageStore() }, agentJobs: { workerEnabled: false, startWorker: false } });
   const tok = await signToken({ sub: 'alice', email: 'alice@example.test', plan: 'free' }, secret);
   const generate = (key?: string) => app.request(new Request('http://localhost/api/agent/generate', { method: 'POST',
@@ -64,7 +65,8 @@ describe('TIC TAC P2: slot leak when jobStore.create fails', () => {
     // The non-durable path still works with the same budget.
     const ok = await t.generate();
     expect(ok.status).toBe(200);
-    await ok.text();
+    const okBody = await ok.text();
+    expect(okBody).toContain('"type":"done"');
     expect(t.budget.getStats().active).toBe(0);
   });
 });

@@ -1,3 +1,4 @@
+import { passingBuild } from '../../helpers/passingBuild';
 // @vitest-environment node
 import { afterEach, describe, expect, it } from 'vitest';
 import { newDb } from 'pg-mem';
@@ -36,7 +37,7 @@ describe('AgentWorker intent prompt version', () => {
       return base.complete(messages, opts);
     } };
     const store = new PostgresAgentJobStore(db);
-    const worker = new AgentWorker({ store, providers: new ProviderRegistry([{ id: 'default', label: 't', provider }]), resilience: { sleep: async () => {} }, intentPolicyFile: file });
+    const worker = new AgentWorker({ verifyBuild: passingBuild, store, providers: new ProviderRegistry([{ id: 'default', label: 't', provider }]), resilience: { sleep: async () => {} }, intentPolicyFile: file });
     await store.create({ id: 'job-1', ownerId: 'alice', idempotencyKey: 'k1', request: { projectId: 'p', prompt: 'Postav CRM', mode: 'auto' } });
     await worker.drain();
     const job = await store.get('alice', 'job-1');

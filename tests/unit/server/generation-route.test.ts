@@ -1,3 +1,4 @@
+import { passingBuild } from '../../helpers/passingBuild';
 // @vitest-environment node
 import { afterEach, describe, expect, it } from 'vitest';
 import { newDb } from 'pg-mem';
@@ -263,7 +264,7 @@ describe('durable worker uses the same model choice', () => {
     const store = await storeWithAlice();
     const { registry, small, code } = smartRegistry();
     await store.create({ id: 'job-1', ownerId: 'alice', idempotencyKey: 'k1', request: { projectId: 'p1', prompt: 'Pridaj tlačidlo', mode: 'create' } });
-    await new AgentWorker({ store, providers: registry, smartRouter: true, resilience: { sleep: async () => {} } }).drain();
+    await new AgentWorker({ verifyBuild: passingBuild, store, providers: registry, smartRouter: true, resilience: { sleep: async () => {} } }).drain();
     const job = await store.get('alice', 'job-1');
     expect(job!.state).toBe('succeeded');
     const started = job!.events.find(e => (e as { type: string }).type === 'run_started') as { route?: unknown };
@@ -276,7 +277,7 @@ describe('durable worker uses the same model choice', () => {
     const store = await storeWithAlice();
     const r = prodRegistry();
     await store.create({ id: 'job-2', ownerId: 'alice', idempotencyKey: 'k2', request: { projectId: 'p1', prompt: 'Navrhni architektúru', mode: 'create' } });
-    await new AgentWorker({ store, providers: r.registry, resilience: { sleep: async () => {} } }).drain();
+    await new AgentWorker({ verifyBuild: passingBuild, store, providers: r.registry, resilience: { sleep: async () => {} } }).drain();
     const job = await store.get('alice', 'job-2');
     expect(job!.state).toBe('succeeded');
     const started = job!.events.find(e => (e as { type: string }).type === 'run_started');
@@ -303,7 +304,7 @@ describe('durable worker uses the same model choice', () => {
         { id: 'codestral', label: 'Codestral', provider: code.provider },
       ], ['codestral']);
       await store.create({ id: jobId, ownerId: 'alice', idempotencyKey: `k-${jobId}`, request: { projectId: 'p1', prompt: 'Pridaj tlačidlo', mode: 'create' } });
-      await new AgentWorker({ store, providers: registry, smartRouter: true, resilience: { sleep: async () => {} } }).drain();
+      await new AgentWorker({ verifyBuild: passingBuild, store, providers: registry, smartRouter: true, resilience: { sleep: async () => {} } }).drain();
       const job = await store.get('alice', jobId);
       expect(job!.state).toBe('succeeded');
       expect(smallCalls.n).toBe(1);
@@ -332,7 +333,7 @@ describe('Bora W3 P3-5 regressions (probes R2 and Q1)', () => {
     await store.create({ id: 'j1', ownerId: 'alice', idempotencyKey: 'k1', request: { projectId: 'p1', prompt: 'x', mode: 'create', modelId: 'mistral-large' } });
     await store.create({ id: 'j2', ownerId: 'alice', idempotencyKey: 'k2', request: { projectId: 'p1', prompt: 'x', mode: 'create', modelId: 'gpt-9' } });
     // A pro owner: explicit premium models need the pro plan since GBBB-3 (free is covered in plan-model-block.test.ts).
-    await new AgentWorker({ store, providers: r.registry, smartRouter, planFor: async () => 'pro', resilience: { sleep: async () => {} } }).drain();
+    await new AgentWorker({ verifyBuild: passingBuild, store, providers: r.registry, smartRouter, planFor: async () => 'pro', resilience: { sleep: async () => {} } }).drain();
     const j1 = await store.get('alice', 'j1'), j2 = await store.get('alice', 'j2');
     expect(j1!.state).toBe('succeeded');
     const started = j1!.events.find(e => (e as { type: string }).type === 'run_started') as { route?: unknown };
