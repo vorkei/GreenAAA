@@ -3,6 +3,6 @@
 useDefault = true
 
 [allowlist]
-description = "Tagy obrazov lov-devil-*"
+description = "Tagy starych obrazov lov-devil-api-ws19"
 regexTarget = "match"
-regexes = ['''lov-devil-[a-z0-9-]+:[0-9a-f]{7,40}''']
+regexes = ['''api-ws19:[0-9a-f]{7,40}(-amd64)?''']
