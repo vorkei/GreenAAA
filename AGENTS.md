@@ -1,6 +1,7 @@
 # AGENTS.md: pravidlá pre prácu v repe GreenAAA
 
 Toto je jediné pracovné repo projektu VORKEI. Engine `vorkei/LOV-DEVIL-BUILDER-2026` je archív, ktorý sa do tohto repa zlučuje cez `upstream`.
+V `vorkei/LOV-DEVIL-BUILDER-2026` sa už nevyvíja: všetka nová práca, PR aj vetvy sú iba v `vorkei/GreenAAA`.
 
 ## Štruktúra
 
