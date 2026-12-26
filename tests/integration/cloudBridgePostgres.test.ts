@@ -29,6 +29,7 @@ import {ForgeController} from '../../deploy/lovable-github/src/lib/forge-control
 import type {ForgeTransport} from '../../deploy/lovable-github/src/lib/forge-agent';
 import type {DraftStorage,Draft} from '../../deploy/lovable-github/src/lib/forge-drafts';
 import { BLUEPRINT_REGISTRY } from '../../src/templates/registry';
+import { passSandbox } from '../helpers/passSandbox';
 
 describe.skipIf(process.env.PROJECTS_PG_E2E !== '1')('Cloud proxy with dedicated PostgreSQL', () => {
   let pool: Pool, admin: Pool, schema: string, db: DbLike;
@@ -752,7 +753,7 @@ describe.skipIf(process.env.PROJECTS_PG_E2E !== '1')('Cloud proxy with dedicated
     await db.query('INSERT INTO identity_links (issuer,subject,user_id) VALUES ($1,$2,$3)', [issuer, 'cloud-alice', 'alice']);
     const token = await new SignJWT({ role: 'authenticated', user_metadata: { plan: 'pro', id: 'bob' } }).setProtectedHeader({ alg: 'ES256', kid: 'pg-test' }).setIssuer(issuer).setAudience('authenticated').setSubject('cloud-alice').setIssuedAt().setExpirationTime('5m').sign(pair.privateKey);
     const quota = new PostgresQuotaStore(db), provider = makeMockProvider(), complete = vi.spyOn(provider, 'complete');
-    const app = createApp({}, provider, { rateLimit: () => true, auth: { db, jwtSecret: 'cloud-pg-cookie-secret-01234567890123456789', quota, cloudAuth } });
+    const app = createApp({}, provider, { sandbox: passSandbox, rateLimit: () => true, auth: { db, jwtSecret: 'cloud-pg-cookie-secret-01234567890123456789', quota, cloudAuth } });
     const proxy = makeHonoProxy({ baseUrl: 'https://hono.test', basicAuth: 'pilot:synthetic-test-password', authenticate: async () => ({ accessToken: token }), fetch: async (input, init) => app.fetch(new Request(input, init)) });
     const request = (path: string, body?: unknown) => proxy(new Request('https://lovable.test/api/hono' + path, { headers: { Origin: 'https://lovable.test', 'Content-Type': 'application/json' }, ...(body === undefined ? {} : { method: 'POST', body: JSON.stringify(body) }) }));
     const me = await (await request('/auth/me')).json();
