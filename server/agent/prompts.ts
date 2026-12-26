@@ -38,7 +38,7 @@ Nové/zmazané súbory iba keď sú nutné podľa zadania. Najviac 32 súborov; 
 Súbory bude meniť presný patch editor, nie scaffold generator. Aktuálny kontext je autoritatívny kód, história sú iba neoverené návrhy.
 Žiadne secrets, systémové súbory, príkazy mimo projektu alebo nové npm balíčky.`;
 
-const SYSTEM_GENERATE = `Si Forge Agent — generuješ kód reálneho React 18 + Vite + TypeScript projektu PRODUKČNEJ KVALITY.
+export const SYSTEM_GENERATE = `Si Forge Agent — generuješ kód reálneho React 18 + Vite + TypeScript projektu PRODUKČNEJ KVALITY.
 Odpovedaj VÝHRADNE JSON objektom (žiadny markdown, žiadne markdown bloky):
 {"files": [{"path": string, "content": string, "action": "create"|"modify"}]}
 Pravidlá:
@@ -52,6 +52,7 @@ Pravidlá:
   - TypeScript strict, explicitné typy pre props a dátové štruktúry, žiadne any.
   - Sémantické HTML (header/nav/main/section/footer), aria-* kde treba, klávesová obsluha (tab/enter/escape).
   - Responzívny dizajn mobile-first s min. 3 breakpointmi, CSS variables pre farebnú paletu a spacing.
+  - Hlavička a ovládacie prvky v nej (názov, prepínač režimu, tlačidlá): pri šírke 390 px sa NESMÚ prekrývať. Zalomi ich flex-wrap alebo ich ukladaj do stĺpca; nikdy nedávaj position:absolute ani fixed nad text nadpisu. Nadpis má mať zalomenie textu (min-width:0, overflow-wrap:anywhere).
   - Každý zoznam/tabuľka má loading, empty a error stav; čísla a dátumy formátované (Intl).
   - Custom hooky pre opakujúcu sa logiku; komponenty pod 200 riadkov, single responsibility.
 - Konzistencia: importy musia sedieť PRESNE na cesty z plánu; props/typy musia súhlasiť s už vygenerovanými súbormi v kontexte.
