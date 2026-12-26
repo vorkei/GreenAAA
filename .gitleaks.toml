@@ -1,8 +1,0 @@
-# Predvolené pravidlá gitleaks. Názov nášho Docker obrazu s hashom commitu nie je tajný kľúč.
-[extend]
-useDefault = true
-
-[allowlist]
-description = "Tagy starych obrazov lov-devil-api-ws19"
-regexTarget = "match"
-regexes = ['''api-ws19:[0-9a-f]{7,40}(-amd64)?''']
