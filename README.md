@@ -1,10 +1,10 @@
 # 🔥 LOV-DEVIL BUILDER 2026
 
-> Verejný zdrojový repozitár pre AI builder: React/Vite UI, Hono backend nasadený
+> Súkromný zdrojový repozitár pre AI builder: React/Vite UI, Hono backend nasadený
 > na VPS za Nginx, Mistral/OpenAI/Anthropic providery a GitHub OAuth integrácia. **Nie je to
 > produkčne izolovaná multi-user platforma ani hotová predplatiteľská služba.**
 
-![status](https://img.shields.io/badge/stav-beta-2563eb) ![UI](https://img.shields.io/badge/UI-SK%2FEN-101b33) ![repo](https://img.shields.io/badge/repozitár-verejný-64748b)
+![status](https://img.shields.io/badge/stav-beta-2563eb) ![UI](https://img.shields.io/badge/UI-SK%2FEN-101b33) ![repo](https://img.shields.io/badge/repozitár-súkromný-64748b)
 
 *Interný kódový názov prototypu: **Forge** (tak sa volá agent a branding v demo appke).*
 
@@ -59,7 +59,7 @@ nezahŕňa (`.dockerignore`).
 Ak sa nachádzaš v nadradenom priečinku, najprv sa prepni do adresára repozitára:
 
 ```bash
-cd LOV-DEVIL-BUILDER-2026-main # alebo cd ~/Projekty/LOV-DEVIL-BUILDER-2026/LOV-DEVIL-BUILDER-2026-main
+cd GreenAAA # repozitár vorkei/GreenAAA
 ```
 
 ### 1. Spustenie lokálneho vývoja (Backend + Frontend)
