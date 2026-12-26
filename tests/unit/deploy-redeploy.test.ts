@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -9,6 +9,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
    Falošný docker drží stav v JSON a pozná pravidlo servera: kontajner s pripnutou schémou je
    zdravý iba vtedy, keď odtlačok sedí na jeho obraz a aktuálny stav databázy. */
 const root = resolve(__dirname, '../..');
+// Zhoda commitu (krok 0/7): runner a worker v teste majú presne revíziu checkoutu.
+const HEAD = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
 
 const FAKE_DOCKER = String.raw`
 const fs = require('node:fs'), crypto = require('node:crypto');
@@ -88,7 +90,7 @@ describe('deploy/vps-redeploy.sh', () => {
   const deploy = () => {
     const run = spawnSync('bash', [join(root, 'deploy/vps-redeploy.sh'), 'root@deploy.invalid'], {
       encoding: 'utf8', timeout: 60_000,
-      env: { PATH: `${join(dir, 'bin')}:${process.env.PATH}`, HOME: dir, TMPDIR: dir, FAKE_DIR: dir, FAKE_STATE: join(dir, 'state.json') },
+      env: { PATH: `${join(dir, 'bin')}:${process.env.PATH}`, HOME: dir, TMPDIR: dir, FAKE_DIR: dir, FAKE_STATE: join(dir, 'state.json'), FAKE_REV: HEAD },
     });
     return { code: run.status, out: run.stdout + run.stderr };
   };
@@ -98,7 +100,9 @@ describe('deploy/vps-redeploy.sh', () => {
     mkdirSync(join(dir, 'bin')); mkdirSync(join(dir, 'remote/deploy'), { recursive: true });
     writeFileSync(join(dir, 'docker.cjs'), FAKE_DOCKER);
     const node = JSON.stringify(process.execPath);
-    bin('docker', `exec ${node} "$FAKE_DIR/docker.cjs" "$@"`);
+    // Kontrola zhody: iba čítanie revízie runnera/workera (inspect labelov, SANDBOX_WORKER_IMAGE) vracia FAKE_REV; build sa nezachytáva.
+    bin('docker', `case "$*" in *inspect*revision*|exec*SANDBOX_WORKER_IMAGE*) echo "$FAKE_REV"; exit 0;; esac
+exec ${node} "$FAKE_DIR/docker.cjs" "$@"`);
     // Vzdialený príkaz beží lokálne v dočasnom priečinku.
     bin('ssh', `while [ "$1" = -o ]; do shift 2; done; shift
 cmd=$(printf '%s' "$*" | sed "s#/opt/lov-devil#$FAKE_DIR/remote#g")

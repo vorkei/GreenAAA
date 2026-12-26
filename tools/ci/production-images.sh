@@ -39,7 +39,7 @@ if [ "$MODE" = build ]; then build_all || { report 'BUILD ZLYHAL'; exit 1; }; ex
 umask 077
 NET=lov-prod-rehearsal; PG=lov-prod-pg; RUN=lov-prod-runner; API=lov-prod-api
 pw=$(openssl rand -hex 16); jwt=$(openssl rand -hex 32); gsec=$(openssl rand -hex 32); tok=$(openssl rand -hex 32); apw=$(openssl rand -hex 12)
-cleanup() { kill "${SAMPLER:-}" 2>/dev/null; docker rm -f "$API" "$RUN" "$PG" >/dev/null 2>&1; docker ps -aq --filter label=lov-devil.sandbox=ws4 | xargs -r docker rm -f >/dev/null 2>&1; docker network rm "$NET" >/dev/null 2>&1; rm -f "$OUT/env"; }
+cleanup() { kill "${SAMPLER:-}" 2>/dev/null; docker rm -f "$API" "$RUN" "$PG" >/dev/null 2>&1; rm -f "$OUT/jar.txt" "$OUT"/*.env; docker ps -aq --filter label=lov-devil.sandbox=ws4 | xargs -r docker rm -f >/dev/null 2>&1; docker network rm "$NET" >/dev/null 2>&1; }
 trap cleanup EXIT
 docker network create "$NET" >/dev/null
 docker run -d --name "$PG" --network "$NET" -e POSTGRES_PASSWORD="$pw" -e POSTGRES_DB=lov postgres:16-alpine >/dev/null

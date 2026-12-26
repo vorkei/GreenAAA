@@ -19,6 +19,19 @@ remote() { ssh "${SSH_OPTS[@]}" "$SSH_HOST" "$@"; }
 
 echo "🚀 Začínam deploy LOV-DEVIL na ${SSH_HOST}:${REMOTE_DIR}"
 
+# Zhoda commitu: API, runner a sandbox worker musia byť z rovnakého commitu. Pri nezhode sa nič nemení.
+EXPECTED_REV="$(git -C "$REPO_ROOT" rev-parse HEAD)"
+RUNNER_CONTAINER="lov-sandbox-runner-013-d9b279b56f37"
+RUNNER_REV="$(remote "docker inspect -f '{{index .Config.Labels \"org.opencontainers.image.revision\"}}' $RUNNER_CONTAINER 2>/dev/null || true")"
+WORKER_IMG="$(remote "docker exec $RUNNER_CONTAINER sh -c 'printf %s \"\$SANDBOX_WORKER_IMAGE\"' 2>/dev/null || true")"
+WORKER_REV="$(remote "DOCKER_HOST=unix:///run/user/987/docker.sock docker image inspect -f '{{index .Config.Labels \"org.opencontainers.image.revision\"}}' '$WORKER_IMG' 2>/dev/null || true")"
+echo "==> 0/7 Zhoda commitu: API=$EXPECTED_REV runner=${RUNNER_REV:-?} worker=${WORKER_REV:-?}"
+if [ "$RUNNER_REV" != "$EXPECTED_REV" ] || [ "$WORKER_REV" != "$EXPECTED_REV" ]; then
+  echo "STOP: runner alebo worker nie je z tohto commitu. Najprv nasaď runner a worker z rovnakého commitu (docs/DEPLOY-RUNBOOK.md, časť Sandbox)." >&2
+  exit 1
+fi
+[ "${PARITY_ONLY:-0}" = 1 ] && { echo "Iba kontrola zhody (PARITY_ONLY=1), nasadenie sa nespúšťa."; exit 0; }
+
 echo "==> 1/7 Lokálny build produkčného frontendu (Vite)"
 (cd "$REPO_ROOT" && VITE_AGENT_JOBS_CLIENT="${VITE_AGENT_JOBS_CLIENT:-1}" npm run build)
 
@@ -52,7 +65,7 @@ for name in lov-devil-api lov-devil-api-previous; do
   break
 done
 REMOTE
-remote "docker build -t lov-devil-api -f $REMOTE_DIR/deploy/Dockerfile $REMOTE_DIR/"
+remote "docker build --label org.opencontainers.image.revision=$EXPECTED_REV -t lov-devil-api -f $REMOTE_DIR/deploy/Dockerfile $REMOTE_DIR/"
 
 echo "==> 5/7 Záloha databázy a migrácie z nového obrazu (starý kontajner stále beží)"
 remote "python3 $REMOTE_DIR/deploy/ops/backup-database.py" || {
