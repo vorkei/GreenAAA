@@ -1,20 +1,22 @@
 # VORKEI / GreenAAA — MASTER BACKLOG
-Verzia 4, 26. 12. 2026. Posledné opätovné čítanie main pred backlogom: `f9319c57ee46729fd4a47b17caf997c1a8938cca`.
+Verzia 4, 26. 12. 2026. Posledné opätovné čítanie main pred backlogom: `ee6033b91fe030cb8175a61b5e2326c75f4f18f1`.
 Predošlá verzia zostáva v histórii gitu. Existencia kódu nie je nový live test.
 
-## Aktuálny stav a opravy v3
-P01 a P02 sú podľa vlastníka nasadené; produkcia používa mistral-large-latest s reasoning low, Codestral skončil ako predvolený. Produkčný stav sme nečítali: **NOT TESTED nezávisle**. [docs/STAV.md:10](https://github.com/vorkei/GreenAAA/blob/f9319c57ee46729fd4a47b17caf997c1a8938cca/docs/STAV.md#L10) stále hovorí o nenasadenej verzii; je zastaraný voči aktuálnemu hláseniu vlastníka, v tomto PR ho podľa zadania nemeníme.
-26. 12. živé Pomodoro vzniklo na prvý pokus a jedna úprava uspela (hlásenie vlastníka). Dva prípady nie sú dôkaz celkovej kvality.
-Zlúčené PR overené cez GitHub: [#2](https://github.com/vorkei/GreenAAA/pull/2), [#3](https://github.com/vorkei/GreenAAA/pull/3), [#6](https://github.com/vorkei/GreenAAA/pull/6), [#10](https://github.com/vorkei/GreenAAA/pull/10).
-P07/P08 sa nezačínajú od nuly: [server/agent/run.ts:135](https://github.com/vorkei/GreenAAA/blob/f9319c57ee46729fd4a47b17caf997c1a8938cca/server/agent/run.ts#L135) volá verifyBeforeDone pred done; [server/agent/prompts.ts:443](https://github.com/vorkei/GreenAAA/blob/f9319c57ee46729fd4a47b17caf997c1a8938cca/server/agent/prompts.ts#L443) spracúva súbežné dávky; [server/agent/run.ts:98](https://github.com/vorkei/GreenAAA/blob/f9319c57ee46729fd4a47b17caf997c1a8938cca/server/agent/run.ts#L98) posiela priebežné udalosti.
-P03 čísla 708 kB/0,4 s a P06 31 ms z v3 nie sú nové merania. npm download skončil ENOTFOUND; výsledky sú NOT TESTED.
+## Aktuálny stav po nasadení a opravy v3
+Aktualizované podľa [docs/STAV.md:9–19](https://github.com/vorkei/GreenAAA/blob/ee6033b91fe030cb8175a61b5e2326c75f4f18f1/docs/STAV.md#L9), načítaného z main `ee6033b91fe030cb8175a61b5e2326c75f4f18f1`, a [prevádzkového zápisu na nástenke](https://github.com/vorkei/GreenAAA/issues/15#issuecomment-8101653599).
+**Nasadené je `1cb0dd8`**, API/runner/worker majú rovnaký commit; model `mistral-large-latest`, reasoning `low`. Main `ee6033b` obsahuje navyše zlúčené #23; nejde o tvrdenie, že tento novší main už beží na produkcii. Táto relácia produkciu netestovala.
+ZIP konfigurácia je implementovaná v [PR #12](https://github.com/vorkei/GreenAAA/pull/12): spoločné doplnenie chýbajúcich konfigurácií je v [shared/projectConfig.ts:40–67](https://github.com/vorkei/GreenAAA/blob/ee6033b91fe030cb8175a61b5e2326c75f4f18f1/shared/projectConfig.ts#L40). **Čistý build ZIPu stiahnutého z produkcie zostáva NOT TESTED.**
+Kontrola commitov: [#11](https://github.com/vorkei/GreenAAA/pull/11) zaviedlo preflight, [#16](https://github.com/vorkei/GreenAAA/pull/16) odstránilo vypínač, [#17](https://github.com/vorkei/GreenAAA/pull/17) exportuje presný commit, [#23](https://github.com/vorkei/GreenAAA/pull/23) zakazuje git replace. Aktuálny [deploy/vps-redeploy.sh:17–47](https://github.com/vorkei/GreenAAA/blob/ee6033b91fe030cb8175a61b5e2326c75f4f18f1/deploy/vps-redeploy.sh#L17) tieto poistky obsahuje. Nové nasadenie ani serverové overenie v tejto relácii neprebehlo.
+Dva skoršie živé prípady (Pomodoro a jedna úprava) sú iba hlásené pozorovania, nie meranie kvality celého generátora.
+P07/P08 už obsahujú kontrolnú bránu, opravy, dávky a priebežné udalosti; historické odkazy nižšie ukazujú presný auditovaný snapshot f9319c5, nie dnešné číslovanie riadkov.
+Čísla 708 kB/0,4 s a 31 ms z v3 nie sú nové merania. Nezmerané bundly, browser a výkon zostávajú **NOT TESTED**.
 
 ## Stav P01–P20
 | Bod | Stav | Dôkaz | Zostáva |
 |---|---|---|---|
 | P01 | HOTOVO | PR #2, [AGENTS.md:3](https://github.com/vorkei/GreenAAA/blob/f9319c57ee46729fd4a47b17caf997c1a8938cca/AGENTS.md#L3) | overovať deploy parity |
-| P02 | HOTOVO | PR #3, [docs/STAV.md:5](https://github.com/vorkei/GreenAAA/blob/f9319c57ee46729fd4a47b17caf997c1a8938cca/docs/STAV.md#L5); deploy hlási vlastník | nezávislý live dôkaz NOT TESTED |
-| P03 | ČIASTOČNE | [server/sandbox/builder.ts:129](https://github.com/vorkei/GreenAAA/blob/f9319c57ee46729fd4a47b17caf997c1a8938cca/server/sandbox/builder.ts#L129) a blueprint P03 v tomto PR | bundlovanie a offline/CSP/browser/export |
+| P02 | HOTOVO | PR #3, [docs/STAV.md:5](https://github.com/vorkei/GreenAAA/blob/f9319c57ee46729fd4a47b17caf997c1a8938cca/docs/STAV.md#L5); nasadené 1cb0dd8 podľa STAV.md | nové live generovanie touto reláciou NOT TESTED |
+| P03 | ČIASTOČNE | [server/sandbox/builder.ts:129](https://github.com/vorkei/GreenAAA/blob/f9319c57ee46729fd4a47b17caf997c1a8938cca/server/sandbox/builder.ts#L129) a blueprint P03 v tomto PR | lokálne bundlovanie a offline/CSP/browser; ZIP konfigurácia #12 hotová, produkčný ZIP NOT TESTED |
 | P04 | ČIASTOČNE | [deploy/compose.sandbox.yaml:19](https://github.com/vorkei/GreenAAA/blob/f9319c57ee46729fd4a47b17caf997c1a8938cca/deploy/compose.sandbox.yaml#L19) a blueprint P04 | nový server a rollback nácvik |
 | P05 | ČIASTOČNE | nové cases/schema/validate v tomto PR, PASS validátor | zdrojové baseline fixtures a eval runner |
 | P06 | ČIASTOČNE | blueprint P06; [server/agent/prompts.ts:50](https://github.com/vorkei/GreenAAA/blob/f9319c57ee46729fd4a47b17caf997c1a8938cca/server/agent/prompts.ts#L50) | implementácia a benchmark |
@@ -54,7 +56,7 @@ Vetva fix/generator-scaffold-state a PR #11 sú mimo tejto práce.
 Nové odhady, nie potvrdenie výsledku; neúspešná brána posúva naviazané termíny.
 | Termín | Práca | Brána |
 |---|---|---|
-| 26. 12. 2026 | P01/P02 deploy hlásený vlastníkom; podklady P03–P06 | nezávislý live dôkaz NOT TESTED |
+| 26. 12. 2026 | P01/P02 nasadené 1cb0dd8; podklady P03–P06 | produkčný ZIP a nové live generovanie NOT TESTED |
 | 27.–31. 12. | implementácia P03, rozhodnutie P04, P05 fixtures | offline publikovanie bez CDN |
 | 1.–8. 1. 2027 | P04 runner + P05 baseline | commit parity, timeout/rollback/browser |
 | 9.–14. 1. | P06 implementácia | benchmark a prístupnosť |
@@ -74,11 +76,11 @@ Nové odhady, nie potvrdenie výsledku; neúspešná brána posúva naviazané t
 
 ## Spresnené vykonávacie prompty
 ### P03
-Vykonaj [P03-publikovanie.md](blueprints/P03-publikovanie.md). Obnov maticu, nie čísla v3. Pin manifest používa policy/prompt/builder/image/ZIP/GitHub. Bez uvoľnenia CSP; browser render, offline, dialog/router/chart, negatívny import a limit artefaktu. Zhodný snapshot. Neznámy balík odmietnuť. Výstup s príkazmi/verziami.
+Vykonaj [P03-publikovanie.md](blueprints/P03-publikovanie.md). Obnov maticu, nie čísla v3. ZIP scaffold už rieši #12, zachovaj shared/projectConfig.ts a nepridávaj druhé dopĺňanie konfigurácie. Pin manifest používa policy/prompt/builder/image/ZIP/GitHub. Bez uvoľnenia CSP; browser render, offline, dialog/router/chart, negatívny import a limit artefaktu. Zhodný snapshot. Neznámy balík odmietnuť. Výstup s príkazmi/verziami.
 ### P04
 Vykonaj [P04-servery.md](blueprints/P04-servery.md). Potvrď konečnú cenu EÚ; žiadna objednávka bez vlastníka. Rootless runner, privátna sieť, bounded fronta a offline worker. API/runner/worker rovnaký commit. Nácvik drain, lease, zrušenie, pád a rollback pred presunom. SSH/TLS najprv overiť.
 ### P05
-Vykonaj [P05-meranie.md](blueprints/P05-meranie.md). Použi existujúcich 80 prípadov; spusti python3 server/evals/generation/validate.py. Vytvor skutočné baseline zdrojové fixtures a dokáž chyby pred opravou. Doplň mock/recorded runner a browser checks. Live až s explicitným rozpočtom a presným modelom. Zahrň neúspechy do menovateľa a cenu retry.
+Vykonaj [P05-meranie.md](blueprints/P05-meranie.md). Použi prepracovaných 80 prípadov vo verzii 2 (8 procesov, 6 nejasných zadaní); spusti python3 server/evals/generation/validate.py. Vytvor skutočné baseline zdrojové fixtures a dokáž chyby pred opravou. Doplň mock/recorded runner a browser checks. Live až s explicitným rozpočtom a presným modelom. Zahrň neúspechy do menovateľa a cenu retry.
 ### P06
 Vykonaj [P06-dizajn.md](blueprints/P06-dizajn.md). Implementuj semantic tokeny, 27 komponentov a šesť kompozične odlišných štýlov. Tailwind compile-time; rovnaká fixture A/B proti vlastnému CSS. Zmeraj cold/warm, gzip, RSS a tokeny. Po P06 test s 5 neprogramátormi a týždňový návrat, cieľ 2 aktívni.
 
@@ -365,12 +367,9 @@ VÝSTUP: docs/release/LAUNCH-AUDIT.md s verdiktom GO alebo NO-GO, tabuľkou bod 
 
 ---
 
-## Kontrola odovzdania
-- GitHub main opätovne načítaný pred backlogom aj po blueprintoch: f9319c57ee46729fd4a47b17caf997c1a8938cca, bez zmeny oproti základu vetvy; merge novšieho main nebol potrebný.
-- Rozsah PR cez GitHub pulls/13/files: iba tento backlog, štyri blueprinty a tri nové eval súbory.
-- 32 odkazov na kód/plán skontrolovaných proti stromu aktuálneho main: 0 chýbajúcich ciest. Nie je to potvrdenie browser testov.
-- Validátor opakovane spustený aj zo súborov načítaných späť z publikovanej vetvy: PASS, 80 prípadov, 3 negatívne kontroly odmietnuté, exit 0.
-- npm run typecheck, npm test a npm run build celej aplikácie: NOT TESTED, podľa obmedzenia zadania sa celá sada nespúšťala.
-- P03/P06 merania, offline/CSP render, produkčné SSH/TLS, live AI a migrácia servera: NOT TESTED. Balíky nebolo možné stiahnuť (ENOTFOUND). Pokyny na meranie sú v blueprintoch; browser test harness ešte nie je implementovaný.
-- Dočasné meracie/validačné priečinky boli odstránené; uložené eval dáta majú 61 412 bajtov. Nebol stiahnutý browser ani node_modules.
-- Staršie rozhodnutia a diagnostika v3 zostávajú v histórii; neprezentujú sa ako nový audit.
+## Kontrola odovzdania po pripomienkach #15
+Vetva bola rezervovaná [zápisom CHATGPT](https://github.com/vorkei/GreenAAA/issues/15#issuecomment-8101998167). Aktuálny main ee6033b je zapracovaný merge commitom s dvoma rodičmi, bez rebase alebo force push. Zmenené sú iba pôvodné 8 súbory PR #13.
+Dáta v2: new 40 (SK16/CZ8/EN16), edit25 (SK9/CZ8/EN8), repair15 (SK5/CZ5/EN5). Každý edit má vlastný konkrétny baseline a kontrolu inej zachovanej funkcie. V repair je príčina iba v baseline, prompt opisuje príznak.
+Validátor: `python3 server/evals/generation/validate.py`, exit 0; 16 negatívnych kontrol. Jazyková brána je uzavretý ručne skontrolovaný korpus hashov v schéme. Nie je univerzálny klasifikátor jazykov; nový text musí prejsť ručnou kontrolou a aktualizáciou manifestu. Bránu si validátor sám neobnovuje.
+NOT TESTED: aplikácie, zdrojové baseline fixtures, browser assertions, platená AI, výkon, produkčný ZIP. Validátor testuje dáta, nie kvalitu vygenerovaných appiek.
+Plná testovacia sada sa podľa pôvodného obmedzenia nespúšťa; výsledky GitHub CI patria vždy konkrétnemu commitu, nie tomuto dokumentu všeobecne.
