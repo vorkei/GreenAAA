@@ -56,7 +56,7 @@ cd ../lov-release && ./deploy/vps-redeploy.sh root@2.29.52.59
 
 Skript odloží starý obraz ako `lov-devil-api:previous`, zostaví nový obraz na serveri, urobí zálohu DB s overením obnovy, spustí migrácie a až potom vymení API s limitom `--memory 700m`. **Odhad výpadku API je 10 až 60 sekúnd.** Bežiace generácie (až 600 s) sa pri výmene prerušia. Pri neúspešnej kontrole sa predošlá verzia spustí sama.
 
-Pamäť: limit 700 MB je v skripte nastavený. Meranie pamäte API s kontrolou typov v kontajneri nie je vykonané, lokálne nie je Docker. Lokálne sme namerali worker kontroly typov cca 192 MiB RSS a API v kľude 79 MiB. Pred nasadením sa treba pozrieť na `docker stats` počas prvého reálneho zostavenia.
+Pamäť (meranie 26. 12. 2026, `docs/PRED-NASADENIM-P02.md`): obraz zo `deploy/Dockerfile` (523 MB) s `--memory 700m --pids-limit 256`, režim `MOCK_AI=1`. API v kľude 162 MiB, po 8 zaradených kontrolách typov (12 súborov) `memory.peak` 344 MiB, `OOMKilled=false`. Worker kontroly typov má strop `--max-old-space-size=384`, v meraní 216 až 243 MiB RSS. Rezerva voči 700 MB je asi dvojnásobná. Nemerané: reálna DB, súbežné generácie viacerých používateľov a kompilácia sandboxu. Počas prvého reálneho zostavenia stále sleduj `docker stats lov-devil-api`.
 
 ## 4. Kontrola
 

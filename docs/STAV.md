@@ -11,7 +11,7 @@
 - Nová verzia **zatiaľ nie je nasadená**. Čaká na schválenie vlastníkom (postup v `docs/DEPLOY-RUNBOOK.md`).
 
 ## Ďalší krok
-1. Pred nasadením zmerať pamäť API s kontrolou typov v limite 700 MB a overiť, že build sa zmestí do voľného miesta na serveri.
+1. Pamäť API s kontrolou typov v limite 700 MB je zmeraná (peak 344 MiB, PASS, detail v `docs/PRED-NASADENIM-P02.md`). Zostáva overiť voľné miesto na serveri (obraz 523 MB) a stav `.env` na serveri.
 2. Po schválení nasadiť: `MISTRAL_MODEL=mistral-large-latest`, `MISTRAL_REASONING_EFFORT=low`, zálohy pred zmenou, health check, jedna generácia a jedna úprava.
 3. Po nasadení: kontrola starých vetiev upstream a oprava prekrytého nadpisu v tmavom režime pri 390 px (rozhodnutia v `docs/MASTER-BACKLOG.md`, časť 11).
 
