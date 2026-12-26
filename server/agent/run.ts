@@ -13,6 +13,7 @@ import { containsPotentialSecret, redactSecrets } from '../security/secrets';
 import { SecretInModelOutputError } from './safety';
 import { verifyBeforeDone, type BuildCheck } from './verifyGate';
 import { countFiles, pluralSk } from '../../shared/plural';
+import { withRequiredScaffold } from './scaffold';
 
 /* Agent run: orchestruje lifecycle a vydáva reálne SSE eventy.
    Žiadne timery — každý event zodpovedá skutočnému kroku (plan call, file call, validácia). */
@@ -120,7 +121,7 @@ export async function* runAgent(req: unknown, opts: RunOptions): AsyncGenerator<
         st.wake = null;
       }
       if (st.failure) throw st.failure;
-      rawFiles = st.files;
+      rawFiles = withRequiredScaffold(st.files);
     }
 
     /* VALIDATE — cesty, veľkosti, schéma */

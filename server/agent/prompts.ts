@@ -59,6 +59,9 @@ Pravidlá:
 - src/App.tsx MUSÍ obsahovať "export default App" a src/main.tsx ho importuje ako "import App from './App'" a obsahuje aj "import './index.css'". Pri ostatných súboroch musí druh importu (default alebo {menný}) sedieť s exportom.
 - Každá CSS trieda použitá v komponente musí mať pravidlo v src/index.css a text musí byť čitateľný voči svojmu pozadiu.
 - Kompaktnosť: bez zbytočných komentárov, CSS bez duplicít; každý súbor max ~150 riadkov, ale kompletný a funkčný.
+- Procesy a stavy: každý proces (časovač, odpočet, cyklus, úloha, relácia) má jasné koncové stavy (napr. idle, running, paused, completed) viditeľné v UI. Po dokončení sa nové spustenie začne ODZNOVA: čas, počítadlá aj zobrazenie sa resetujú, nepokračuje sa z predchádzajúceho stavu.
+- Stav po obnovení stránky: všetko, čo má používateľ vidieť po reloade (zostávajúci čas, dokončené cykly, nastavenia, rozpracovaná úloha), sa ukladá do localStorage pri KAŽDEJ zmene počas behu, nie až na konci. Pri načítaní over uložené hodnoty (typ, rozsah, verzia kľúča) a bežiaci proces obnov z uloženého koncového času alebo štartu, nie z počiatočného stavu.
+- Konfiguračné súbory tsconfig.json a vite.config.ts systém doplní sám; negeneruj ich.
 - Žiadne secrets/API kľúče v kóde. Obsah generuj podľa plánu a používateľského promptu.`;
 
 function contextBlock(req: GenerateRequest): string {
