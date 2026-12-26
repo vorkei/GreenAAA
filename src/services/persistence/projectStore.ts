@@ -1,4 +1,4 @@
-import { openDb, saveProjectState, loadProjects, loadSnapshots, loadFiles, saveRun, loadRuns, saveMeta, loadMeta, StoredProject, StoredSnapshot, StoredFile, StoredRun, QuotaError } from './db';
+import { LocalConflict, openDb, saveProjectState, loadProjects, loadSnapshots, loadFiles, saveRun, loadRuns, saveMeta, loadMeta, StoredProject, StoredSnapshot, StoredFile, StoredRun, QuotaError } from './db';
 import { persistenceScope, selectDatabaseScope, type PersistenceScope } from './db';
 
 /* Projekťový persistence servis: debounced autosave, restore, obnova po prerušení.
@@ -6,7 +6,7 @@ import { persistenceScope, selectDatabaseScope, type PersistenceScope } from './
 
 export { QuotaError };
 
-export interface PersistError { message: string; kind: 'quota' | 'io' }
+export interface PersistError { message: string; kind: 'quota' | 'io' | 'conflict' }
 
 let lastAutosaveTimer: number | null = null;
 let currentRevision = 0;
@@ -41,6 +41,7 @@ export function scheduleAutosave(save: () => Promise<void>, debounceMs = 600): v
 /* ---------- plný stav projektu ---------- */
 
 export interface ProjectState {
+  expectedVersion?: number | null;
   project: StoredProject;
   snapshots: StoredSnapshot[];
   files: StoredFile[];
@@ -51,6 +52,7 @@ export async function persistProjectState(state: ProjectState): Promise<PersistE
     await saveProjectState(state);
     return null;
   } catch (e) {
+    if (e instanceof LocalConflict) return { message: e.message, kind: 'conflict' };
     if (e instanceof QuotaError) return { message: e.message, kind: 'quota' };
     return { message: String(e), kind: 'io' };
   }
@@ -69,10 +71,10 @@ export interface RestoredWorkspace {
   runs: StoredRun[];
 }
 
-export async function restoreWorkspace(): Promise<RestoredWorkspace> {
+export async function restoreWorkspace(requestedId?: string): Promise<RestoredWorkspace> {
   const scope = persistenceScope();
   await openDb(scope.databaseName);
-  const lastId = await loadMeta<string>('lastProject', scope.databaseName);
+  const lastId = requestedId ?? await loadMeta<string>('lastProject', scope.databaseName);
   const projects = await loadProjects(scope.databaseName);
   if (projects.length === 0) {
     return { project: null, snapshots: [], files: [], runs: [] };

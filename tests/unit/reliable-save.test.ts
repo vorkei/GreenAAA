@@ -1,0 +1,62 @@
+import 'fake-indexeddb/auto';
+import { beforeEach, afterEach, expect, it, vi } from 'vitest';
+import { useStore } from '../../src/stores/useAppStore';
+import * as db from '../../src/services/persistence/db';
+
+const state = useStore.getState;
+beforeEach(() => {
+  localStorage.clear();
+  state().newProject();
+  const snap = state().createSnapshot('ai', 'Demo', '<p>text</p>');
+  useStore.setState({ liveId: snap.id, liveHtml: snap.html });
+});
+afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+for (const name of ['UnknownError', 'QuotaExceededError']) {
+  it('reports and retries a failed write: ' + name, async () => {
+    vi.spyOn(db, 'saveProjectState').mockRejectedValueOnce(new DOMException('write', name));
+    const pending = state().persistNow();
+    expect(state().saveStatus).toBe('saving');
+    expect(await pending).toBe(false);
+    expect(state().saveStatus).toBe('error');
+    expect(await state().persistNow()).toBe(true);
+    expect(state().saveStatus).toBe('local');
+  });
+}
+it('rejects a second tab based on the old project and saves a separate copy', async () => {
+  await state().persistNow();
+  const tab = state();
+  useStore.setState({projectTitle:'Newer'});
+  await state().persistNow();
+  useStore.setState({...tab, projectTitle:'Older'});
+  expect(await state().persistNow()).toBe(false);
+  expect(state().saveStatus).toBe('conflict');
+  await state().saveLocalCopy();
+  expect(state().projectId).not.toBe(tab.projectId);
+  expect((await db.loadProjects()).find(p => p.id === tab.projectId)?.title).toBe('Newer');
+});
+it('offers the latest text and title immediately after a tab closes', async () => {
+  await state().persistNow();
+  state().setPromptDraft('rozpísané');
+  state().setTitle('Tesne pred zatvorením');
+  window.dispatchEvent(new Event('pagehide'));
+  state().newProject();
+  await state().restoreFromDb();
+  expect(state().recovery).toBeTruthy();
+  state().recoverDraft();
+  expect(state().promptDraft).toBe('rozpísané');
+  expect(state().projectTitle).toBe('Tesne pred zatvorením');
+});
+it('keeps manual edits offline and does not replay a prompt on reconnect', async () => {
+  await state().persistNow();
+  const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+  window.dispatchEvent(new Event('offline'));
+  state().generate('never send');
+  expect(state().generating).toBe(false);
+  state().setTitle('Offline');
+  expect(await state().persistNow()).toBe(true);
+  online.mockReturnValue(true);
+  window.dispatchEvent(new Event('online'));
+  window.dispatchEvent(new Event('online'));
+  expect(state().messages).toHaveLength(0);
+  expect((await db.loadProjects()).find(p=>p.id===state().projectId)?.title).toBe('Offline');
+});

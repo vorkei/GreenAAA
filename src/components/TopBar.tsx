@@ -1,3 +1,4 @@
+import { useOnline } from '../services/useOnline';
 import { AiModelMenu } from './AiModelMenu';
 import { useRef, useEffect } from 'react';
 import { useStore } from '../stores/useAppStore';
@@ -12,7 +13,18 @@ export function TopBar({ onOpenProjects, quota }: { onOpenProjects?: () => void;
 
   useEffect(() => { if (st.titleEditing) titleRef.current?.select(); }, [st.titleEditing]);
 
-  const commitTitle = () => { st.setTitleEditing(false); };
+  const online = useOnline();
+  const commitTitle = () => {
+    st.setTitleEditing(false);
+    if (st.saveStatus === 'dirty') void st.persistNow();
+  };
+  const labels = {
+    dirty: 'Neuložené', saving: 'Ukladám…', local: 'Uložené v tomto zariadení',
+    server: 'Uložené na serveri', error: 'Neuložené', conflict: 'Novšia verzia v inej karte',
+  };
+  const retry = st.saveStatus === 'error';
+  const conflict = st.saveStatus === 'conflict';
+  const expanded = !!st.recovery || conflict || retry || !online;
 
   return (
     <header className="topbar">
@@ -78,7 +90,22 @@ export function TopBar({ onOpenProjects, quota }: { onOpenProjects?: () => void;
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" /></svg>
           </button>
         </div>
-        <div className="save-status hide-m"><i className="save-dot"></i><span id="saveStatus">{st.codeDraftDirty ? 'Koncept kódu' : 'Pracovná verzia'}</span></div>
+        <div className={'save-indicator' + (expanded ? ' expanded' : '')}>
+          <span id="saveStatus" role="status">
+            {!online && 'Bez pripojenia · Generovanie je vypnuté. '}
+            {st.codeDraftDirty && !retry && !conflict ? 'Koncept kódu' : labels[st.saveStatus]}
+          </span>
+          {retry && <button onClick={() => void st.persistNow()}>Skúsiť znova</button>}
+          {conflict && <>
+            <button onClick={() => void st.restoreFromDb(st.projectId)}>Načítať novšiu</button>
+            <button onClick={() => void st.saveLocalCopy()}>Uložiť moju ako kópiu</button>
+          </>}
+          {st.recovery && <>
+            <span>Našla sa rozpracovaná verzia.</span>
+            <button onClick={st.recoverDraft}>Obnoviť</button>
+            <button onClick={st.dismissRecovery}>Zahodiť koncept</button>
+          </>}
+        </div>
         {onOpenProjects && <button className="chip hide-m" onClick={onOpenProjects} aria-label="Moje projekty" title="Moje projekty">▤<span className="hide-m">Projekty</span></button>}
         <span className="vis-chip hide-m" id="visChip">
           <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>

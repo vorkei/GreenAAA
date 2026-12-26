@@ -1,3 +1,4 @@
+import { checkpoint, findRecovery, forget, type Recovery } from '../services/persistence/recovery';
 import {applyFileOperations} from '../lib/projectChanges';
 import { countFiles } from '../../shared/plural';
 import {requestBuildRepair,resetRepairProgress} from '../services/ai/buildRepair';
@@ -65,6 +66,8 @@ export interface ReviewBase {
   fingerprint: string;
 }
 export interface PendingReview { messageId?:string; runId: string; prompt: string; files: GeneratedFile[]; base: ReviewBase; source?: 'template'|'patch'; summary?:string; title?: string; followups?: string[] }
+
+const pendingWrites = new Map<string, Promise<boolean>>();
 
 export interface AppState extends JobClientSlice {
   /* workspace */
@@ -183,7 +186,13 @@ export interface AppState extends JobClientSlice {
   approveStagedRun: () => boolean;
   rejectStagedRun: () => void;
   applyStagedFiles: (files: GeneratedFile[], base?: CodeEditBase) => Promise<boolean>;
-  restoreFromDb: () => Promise<void>;
+  restoreFromDb: (id?: string) => Promise<void>;
+  localVersion: number | null;
+  saveStatus: 'dirty' | 'saving' | 'local' | 'server' | 'error' | 'conflict';
+  recovery: Recovery | null;
+  recoverDraft: () => void;
+  dismissRecovery: () => void;
+  saveLocalCopy: () => Promise<boolean>;
   persistNow: () => Promise<boolean>;
 
   /* M3 sandbox */
@@ -323,7 +332,8 @@ export function matchesReviewBase(state: AppState, base: ReviewBase): boolean {
 
 export const useStore = create<AppState>((set, get) => ({
   ...createJobClientSlice(set, get),
-  workspaceEpoch: persistenceScope().epoch,
+  localVersion: null, saveStatus: 'dirty', recovery: null,
+      workspaceEpoch: persistenceScope().epoch,
   codeDraftDirty: false,
   model: 'Instant Draft',
   aiModelId: undefined,
@@ -387,7 +397,12 @@ export const useStore = create<AppState>((set, get) => ({
     set({ mview: v });
   },
   setModel: m => { set({ model: m, modelMenuOpen: false, aiModelId: undefined, aiFallbackIds: [] }); get().log('model: ' + m); },
-  setPromptDraft: promptDraft => set({ promptDraft }),
+  setPromptDraft: promptDraft => {
+    set({ promptDraft });
+    const s = get();
+    if (!checkpoint(s, s.saveStatus !== 'local' && s.saveStatus !== 'server'))
+      s.toast('Zálohu konceptu sa nepodarilo uložiť.', 'warn');
+  },
   usePrompt: promptDraft => {
     set({ promptDraft });
     get().setMode(get().snapshots.length ? 'work' : 'home');
@@ -414,6 +429,7 @@ export const useStore = create<AppState>((set, get) => ({
   setRuntimeCrash: crash => set({ runtimeCrash: crash }),
   clearRuntimeCrash: () => set({ runtimeCrash: null }),
   triggerAiRuntimeRepair: async crashOverride => {
+    if (navigator.onLine === false) { get().toast('Bez pripojenia je generovanie vypnuté.', 'warn'); return; }
     const s = get();
     const crash = crashOverride ?? s.runtimeCrash;
     if (!crash) return;
@@ -511,6 +527,7 @@ export const useStore = create<AppState>((set, get) => ({
   dismissToast: id => set(s => ({ toasts: s.toasts.filter(t => t.id !== id) })),
 
   generate: (prompt, kindOverride) => {
+    if (navigator.onLine === false) { get().toast('Bez pripojenia je generovanie vypnuté.', 'warn'); return; }
     const s = get();
     if (s.pendingReview) { get().toast('Najprv schváľ alebo odmietni AI zmeny', 'warn'); return; }
     if (s.generating) { dbg('generate: ignorujem — už prebieha'); return; }
@@ -704,7 +721,10 @@ export const useStore = create<AppState>((set, get) => ({
     return persisted;
   },
 
-  setTitle: t => set({ projectTitle: t }),
+  setTitle: t => {
+    set({ projectTitle: t, saveStatus: 'dirty' });
+    checkpoint(get(), true);
+  },
   setTitleEditing: v => set({ titleEditing: v }),
 
   publish: () => set({ publishModalOpen: true }),
@@ -717,6 +737,7 @@ export const useStore = create<AppState>((set, get) => ({
       window.clearInterval(timer);
     }
     set({
+      localVersion: null, saveStatus: 'dirty', recovery: null,
       workspaceEpoch: persistenceScope().epoch,
       codeDraftDirty: false,
       messages: [], snapshots: [], liveHtml: null, viewing: null, liveId: null,
@@ -745,6 +766,7 @@ export const useStore = create<AppState>((set, get) => ({
   pendingReview: null,
 
   generateWithAi: async (prompt, mode) => {
+    if (navigator.onLine === false) { get().toast('Bez pripojenia je generovanie vypnuté.', 'warn'); return; }
     const st = get();
     if (st.generating) return;
     const text = prompt.trim();
@@ -889,6 +911,7 @@ export const useStore = create<AppState>((set, get) => ({
   /* #75 step 3: resume a durable agent job after a page reload — the server-side
      job row is the source of truth, SSE was only a live view. */
   resumeAgentJob: async () => {
+    if (navigator.onLine === false) { get().toast('Bez pripojenia je generovanie vypnuté.', 'warn'); return; }
     const st = get();
     if (st.generating) return;
     let active: Awaited<ReturnType<typeof jobClient.loadJobResume>> = null;
@@ -1017,11 +1040,11 @@ export const useStore = create<AppState>((set, get) => ({
     return persisted;
   },
 
-  restoreFromDb: async () => {
+  restoreFromDb: async requestedId => {
     const epoch = persistenceScope().epoch;
     const projectId = get().projectId;
     try {
-      const restored = await restoreWorkspace();
+      const restored = await restoreWorkspace(requestedId);
       if (persistenceScope().epoch !== epoch || get().projectId !== projectId) return;
       if (!restored.project) return;
       const snaps: Snapshot[] = restored.snapshots.map(s => ({ ...s }));
@@ -1039,6 +1062,8 @@ export const useStore = create<AppState>((set, get) => ({
       const transcript=ConversationSchema.safeParse(restored.project.conversation);
       const restoredMessages=transcript.success?transcript.data.map(turn=>({id:uid(),role:turn.role,text:turn.content,done:true})):[];
       set({
+        localVersion: restored.project.updatedAt, saveStatus: 'local',
+        recovery: findRecovery(restored.project.id), promptDraft: '',
         messages: restoredMessages,
         workspaceEpoch: epoch,
         codeDraftDirty: false,
@@ -1143,30 +1168,81 @@ export const useStore = create<AppState>((set, get) => ({
     get().log('⟲ sandbox zastavený', 'warn');
   },
 
+  dismissRecovery: () => {
+    const draft = get().recovery;
+    if (draft) forget(draft.key);
+    set({ recovery: null });
+  },
+  recoverDraft: () => {
+    const draft = get().recovery;
+    if (!draft) return;
+    if (draft.changes) set({ ...draft.changes, projectTitle: draft.projectTitle, saveStatus: 'dirty' });
+    set({ promptDraft: draft.promptDraft, recovery: null });
+    if (checkpoint(get(), !!draft.changes)) forget(draft.key, get().projectId);
+    if (draft.changes) void get().persistNow();
+  },
+  saveLocalCopy: async () => {
+    const s = get();
+    const ids = new Map(s.snapshots.map(snap => [snap.id, uid()]));
+    const projectId = 'prj_' + uid();
+    const snapshots = s.snapshots.map(snap => ({ ...snap, projectId, id: ids.get(snap.id)!,
+      parentId: snap.parentId ? ids.get(snap.parentId) ?? null : snap.parentId }));
+    const vfs = Object.fromEntries([...ids].flatMap(([old, id]) => s.vfs[old] ? [[id, s.vfs[old]]] : []));
+    set({ projectId, snapshots, vfs, projectTitle: s.projectTitle + ' (kópia)',
+      liveId: s.liveId ? ids.get(s.liveId) ?? null : null, viewing: null,
+      localVersion: null, remoteRevision: 0, remoteSnapshotIds: {}, publishedUrl: null, isPublic: false });
+    const ok = await get().persistNow();
+    if (ok) checkpoint({ ...s, promptDraft: '' });
+    return ok;
+  },
   persistNow: async () => {
     const st = get();
     if (st.snapshots.length === 0 && st.messages.length === 0) return true;
-    const live = st.snapshots.find(snapshot => snapshot.id === st.liveId);
-    const files = live ? st.vfs[live.id] ?? filesFor(live) : [];
-    const now = Date.now();
-    const err = await persistProjectState({
-      project: {
-        id: st.projectId,
-        title: st.projectTitle,
-        createdAt: now,
-        updatedAt: now,
-        liveSnapshotId: st.liveId,
-        publishedUrl: st.publishedUrl,
-        isPublic: st.isPublic,
-        remoteRevision: st.remoteRevision,
-        remoteSnapshotIds: st.remoteSnapshotIds,
-        conversation: conversationContext(st.messages),
-      },
-      snapshots: st.snapshots.map(s => ({ ...s, projectId: st.projectId, pinned: !!s.pinned })),
-      files: files.map(f => ({ projectId: st.projectId, path: f.name, content: f.content, updatedAt: now, revision: nextRevision() })),
-    });
-    if (err) get().toast('Uloženie zlyhalo: ' + err.message.slice(0, 80), 'warn');
-    return !err;
+    const active = () => get().projectId === st.projectId && persistenceScope().epoch === st.workspaceEpoch;
+    if (!active()) return false;
+    const previous = pendingWrites.get(st.projectId);
+    set({ saveStatus: 'saving' });
+    checkpoint(st, true);
+    const write = async () => {
+      if (previous) await previous;
+      if (!active()) return false;
+      const expectedVersion = previous ? get().localVersion : st.localVersion;
+      const live = st.snapshots.find(snapshot => snapshot.id === st.liveId);
+      const files = live ? st.vfs[live.id] ?? filesFor(live) : [];
+      const now = Math.max(Date.now(), (expectedVersion ?? 0) + 1);
+      const err = await persistProjectState({
+        expectedVersion,
+        project: {
+          id: st.projectId,
+          title: st.projectTitle,
+          createdAt: now,
+          updatedAt: now,
+          liveSnapshotId: st.liveId,
+          publishedUrl: st.publishedUrl,
+          isPublic: st.isPublic,
+          remoteRevision: st.remoteRevision,
+          remoteSnapshotIds: st.remoteSnapshotIds,
+          conversation: conversationContext(st.messages),
+        },
+        snapshots: st.snapshots.map(s => ({ ...s, projectId: st.projectId, pinned: !!s.pinned })),
+        files: files.map(f => ({ projectId: st.projectId, path: f.name, content: f.content, updatedAt: now, revision: nextRevision() })),
+      });
+      if (!active()) return false;
+      if (!err) {
+        set({ localVersion: now });
+        if (get().saveStatus === 'dirty') checkpoint(get(), true);
+      }
+      if (pendingWrites.get(st.projectId) === task && get().saveStatus === 'saving') {
+        set({ saveStatus: err ? err.kind === 'conflict' ? 'conflict' : 'error' : 'local' });
+        if (!err) checkpoint(get());
+        else get().toast('Uloženie zlyhalo: ' + err.message.slice(0, 80), 'warn');
+      }
+      return !err;
+    };
+    const task = write();
+    pendingWrites.set(st.projectId, task);
+    try { return await task; }
+    finally { if (pendingWrites.get(st.projectId) === task) pendingWrites.delete(st.projectId); }
   },
 
   currentHtml: () => {
