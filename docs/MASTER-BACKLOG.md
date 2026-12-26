@@ -546,3 +546,8 @@ Spoločná úprava viacerých ľudí naraz, trhovisko šablón, SSO a SOC 2, vla
 - [Supabase: OAuth integrácia](https://supabase.com/docs/guides/integrations/build-a-supabase-oauth-integration), [Supabase for Platforms](https://supabase.com/docs/guides/integrations/supabase-for-platforms)
 - [Google Play: AI obsah](https://support.google.com/googleplay/android-developer/answer/14094294), [voľba platobného systému](https://support.google.com/googleplay/android-developer/answer/17161464)
 - Stav projektu: `docs/BACKLOG.md`, `docs/DEPLOY-RUNBOOK.md`, `docs/todoerik.md` v repe enginu
+
+## 11. Rozhodnutia vlastníka (26. 12. 2026)
+
+1. **Kontrola starých vetiev upstream sa odkladá po nasadení.** Z 12 vetiev zo zoznamu v `docs/sync-upstream-branches-2026-12-25.md` som overil iba zoznam súborov a jeden platobný commit (`fix/stripe-checkout-recovery`, prekrytý novším kódom). Nič som neprenieslo. Vykonať po nasadení, s testami každej vetvy, nie iba porovnaním súborov.
+2. **Prekrytý nadpis v jednej vygenerovanej appke neblokuje nasadenie.** Pomodoro v tmavom režime pri 390 px (`DM-1-390-dark.png`) prekrýva prepínač nadpis. Pravidlo pre nové generovanie je v `server/agent/prompts.ts` (hlavička sa pri 390 px zalomí, nie prekrýva). Uložený výstup sa neopravuje.
