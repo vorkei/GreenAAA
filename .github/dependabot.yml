@@ -4,6 +4,10 @@ updates:
     directory: /
     schedule: { interval: weekly, day: monday, time: "06:00", timezone: Europe/Bratislava }
     open-pull-requests-limit: 3
+    # Veľké verzie sa menia vedome ako samostatná úloha. Bezpečnostné opravy prídu aj tak.
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     groups:
       drobne-aktualizacie:
         update-types: [minor, patch]
@@ -18,6 +22,8 @@ updates:
       - dependency-name: "react"
       - dependency-name: "react-dom"
       - dependency-name: "react-native*"
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     groups:
       mobil:
         update-types: [minor, patch]

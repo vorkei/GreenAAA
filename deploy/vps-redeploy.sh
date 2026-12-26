@@ -15,6 +15,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd -P)"
 # Premenné gitu (napr. GIT_DIR) by podstrčili iný commit, než je v tomto checkoute.
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_NAMESPACE GIT_CEILING_DIRECTORIES
+export GIT_NO_REPLACE_OBJECTS=1   # git replace by pod to isté číslo commitu podstrčil iný obsah
 if [ "$(git -C "$REPO_ROOT" rev-parse --show-toplevel)" != "$REPO_ROOT" ]; then
   echo "STOP: $REPO_ROOT nie je koreň git repozitára." >&2
   exit 1

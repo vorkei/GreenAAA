@@ -7,7 +7,7 @@ Stav k 26. 12. 2026. Postup pre `deploy/vps-redeploy.sh`. Hodnoty tajomstiev sem
 Pokračuj, iba ak platí všetko:
 
 - CI na nasadzovanom commite je zelené (`test`, `postgres`, `sandbox-docker`, `deploy-rehearsal`). Na `main` ich spúšťa ručný `workflow_dispatch`.
-- Na disku servera sú voľné aspoň 3 GB: `df -h /`. Overené 26. 12.: 4,3 GB voľných. Build nového obrazu pridá približne 0,5 GB (predošlý obraz `lov-devil-api` má 522 MB), preto ostáva rezerva iba približne 3,5 GB.
+- Na disku servera sú voľné aspoň 3 GB: `df -h /`. Nasadenie 26. 12. večer zobralo približne 0,8 GB (z 3,2 na 2,4 GB). Skript po spustení ide od zostavenia až po výmenu bez zastavenia, miesto preto over pred ním.
 - Posledná záloha je z dnešného dňa a `latest.json` obsahuje `"restore_verified": true`. Overené 26. 12.: snapshot `20261226T030040Z`.
 - Kópia zálohy je aj mimo servera: `deploy/ops/fetch-backup.py`. Skript volá SSH alias `hetzner-vps`, ktorý na Macu nie je nastavený. Pred spustením ho doplň do `~/.ssh/config` na `root@2.29.52.59`, alebo spusti kópiu skriptu s priamou adresou. Overené 26. 12. cez kópiu: snapshot `20261226T030040Z`, SHA-256 sedí.
 - `lov-devil-api` je `healthy`.
@@ -27,8 +27,8 @@ Najprv kópia: `cp -p /opt/lov-devil/.env /root/lov-env-pred-deployom`. Hodnoty 
 
 | Premenná | Hodnota | Prečo |
 |---|---|---|
-| `MISTRAL_MODEL` | `mistral-large-latest` | Stav 26. 12.: `codestral-latest`, vypne sa 31. 12. 2026 |
-| `MISTRAL_REASONING_EFFORT` | `low` | Stav 26. 12.: nie je nastavené |
+| `MISTRAL_MODEL` | `mistral-large-latest` | nastavené, overené 26. 12. večer |
+| `MISTRAL_REASONING_EFFORT` | `low` | nastavené, overené 26. 12. večer |
 | `TRUSTED_PROXIES` | brána siete `lov-net` (zisti príkazom nižšie) | bez nej majú všetci návštevníci spoločný limit prihlásení |
 | `RESEND_API_KEY`, `EMAIL_FROM` | dodá vlastník; adresa musí byť na doméne overenej v Resende (`noreply@lov.vorkei.com`) | bez nej sa neposiela overenie e-mailu ani obnova hesla |
 | `SHARE_ENABLED` | nenastavovať | zdieľanie zostáva vypnuté |
