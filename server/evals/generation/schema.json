@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "version",
+    "fixtureStatus",
+    "cases"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "enum": [
+        1
+      ]
+    },
+    "fixtureStatus": {
+      "type": "string",
+      "minLength": 8
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 80,
+      "maxItems": 80,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "locale",
+          "prompt",
+          "baseline",
+          "checks"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 5
+          },
+          "kind": {
+            "enum": [
+              "new",
+              "edit",
+              "repair"
+            ]
+          },
+          "locale": {
+            "enum": [
+              "sk",
+              "cs",
+              "en"
+            ]
+          },
+          "prompt": {
+            "type": "string",
+            "minLength": 8
+          },
+          "baseline": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "checks": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 6,
+            "items": {
+              "type": "object",
+              "required": [
+                "action",
+                "expect"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "action": {
+                  "type": "string",
+                  "minLength": 8
+                },
+                "expect": {
+                  "type": "string",
+                  "minLength": 8
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

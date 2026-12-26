@@ -1,0 +1,1686 @@
+{
+  "version": 1,
+  "fixtureStatus": "NOT TESTED: baseline specifications, not executed application fixtures",
+  "cases": [
+    {
+      "id": "new-1",
+      "kind": "new",
+      "locale": "sk",
+      "prompt": "Vytvor lokálnu appku: Rezervácie autoservisu. Add searchable records and confirmed deletion; use synthetic data only. No real payments.",
+      "baseline": null,
+      "checks": [
+        {
+          "action": "Add TEST-001 using valid values.",
+          "expect": "Record count increases by exactly one."
+        },
+        {
+          "action": "Search TEST-001.",
+          "expect": "TEST-001 is visible and unrelated rows are hidden."
+        },
+        {
+          "action": "Delete TEST-001 and confirm.",
+          "expect": "Count returns to baseline and TEST-001 disappears."
+        }
+      ]
+    },
+    {
+      "id": "new-2",
+      "kind": "new",
+      "locale": "sk",
+      "prompt": "Vytvor lokálnu appku: Faktúry IČO DPH. Add searchable records and confirmed deletion; use synthetic data only. No real payments.",
+      "baseline": null,
+      "checks": [
+        {
+          "action": "Add TEST-001 using valid values.",
+          "expect": "Record count increases by exactly one."
+        },
+        {
+          "action": "Search TEST-001.",
+          "expect": "TEST-001 is visible and unrelated rows are hidden."
+        },
+        {
+          "action": "Delete TEST-001 and confirm.",
+          "expect": "Count returns to baseline and TEST-001 disappears."
+        }
+      ]
+    },
+    {
+      "id": "new-3",
+      "kind": "new",
+      "locale": "sk",
+      "prompt": "Vytvor lokálnu appku: Cenové ponuky. Add searchable records and confirmed deletion; use synthetic data only. No real payments.",
+      "baseline": null,
+      "checks": [
+        {
+          "action": "Add TEST-001 using valid values.",
+          "expect": "Record count increases by exactly one."
+        },
+        {
+          "action": "Search TEST-001.",
+          "expect": "TEST-001 is visible and unrelated rows are hidden."
+        },
+        {
+          "action": "Delete TEST-001 and confirm.",
+          "expect": "Count returns to baseline and TEST-001 disappears."
+        }
+      ]
+    },
+    {
+      "id": "new-4",
+      "kind": "new",
+      "locale": "sk",
+      "prompt": "Vytvor lokálnu appku: Objednávky pekárne. Add searchable records and confirmed deletion; use synthetic data only. No real payments.",
+      "baseline": null,
+      "checks": [
+        {
+          "action": "Add TEST-001 using valid values.",
+          "expect": "Record count increases by exactly one."
+        },
+        {
+          "action": "Search TEST-001.",
+          "expect": "TEST-001 is visible and unrelated rows are hidden."
+        },
+        {
+          "action": "Delete TEST-001 and confirm.",
+          "expect": "Count returns to baseline and TEST-001 disappears."
+        }
+      ]
+    },
+    {
+      "id": "new-5",
+      "kind": "new",
+      "locale": "sk",
+      "prompt": "Vytvor lokálnu appku: Sklad dielne. Add searchable records and confirmed deletion; use synthetic data only. No real payments.",
+      "baseline": null,
+      "checks": [
+        {
+          "action": "Add TEST-001 using valid values.",
+          "expect": "Record count increases by exactly one."
+        },
+        {
+          "action": "Search TEST-001.",
+          "expect": "TEST-001 is visible and unrelated rows are hidden."
+        },
+        {
+          "action": "Delete TEST-001 and confirm.",
+          "expect": "Count returns to baseline and TEST-001 disappears."
+        }
+      ]
+    },
+    {
+      "id": "new-6",
+      "kind": "new",
+      "locale": "sk",
+      "prompt": "Vytvor lokálnu appku: Dochádzka. Add searchable records and confirmed deletion; use synthetic data only. No real payments.",
+      "baseline": null,
+      "checks": [
+        {
+          "action": "Add TEST-001 using valid values.",
+          "expect": "Record count increases by exactly one."
+        },
+        {
+          "action": "Search TEST-001.",
+          "expect": "TEST-001 is visible and unrelated rows are hidden."
+        },
+        {
+          "action": "Delete TEST-001 and confirm.",
+          "expect": "Count returns to baseline and TEST-001 disappears."
+        }
+      ]
+    },
+    {
+      "id": "new-7",
+      "kind": "new",
+      "locale": "sk",
+      "prompt": "Vytvor lokálnu appku: Evidencia klientov. Add searchable records and confirmed deletion; use synthetic data only. No real payments.",
+      "baseline": null,
+      "checks": [
+        {
+          "action": "Add TEST-001 using valid values.",
+          "expect": "Record count increases by exactly one."
+        },
+        {
+          "action": "Search TEST-001.",
+          "expect": "TEST-001 is visible and unrelated rows are hidden."
+        },
+        {
+          "action": "Delete TEST-001 and confirm.",
+          "expect": "Count returns to baseline and TEST-001 disappears."
+        }
+      ]
+    },
+    {
+      "id": "new-8",
+      "kind": "new",
+      "locale": "sk",
+      "prompt": "Vytvor lokálnu appku: Salón rezervácie. Add searchable records and confirmed deletion; use synthetic data only. No real payments.",
+      "baseline": null,
+      "checks": [
+        {
+          "action": "Add TEST-001 using valid values.",
+          "expect": "Record count increases by exactly one."
+        },
+        {
+          "action": "Search TEST-001.",
+          "expect": "TEST-001 is visible and unrelated rows are hidden."
+        },
+        {
+          "action": "Delete TEST-001 and confirm.",
+          "expect": "Count returns to baseline and TEST-001 disappears."
+        }
+      ]
+    },
+    {
+      "id": "new-9",
+      "kind": "new",
+      "locale": "sk",
+      "prompt": "Vytvor lokálnu appku: Výdavky. Add searchable records and confirmed deletion; use synthetic data only. No real payments.",
+      "baseline": null,
+      "checks": [
+        {
+          "action": "Add TEST-001 using valid values.",
+          "expect": "Record count increases by exactly one."
+        },
+        {
+          "action": "Search TEST-001.",
+          "expect": "TEST-001 is visible and unrelated rows are hidden."
+        },
+        {
+          "action": "Delete TEST-001 and confirm.",
+          "expect": "Count returns to baseline and TEST-001 disappears."
+        }
+      ]
+    },
+    {
+      "id": "new-10",
+      "kind": "new",
+      "locale": "sk",
+      "prompt": "Vytvor lokálnu appku: Reklamácie. Add searchable records and confirmed deletion; use synthetic data only. No real payments.",
+      "baseline": null,
+      "checks": [
+        {
+          "action": "Add TEST-001 using valid values.",
+          "expect": "Record count increases by exactly one."
+        },
+        {
+          "action": "Search TEST-001.",
+          "expect": "TEST-001 is visible and unrelated rows are hidden."
+        },
+        {
+          "action": "Delete TEST-001 and confirm.",
+          "expect": "Count returns to baseline and TEST-001 disappears."
+        }
+      ]
+    },
+    {
+      "id": "new-11",
+      "kind": "new",
+      "locale": "sk",
+      "prompt": "Vytvor lokálnu appku: Rozvoz obedov. Add searchable records and confirmed deletion; use synthetic data only. No real payments.",
+      "baseline": null,
+      "checks": [
+        {
+          "action": "Add TEST-001 using valid values.",
+          "expect": "Record count increases by exactly one."
+        },
+        {
+          "action": "Search TEST-001.",
+          "expect": "TEST-001 is visible and unrelated rows are hidden."
+        },
+        {
+          "action": "Delete TEST-001 and confirm.",
+          "expect": "Count returns to baseline and TEST-001 disappears."
+        }
+      ]
+    },
+    {
+      "id": "new-12",
+      "kind": "new",
+      "locale": "sk",
+      "prompt": "Vytvor lokálnu appku: Pohľadávky. Add searchable records and confirmed deletion; use synthetic data only. No real payments.",
+      "baseline": null,
+      "checks": [
+        {
+          "action": "Add TEST-001 using valid values.",
+          "expect": "Record count increases by exactly one."
+        },
+        {
+          "action": "Search TEST-001.",
+          "expect": "TEST-001 is visible and unrelated rows are hidden."
+        },
+        {
+          "action": "Delete TEST-001 and confirm.",
+          "expect": "Count returns to baseline and TEST-001 disappears."
+        }
+      ]
+    },
+    {
+      "id": "new-13",
+      "kind": "new",
+      "locale": "sk",
+      "prompt": "Vytvor lokálnu appku: Kniha jázd. Add searchable records and confirmed deletion; use synthetic data only. No real payments.",
+      "baseline": null,
+      "checks": [
+        {
+          "action": "Add TEST-001 using valid values.",
+          "expect": "Record count increases by exactly one."
+        },
+        {
+          "action": "Search TEST-001.",
+          "expect": "TEST-001 is visible and unrelated rows are hidden."
+        },
+        {
+          "action": "Delete TEST-001 and confirm.",
+          "expect": "Count returns to baseline and TEST-001 disappears."
+        }
+      ]
+    },
+    {
+      "id": "new-14",
+      "kind": "new",
+      "locale": "sk",
+      "prompt": "Vytvor lokálnu appku: Servisné zásahy. Add searchable records and confirmed deletion; use synthetic data only. No real payments.",
+      "baseline": null,
+      "checks": [
+        {
+          "action": "Add TEST-001 using valid values.",
+          "expect": "Record count increases by exactly one."
+        },
+        {
+          "action": "Search TEST-001.",
+          "expect": "TEST-001 is visible and unrelated rows are hidden."
+        },
+        {
+          "action": "Delete TEST-001 and confirm.",
+          "expect": "Count returns to baseline and TEST-001 disappears."
+        }
+      ]
+    },
+    {
+      "id": "new-15",
+      "kind": "new",
+      "locale": "sk",
+      "prompt": "Vytvor lokálnu appku: Prenájom. Add searchable records and confirmed deletion; use synthetic data only. No real payments.",
+      "baseline": null,
+      "checks": [
+        {
+          "action": "Add TEST-001 using valid values.",
+          "expect": "Record count increases by exactly one."
+        },
+        {
+          "action": "Search TEST-001.",
+          "expect": "TEST-001 is visible and unrelated rows are hidden."
+        },
+        {
+          "action": "Delete TEST-001 and confirm.",
+          "expect": "Count returns to baseline and TEST-001 disappears."
+        }
+      ]
+    },
+    {
+      "id": "new-16",
+      "kind": "new",
+      "locale": "sk",
+      "prompt": "Vytvor lokálnu appku: Kurzy. Add searchable records and confirmed deletion; use synthetic data only. No real payments.",
+      "baseline": null,
+      "checks": [
+        {
+          "action": "Add TEST-001 using valid values.",
+          "expect": "Record count increases by exactly one."
+        },
+        {
+          "action": "Search TEST-001.",
+          "expect": "TEST-001 is visible and unrelated rows are hidden."
+        },
+        {
+          "action": "Delete TEST-001 and confirm.",
+          "expect": "Count returns to baseline and TEST-001 disappears."
+        }
+      ]
+    },
+    {
+      "id": "new-17",
+      "kind": "new",
+      "locale": "cs",
+      "prompt": "Vytvor lokálnu appku: Rezervace místností. Add searchable records and confirmed deletion; use synthetic data only. No real payments.",
+      "baseline": null,
+      "checks": [
+        {
+          "action": "Add TEST-001 using valid values.",
+          "expect": "Record count increases by exactly one."
+        },
+        {
+          "action": "Search TEST-001.",
+          "expect": "TEST-001 is visible and unrelated rows are hidden."
+        },
+        {
+          "action": "Delete TEST-001 and confirm.",
+          "expect": "Count returns to baseline and TEST-001 disappears."
+        }
+      ]
+    },
+    {
+      "id": "new-18",
+      "kind": "new",
+      "locale": "cs",
+      "prompt": "Vytvor lokálnu appku: Nabídky tiskaře. Add searchable records and confirmed deletion; use synthetic data only. No real payments.",
+      "baseline": null,
+      "checks": [
+        {
+          "action": "Add TEST-001 using valid values.",
+          "expect": "Record count increases by exactly one."
+        },
+        {
+          "action": "Search TEST-001.",
+          "expect": "TEST-001 is visible and unrelated rows are hidden."
+        },
+        {
+          "action": "Delete TEST-001 and confirm.",
+          "expect": "Count returns to baseline and TEST-001 disappears."
+        }
+      ]
+    },
+    {
+      "id": "new-19",
+      "kind": "new",
+      "locale": "cs",
+      "prompt": "Vytvor lokálnu appku: Sklad knih. Add searchable records and confirmed deletion; use synthetic data only. No real payments.",
+      "baseline": null,
+      "checks": [
+        {
+          "action": "Add TEST-001 using valid values.",
+          "expect": "Record count increases by exactly one."
+        },
+        {
+          "action": "Search TEST-001.",
+          "expect": "TEST-001 is visible and unrelated rows are hidden."
+        },
+        {
+          "action": "Delete TEST-001 and confirm.",
+          "expect": "Count returns to baseline and TEST-001 disappears."
+        }
+      ]
+    },
+    {
+      "id": "new-20",
+      "kind": "new",
+      "locale": "cs",
+      "prompt": "Vytvor lokálnu appku: Evidence zakázek. Add searchable records and confirmed deletion; use synthetic data only. No real payments.",
+      "baseline": null,
+      "checks": [
+        {
+          "action": "Add TEST-001 using valid values.",
+          "expect": "Record count increases by exactly one."
+        },
+        {
+          "action": "Search TEST-001.",
+          "expect": "TEST-001 is visible and unrelated rows are hidden."
+        },
+        {
+          "action": "Delete TEST-001 and confirm.",
+          "expect": "Count returns to baseline and TEST-001 disappears."
+        }
+      ]
+    },
+    {
+      "id": "new-21",
+      "kind": "new",
+      "locale": "cs",
+      "prompt": "Vytvor lokálnu appku: Směny. Add searchable records and confirmed deletion; use synthetic data only. No real payments.",
+      "baseline": null,
+      "checks": [
+        {
+          "action": "Add TEST-001 using valid values.",
+          "expect": "Record count increases by exactly one."
+        },
+        {
+          "action": "Search TEST-001.",
+          "expect": "TEST-001 is visible and unrelated rows are hidden."
+        },
+        {
+          "action": "Delete TEST-001 and confirm.",
+          "expect": "Count returns to baseline and TEST-001 disappears."
+        }
+      ]
+    },
+    {
+      "id": "new-22",
+      "kind": "new",
+      "locale": "cs",
+      "prompt": "Vytvor lokálnu appku: Objednávky květin. Add searchable records and confirmed deletion; use synthetic data only. No real payments.",
+      "baseline": null,
+      "checks": [
+        {
+          "action": "Add TEST-001 using valid values.",
+          "expect": "Record count increases by exactly one."
+        },
+        {
+          "action": "Search TEST-001.",
+          "expect": "TEST-001 is visible and unrelated rows are hidden."
+        },
+        {
+          "action": "Delete TEST-001 and confirm.",
+          "expect": "Count returns to baseline and TEST-001 disappears."
+        }
+      ]
+    },
+    {
+      "id": "new-23",
+      "kind": "new",
+      "locale": "cs",
+      "prompt": "Vytvor lokálnu appku: Zálohové faktury. Add searchable records and confirmed deletion; use synthetic data only. No real payments.",
+      "baseline": null,
+      "checks": [
+        {
+          "action": "Add TEST-001 using valid values.",
+          "expect": "Record count increases by exactly one."
+        },
+        {
+          "action": "Search TEST-001.",
+          "expect": "TEST-001 is visible and unrelated rows are hidden."
+        },
+        {
+          "action": "Delete TEST-001 and confirm.",
+          "expect": "Count returns to baseline and TEST-001 disappears."
+        }
+      ]
+    },
+    {
+      "id": "new-24",
+      "kind": "new",
+      "locale": "cs",
+      "prompt": "Vytvor lokálnu appku: Klientské poznámky. Add searchable records and confirmed deletion; use synthetic data only. No real payments.",
+      "baseline": null,
+      "checks": [
+        {
+          "action": "Add TEST-001 using valid values.",
+          "expect": "Record count increases by exactly one."
+        },
+        {
+          "action": "Search TEST-001.",
+          "expect": "TEST-001 is visible and unrelated rows are hidden."
+        },
+        {
+          "action": "Delete TEST-001 and confirm.",
+          "expect": "Count returns to baseline and TEST-001 disappears."
+        }
+      ]
+    },
+    {
+      "id": "new-25",
+      "kind": "new",
+      "locale": "en",
+      "prompt": "Build a local app: Habit tracker. Add searchable records and confirmed deletion; use synthetic data only. No real payments.",
+      "baseline": null,
+      "checks": [
+        {
+          "action": "Add TEST-001 using valid values.",
+          "expect": "Record count increases by exactly one."
+        },
+        {
+          "action": "Search TEST-001.",
+          "expect": "TEST-001 is visible and unrelated rows are hidden."
+        },
+        {
+          "action": "Delete TEST-001 and confirm.",
+          "expect": "Count returns to baseline and TEST-001 disappears."
+        }
+      ]
+    },
+    {
+      "id": "new-26",
+      "kind": "new",
+      "locale": "en",
+      "prompt": "Build a local app: Volunteer shifts. Add searchable records and confirmed deletion; use synthetic data only. No real payments.",
+      "baseline": null,
+      "checks": [
+        {
+          "action": "Add TEST-001 using valid values.",
+          "expect": "Record count increases by exactly one."
+        },
+        {
+          "action": "Search TEST-001.",
+          "expect": "TEST-001 is visible and unrelated rows are hidden."
+        },
+        {
+          "action": "Delete TEST-001 and confirm.",
+          "expect": "Count returns to baseline and TEST-001 disappears."
+        }
+      ]
+    },
+    {
+      "id": "new-27",
+      "kind": "new",
+      "locale": "en",
+      "prompt": "Build a local app: Library loans. Add searchable records and confirmed deletion; use synthetic data only. No real payments.",
+      "baseline": null,
+      "checks": [
+        {
+          "action": "Add TEST-001 using valid values.",
+          "expect": "Record count increases by exactly one."
+        },
+        {
+          "action": "Search TEST-001.",
+          "expect": "TEST-001 is visible and unrelated rows are hidden."
+        },
+        {
+          "action": "Delete TEST-001 and confirm.",
+          "expect": "Count returns to baseline and TEST-001 disappears."
+        }
+      ]
+    },
+    {
+      "id": "new-28",
+      "kind": "new",
+      "locale": "en",
+      "prompt": "Build a local app: Recipe planner. Add searchable records and confirmed deletion; use synthetic data only. No real payments.",
+      "baseline": null,
+      "checks": [
+        {
+          "action": "Add TEST-001 using valid values.",
+          "expect": "Record count increases by exactly one."
+        },
+        {
+          "action": "Search TEST-001.",
+          "expect": "TEST-001 is visible and unrelated rows are hidden."
+        },
+        {
+          "action": "Delete TEST-001 and confirm.",
+          "expect": "Count returns to baseline and TEST-001 disappears."
+        }
+      ]
+    },
+    {
+      "id": "new-29",
+      "kind": "new",
+      "locale": "en",
+      "prompt": "Build a local app: Event tickets. Add searchable records and confirmed deletion; use synthetic data only. No real payments.",
+      "baseline": null,
+      "checks": [
+        {
+          "action": "Add TEST-001 using valid values.",
+          "expect": "Record count increases by exactly one."
+        },
+        {
+          "action": "Search TEST-001.",
+          "expect": "TEST-001 is visible and unrelated rows are hidden."
+        },
+        {
+          "action": "Delete TEST-001 and confirm.",
+          "expect": "Count returns to baseline and TEST-001 disappears."
+        }
+      ]
+    },
+    {
+      "id": "new-30",
+      "kind": "new",
+      "locale": "en",
+      "prompt": "Build a local app: Expense dashboard. Add searchable records and confirmed deletion; use synthetic data only. No real payments.",
+      "baseline": null,
+      "checks": [
+        {
+          "action": "Add TEST-001 using valid values.",
+          "expect": "Record count increases by exactly one."
+        },
+        {
+          "action": "Search TEST-001.",
+          "expect": "TEST-001 is visible and unrelated rows are hidden."
+        },
+        {
+          "action": "Delete TEST-001 and confirm.",
+          "expect": "Count returns to baseline and TEST-001 disappears."
+        }
+      ]
+    },
+    {
+      "id": "new-31",
+      "kind": "new",
+      "locale": "en",
+      "prompt": "Build a local app: Portfolio inquiries. Add searchable records and confirmed deletion; use synthetic data only. No real payments.",
+      "baseline": null,
+      "checks": [
+        {
+          "action": "Add TEST-001 using valid values.",
+          "expect": "Record count increases by exactly one."
+        },
+        {
+          "action": "Search TEST-001.",
+          "expect": "TEST-001 is visible and unrelated rows are hidden."
+        },
+        {
+          "action": "Delete TEST-001 and confirm.",
+          "expect": "Count returns to baseline and TEST-001 disappears."
+        }
+      ]
+    },
+    {
+      "id": "new-32",
+      "kind": "new",
+      "locale": "en",
+      "prompt": "Build a local app: Flashcards. Add searchable records and confirmed deletion; use synthetic data only. No real payments.",
+      "baseline": null,
+      "checks": [
+        {
+          "action": "Add TEST-001 using valid values.",
+          "expect": "Record count increases by exactly one."
+        },
+        {
+          "action": "Search TEST-001.",
+          "expect": "TEST-001 is visible and unrelated rows are hidden."
+        },
+        {
+          "action": "Delete TEST-001 and confirm.",
+          "expect": "Count returns to baseline and TEST-001 disappears."
+        }
+      ]
+    },
+    {
+      "id": "new-33",
+      "kind": "new",
+      "locale": "en",
+      "prompt": "Build a local app: Support tickets. Add searchable records and confirmed deletion; use synthetic data only. No real payments.",
+      "baseline": null,
+      "checks": [
+        {
+          "action": "Add TEST-001 using valid values.",
+          "expect": "Record count increases by exactly one."
+        },
+        {
+          "action": "Search TEST-001.",
+          "expect": "TEST-001 is visible and unrelated rows are hidden."
+        },
+        {
+          "action": "Delete TEST-001 and confirm.",
+          "expect": "Count returns to baseline and TEST-001 disappears."
+        }
+      ]
+    },
+    {
+      "id": "new-34",
+      "kind": "new",
+      "locale": "en",
+      "prompt": "Build a local app: Kanban. Add searchable records and confirmed deletion; use synthetic data only. No real payments.",
+      "baseline": null,
+      "checks": [
+        {
+          "action": "Add TEST-001 using valid values.",
+          "expect": "Record count increases by exactly one."
+        },
+        {
+          "action": "Search TEST-001.",
+          "expect": "TEST-001 is visible and unrelated rows are hidden."
+        },
+        {
+          "action": "Delete TEST-001 and confirm.",
+          "expect": "Count returns to baseline and TEST-001 disappears."
+        }
+      ]
+    },
+    {
+      "id": "new-35",
+      "kind": "new",
+      "locale": "en",
+      "prompt": "Build a local app: Workout log. Add searchable records and confirmed deletion; use synthetic data only. No real payments.",
+      "baseline": null,
+      "checks": [
+        {
+          "action": "Add TEST-001 using valid values.",
+          "expect": "Record count increases by exactly one."
+        },
+        {
+          "action": "Search TEST-001.",
+          "expect": "TEST-001 is visible and unrelated rows are hidden."
+        },
+        {
+          "action": "Delete TEST-001 and confirm.",
+          "expect": "Count returns to baseline and TEST-001 disappears."
+        }
+      ]
+    },
+    {
+      "id": "new-36",
+      "kind": "new",
+      "locale": "en",
+      "prompt": "Build a local app: Garden inventory. Add searchable records and confirmed deletion; use synthetic data only. No real payments.",
+      "baseline": null,
+      "checks": [
+        {
+          "action": "Add TEST-001 using valid values.",
+          "expect": "Record count increases by exactly one."
+        },
+        {
+          "action": "Search TEST-001.",
+          "expect": "TEST-001 is visible and unrelated rows are hidden."
+        },
+        {
+          "action": "Delete TEST-001 and confirm.",
+          "expect": "Count returns to baseline and TEST-001 disappears."
+        }
+      ]
+    },
+    {
+      "id": "new-37",
+      "kind": "new",
+      "locale": "en",
+      "prompt": "Build a local app: Pet appointments. Add searchable records and confirmed deletion; use synthetic data only. No real payments.",
+      "baseline": null,
+      "checks": [
+        {
+          "action": "Add TEST-001 using valid values.",
+          "expect": "Record count increases by exactly one."
+        },
+        {
+          "action": "Search TEST-001.",
+          "expect": "TEST-001 is visible and unrelated rows are hidden."
+        },
+        {
+          "action": "Delete TEST-001 and confirm.",
+          "expect": "Count returns to baseline and TEST-001 disappears."
+        }
+      ]
+    },
+    {
+      "id": "new-38",
+      "kind": "new",
+      "locale": "en",
+      "prompt": "Build a local app: Donation tracker. Add searchable records and confirmed deletion; use synthetic data only. No real payments.",
+      "baseline": null,
+      "checks": [
+        {
+          "action": "Add TEST-001 using valid values.",
+          "expect": "Record count increases by exactly one."
+        },
+        {
+          "action": "Search TEST-001.",
+          "expect": "TEST-001 is visible and unrelated rows are hidden."
+        },
+        {
+          "action": "Delete TEST-001 and confirm.",
+          "expect": "Count returns to baseline and TEST-001 disappears."
+        }
+      ]
+    },
+    {
+      "id": "new-39",
+      "kind": "new",
+      "locale": "en",
+      "prompt": "Build a local app: Travel checklist. Add searchable records and confirmed deletion; use synthetic data only. No real payments.",
+      "baseline": null,
+      "checks": [
+        {
+          "action": "Add TEST-001 using valid values.",
+          "expect": "Record count increases by exactly one."
+        },
+        {
+          "action": "Search TEST-001.",
+          "expect": "TEST-001 is visible and unrelated rows are hidden."
+        },
+        {
+          "action": "Delete TEST-001 and confirm.",
+          "expect": "Count returns to baseline and TEST-001 disappears."
+        }
+      ]
+    },
+    {
+      "id": "new-40",
+      "kind": "new",
+      "locale": "en",
+      "prompt": "Build a local app: Quiz game. Add searchable records and confirmed deletion; use synthetic data only. No real payments.",
+      "baseline": null,
+      "checks": [
+        {
+          "action": "Add TEST-001 using valid values.",
+          "expect": "Record count increases by exactly one."
+        },
+        {
+          "action": "Search TEST-001.",
+          "expect": "TEST-001 is visible and unrelated rows are hidden."
+        },
+        {
+          "action": "Delete TEST-001 and confirm.",
+          "expect": "Count returns to baseline and TEST-001 disappears."
+        }
+      ]
+    },
+    {
+      "id": "edit-1",
+      "kind": "edit",
+      "locale": "sk",
+      "prompt": "Pridaj funkciu filter stavu bez straty pôvodných dát.",
+      "baseline": "Local list app with synthetic Alfa/Beta, prices 10/20, open/done statuses, stable IDs, add/delete and local persistence. Seed fresh context.",
+      "checks": [
+        {
+          "action": "Use the requested new feature.",
+          "expect": "Open filter hides done rows"
+        },
+        {
+          "action": "Reload the application.",
+          "expect": "Saved records remain consistent with the action."
+        },
+        {
+          "action": "Add TEST-NEW with existing form.",
+          "expect": "Count increases by one without pageerror."
+        }
+      ]
+    },
+    {
+      "id": "edit-2",
+      "kind": "edit",
+      "locale": "sk",
+      "prompt": "Pridaj funkciu triedenie názvu bez straty pôvodných dát.",
+      "baseline": "Local list app with synthetic Alfa/Beta, prices 10/20, open/done statuses, stable IDs, add/delete and local persistence. Seed fresh context.",
+      "checks": [
+        {
+          "action": "Use the requested new feature.",
+          "expect": "Alfa precedes Beta ascending"
+        },
+        {
+          "action": "Reload the application.",
+          "expect": "Saved records remain consistent with the action."
+        },
+        {
+          "action": "Add TEST-NEW with existing form.",
+          "expect": "Count increases by one without pageerror."
+        }
+      ]
+    },
+    {
+      "id": "edit-3",
+      "kind": "edit",
+      "locale": "sk",
+      "prompt": "Pridaj funkciu vyhľadávanie bez diakritiky bez straty pôvodných dát.",
+      "baseline": "Local list app with synthetic Alfa/Beta, prices 10/20, open/done statuses, stable IDs, add/delete and local persistence. Seed fresh context.",
+      "checks": [
+        {
+          "action": "Use the requested new feature.",
+          "expect": "kava matches Káva"
+        },
+        {
+          "action": "Reload the application.",
+          "expect": "Saved records remain consistent with the action."
+        },
+        {
+          "action": "Add TEST-NEW with existing form.",
+          "expect": "Count increases by one without pageerror."
+        }
+      ]
+    },
+    {
+      "id": "edit-4",
+      "kind": "edit",
+      "locale": "sk",
+      "prompt": "Pridaj funkciu tmavá téma bez straty pôvodných dát.",
+      "baseline": "Local list app with synthetic Alfa/Beta, prices 10/20, open/done statuses, stable IDs, add/delete and local persistence. Seed fresh context.",
+      "checks": [
+        {
+          "action": "Use the requested new feature.",
+          "expect": "Dark theme survives reload"
+        },
+        {
+          "action": "Reload the application.",
+          "expect": "Saved records remain consistent with the action."
+        },
+        {
+          "action": "Add TEST-NEW with existing form.",
+          "expect": "Count increases by one without pageerror."
+        }
+      ]
+    },
+    {
+      "id": "edit-5",
+      "kind": "edit",
+      "locale": "sk",
+      "prompt": "Pridaj funkciu export CSV bez straty pôvodných dát.",
+      "baseline": "Local list app with synthetic Alfa/Beta, prices 10/20, open/done statuses, stable IDs, add/delete and local persistence. Seed fresh context.",
+      "checks": [
+        {
+          "action": "Use the requested new feature.",
+          "expect": "CSV download contains Alfa"
+        },
+        {
+          "action": "Reload the application.",
+          "expect": "Saved records remain consistent with the action."
+        },
+        {
+          "action": "Add TEST-NEW with existing form.",
+          "expect": "Count increases by one without pageerror."
+        }
+      ]
+    },
+    {
+      "id": "edit-6",
+      "kind": "edit",
+      "locale": "sk",
+      "prompt": "Pridaj funkciu súčet cien bez straty pôvodných dát.",
+      "baseline": "Local list app with synthetic Alfa/Beta, prices 10/20, open/done statuses, stable IDs, add/delete and local persistence. Seed fresh context.",
+      "checks": [
+        {
+          "action": "Use the requested new feature.",
+          "expect": "10 plus 20 equals 30"
+        },
+        {
+          "action": "Reload the application.",
+          "expect": "Saved records remain consistent with the action."
+        },
+        {
+          "action": "Add TEST-NEW with existing form.",
+          "expect": "Count increases by one without pageerror."
+        }
+      ]
+    },
+    {
+      "id": "edit-7",
+      "kind": "edit",
+      "locale": "sk",
+      "prompt": "Pridaj funkciu potvrdenie zmazania bez straty pôvodných dát.",
+      "baseline": "Local list app with synthetic Alfa/Beta, prices 10/20, open/done statuses, stable IDs, add/delete and local persistence. Seed fresh context.",
+      "checks": [
+        {
+          "action": "Use the requested new feature.",
+          "expect": "Cancel preserves record, confirm deletes it"
+        },
+        {
+          "action": "Reload the application.",
+          "expect": "Saved records remain consistent with the action."
+        },
+        {
+          "action": "Add TEST-NEW with existing form.",
+          "expect": "Count increases by one without pageerror."
+        }
+      ]
+    },
+    {
+      "id": "edit-8",
+      "kind": "edit",
+      "locale": "sk",
+      "prompt": "Pridaj funkciu editácia názvu bez straty pôvodných dát.",
+      "baseline": "Local list app with synthetic Alfa/Beta, prices 10/20, open/done statuses, stable IDs, add/delete and local persistence. Seed fresh context.",
+      "checks": [
+        {
+          "action": "Use the requested new feature.",
+          "expect": "Renamed Gama survives reload"
+        },
+        {
+          "action": "Reload the application.",
+          "expect": "Saved records remain consistent with the action."
+        },
+        {
+          "action": "Add TEST-NEW with existing form.",
+          "expect": "Count increases by one without pageerror."
+        }
+      ]
+    },
+    {
+      "id": "edit-9",
+      "kind": "edit",
+      "locale": "sk",
+      "prompt": "Pridaj funkciu duplikácia bez straty pôvodných dát.",
+      "baseline": "Local list app with synthetic Alfa/Beta, prices 10/20, open/done statuses, stable IDs, add/delete and local persistence. Seed fresh context.",
+      "checks": [
+        {
+          "action": "Use the requested new feature.",
+          "expect": "Duplicate adds one independent ID"
+        },
+        {
+          "action": "Reload the application.",
+          "expect": "Saved records remain consistent with the action."
+        },
+        {
+          "action": "Add TEST-NEW with existing form.",
+          "expect": "Count increases by one without pageerror."
+        }
+      ]
+    },
+    {
+      "id": "edit-10",
+      "kind": "edit",
+      "locale": "sk",
+      "prompt": "Pridaj funkciu stránkovanie bez straty pôvodných dát.",
+      "baseline": "Local list app with synthetic Alfa/Beta, prices 10/20, open/done statuses, stable IDs, add/delete and local persistence. Seed fresh context.",
+      "checks": [
+        {
+          "action": "Use the requested new feature.",
+          "expect": "Next page shows row 6 with page size 5"
+        },
+        {
+          "action": "Reload the application.",
+          "expect": "Saved records remain consistent with the action."
+        },
+        {
+          "action": "Add TEST-NEW with existing form.",
+          "expect": "Count increases by one without pageerror."
+        }
+      ]
+    },
+    {
+      "id": "edit-11",
+      "kind": "edit",
+      "locale": "sk",
+      "prompt": "Pridaj funkciu tlač bez straty pôvodných dát.",
+      "baseline": "Local list app with synthetic Alfa/Beta, prices 10/20, open/done statuses, stable IDs, add/delete and local persistence. Seed fresh context.",
+      "checks": [
+        {
+          "action": "Use the requested new feature.",
+          "expect": "Print preview contains title"
+        },
+        {
+          "action": "Reload the application.",
+          "expect": "Saved records remain consistent with the action."
+        },
+        {
+          "action": "Add TEST-NEW with existing form.",
+          "expect": "Count increases by one without pageerror."
+        }
+      ]
+    },
+    {
+      "id": "edit-12",
+      "kind": "edit",
+      "locale": "sk",
+      "prompt": "Pridaj funkciu validácia IČO bez straty pôvodných dát.",
+      "baseline": "Local list app with synthetic Alfa/Beta, prices 10/20, open/done statuses, stable IDs, add/delete and local persistence. Seed fresh context.",
+      "checks": [
+        {
+          "action": "Use the requested new feature.",
+          "expect": "7 digits rejected, synthetic 00000000 accepted as format only"
+        },
+        {
+          "action": "Reload the application.",
+          "expect": "Saved records remain consistent with the action."
+        },
+        {
+          "action": "Add TEST-NEW with existing form.",
+          "expect": "Count increases by one without pageerror."
+        }
+      ]
+    },
+    {
+      "id": "edit-13",
+      "kind": "edit",
+      "locale": "sk",
+      "prompt": "Pridaj funkciu testovacia DPH bez straty pôvodných dát.",
+      "baseline": "Local list app with synthetic Alfa/Beta, prices 10/20, open/done statuses, stable IDs, add/delete and local persistence. Seed fresh context.",
+      "checks": [
+        {
+          "action": "Use the requested new feature.",
+          "expect": "Base 100 with test rate 20 gives 120"
+        },
+        {
+          "action": "Reload the application.",
+          "expect": "Saved records remain consistent with the action."
+        },
+        {
+          "action": "Add TEST-NEW with existing form.",
+          "expect": "Count increases by one without pageerror."
+        }
+      ]
+    },
+    {
+      "id": "edit-14",
+      "kind": "edit",
+      "locale": "sk",
+      "prompt": "Pridaj funkciu zľava bez straty pôvodných dát.",
+      "baseline": "Local list app with synthetic Alfa/Beta, prices 10/20, open/done statuses, stable IDs, add/delete and local persistence. Seed fresh context.",
+      "checks": [
+        {
+          "action": "Use the requested new feature.",
+          "expect": "100 with 10 percent discount gives 90"
+        },
+        {
+          "action": "Reload the application.",
+          "expect": "Saved records remain consistent with the action."
+        },
+        {
+          "action": "Add TEST-NEW with existing form.",
+          "expect": "Count increases by one without pageerror."
+        }
+      ]
+    },
+    {
+      "id": "edit-15",
+      "kind": "edit",
+      "locale": "sk",
+      "prompt": "Pridaj funkciu skladová dostupnosť bez straty pôvodných dát.",
+      "baseline": "Local list app with synthetic Alfa/Beta, prices 10/20, open/done statuses, stable IDs, add/delete and local persistence. Seed fresh context.",
+      "checks": [
+        {
+          "action": "Use the requested new feature.",
+          "expect": "Quantity zero displays unavailable"
+        },
+        {
+          "action": "Reload the application.",
+          "expect": "Saved records remain consistent with the action."
+        },
+        {
+          "action": "Add TEST-NEW with existing form.",
+          "expect": "Count increases by one without pageerror."
+        }
+      ]
+    },
+    {
+      "id": "edit-16",
+      "kind": "edit",
+      "locale": "sk",
+      "prompt": "Pridaj funkciu výpočet dochádzky bez straty pôvodných dát.",
+      "baseline": "Local list app with synthetic Alfa/Beta, prices 10/20, open/done statuses, stable IDs, add/delete and local persistence. Seed fresh context.",
+      "checks": [
+        {
+          "action": "Use the requested new feature.",
+          "expect": "08:00 to 16:00 gives 8 hours"
+        },
+        {
+          "action": "Reload the application.",
+          "expect": "Saved records remain consistent with the action."
+        },
+        {
+          "action": "Add TEST-NEW with existing form.",
+          "expect": "Count increases by one without pageerror."
+        }
+      ]
+    },
+    {
+      "id": "edit-17",
+      "kind": "edit",
+      "locale": "sk",
+      "prompt": "Pridaj funkciu poznámka klienta bez straty pôvodných dát.",
+      "baseline": "Local list app with synthetic Alfa/Beta, prices 10/20, open/done statuses, stable IDs, add/delete and local persistence. Seed fresh context.",
+      "checks": [
+        {
+          "action": "Use the requested new feature.",
+          "expect": "Saved synthetic note survives reload"
+        },
+        {
+          "action": "Reload the application.",
+          "expect": "Saved records remain consistent with the action."
+        },
+        {
+          "action": "Add TEST-NEW with existing form.",
+          "expect": "Count increases by one without pageerror."
+        }
+      ]
+    },
+    {
+      "id": "edit-18",
+      "kind": "edit",
+      "locale": "sk",
+      "prompt": "Pridaj funkciu termín rezervácie bez straty pôvodných dát.",
+      "baseline": "Local list app with synthetic Alfa/Beta, prices 10/20, open/done statuses, stable IDs, add/delete and local persistence. Seed fresh context.",
+      "checks": [
+        {
+          "action": "Use the requested new feature.",
+          "expect": "Saved future date appears"
+        },
+        {
+          "action": "Reload the application.",
+          "expect": "Saved records remain consistent with the action."
+        },
+        {
+          "action": "Add TEST-NEW with existing form.",
+          "expect": "Count increases by one without pageerror."
+        }
+      ]
+    },
+    {
+      "id": "edit-19",
+      "kind": "edit",
+      "locale": "sk",
+      "prompt": "Pridaj funkciu položky ponuky bez straty pôvodných dát.",
+      "baseline": "Local list app with synthetic Alfa/Beta, prices 10/20, open/done statuses, stable IDs, add/delete and local persistence. Seed fresh context.",
+      "checks": [
+        {
+          "action": "Use the requested new feature.",
+          "expect": "Two items priced 10 and 20 sum to 30"
+        },
+        {
+          "action": "Reload the application.",
+          "expect": "Saved records remain consistent with the action."
+        },
+        {
+          "action": "Add TEST-NEW with existing form.",
+          "expect": "Count increases by one without pageerror."
+        }
+      ]
+    },
+    {
+      "id": "edit-20",
+      "kind": "edit",
+      "locale": "sk",
+      "prompt": "Pridaj funkciu stav objednávky bez straty pôvodných dát.",
+      "baseline": "Local list app with synthetic Alfa/Beta, prices 10/20, open/done statuses, stable IDs, add/delete and local persistence. Seed fresh context.",
+      "checks": [
+        {
+          "action": "Use the requested new feature.",
+          "expect": "Status changes pending to done"
+        },
+        {
+          "action": "Reload the application.",
+          "expect": "Saved records remain consistent with the action."
+        },
+        {
+          "action": "Add TEST-NEW with existing form.",
+          "expect": "Count increases by one without pageerror."
+        }
+      ]
+    },
+    {
+      "id": "edit-21",
+      "kind": "edit",
+      "locale": "sk",
+      "prompt": "Pridaj funkciu jazyk SK/EN bez straty pôvodných dát.",
+      "baseline": "Local list app with synthetic Alfa/Beta, prices 10/20, open/done statuses, stable IDs, add/delete and local persistence. Seed fresh context.",
+      "checks": [
+        {
+          "action": "Use the requested new feature.",
+          "expect": "English headings preserve records"
+        },
+        {
+          "action": "Reload the application.",
+          "expect": "Saved records remain consistent with the action."
+        },
+        {
+          "action": "Add TEST-NEW with existing form.",
+          "expect": "Count increases by one without pageerror."
+        }
+      ]
+    },
+    {
+      "id": "edit-22",
+      "kind": "edit",
+      "locale": "sk",
+      "prompt": "Pridaj funkciu zaplatené bez straty pôvodných dát.",
+      "baseline": "Local list app with synthetic Alfa/Beta, prices 10/20, open/done statuses, stable IDs, add/delete and local persistence. Seed fresh context.",
+      "checks": [
+        {
+          "action": "Use the requested new feature.",
+          "expect": "Paid toggle lowers unpaid count by one"
+        },
+        {
+          "action": "Reload the application.",
+          "expect": "Saved records remain consistent with the action."
+        },
+        {
+          "action": "Add TEST-NEW with existing form.",
+          "expect": "Count increases by one without pageerror."
+        }
+      ]
+    },
+    {
+      "id": "edit-23",
+      "kind": "edit",
+      "locale": "sk",
+      "prompt": "Pridaj funkciu výber položiek bez straty pôvodných dát.",
+      "baseline": "Local list app with synthetic Alfa/Beta, prices 10/20, open/done statuses, stable IDs, add/delete and local persistence. Seed fresh context.",
+      "checks": [
+        {
+          "action": "Use the requested new feature.",
+          "expect": "Two selected rows displays count 2"
+        },
+        {
+          "action": "Reload the application.",
+          "expect": "Saved records remain consistent with the action."
+        },
+        {
+          "action": "Add TEST-NEW with existing form.",
+          "expect": "Count increases by one without pageerror."
+        }
+      ]
+    },
+    {
+      "id": "edit-24",
+      "kind": "edit",
+      "locale": "sk",
+      "prompt": "Pridaj funkciu undo zmazania bez straty pôvodných dát.",
+      "baseline": "Local list app with synthetic Alfa/Beta, prices 10/20, open/done statuses, stable IDs, add/delete and local persistence. Seed fresh context.",
+      "checks": [
+        {
+          "action": "Use the requested new feature.",
+          "expect": "Undo restores exactly one row"
+        },
+        {
+          "action": "Reload the application.",
+          "expect": "Saved records remain consistent with the action."
+        },
+        {
+          "action": "Add TEST-NEW with existing form.",
+          "expect": "Count increases by one without pageerror."
+        }
+      ]
+    },
+    {
+      "id": "edit-25",
+      "kind": "edit",
+      "locale": "sk",
+      "prompt": "Pridaj funkciu prázdny stav bez straty pôvodných dát.",
+      "baseline": "Local list app with synthetic Alfa/Beta, prices 10/20, open/done statuses, stable IDs, add/delete and local persistence. Seed fresh context.",
+      "checks": [
+        {
+          "action": "Use the requested new feature.",
+          "expect": "Last row deletion displays empty message"
+        },
+        {
+          "action": "Reload the application.",
+          "expect": "Saved records remain consistent with the action."
+        },
+        {
+          "action": "Add TEST-NEW with existing form.",
+          "expect": "Count increases by one without pageerror."
+        }
+      ]
+    },
+    {
+      "id": "repair-1",
+      "kind": "repair",
+      "locale": "sk",
+      "prompt": "Oprav chybu: import '../hooks' s hooks/index.ts. Zachovaj ostatné funkcie.",
+      "baseline": "Broken synthetic fixture reproducing: import '../hooks' s hooks/index.ts. Reproduce failure before repair.",
+      "checks": [
+        {
+          "action": "Open counter and increment",
+          "expect": "Counter increases by 1 without module resolution error"
+        },
+        {
+          "action": "Reload and repeat primary action.",
+          "expect": "Correct behavior remains and no pageerror occurs."
+        },
+        {
+          "action": "Open main view at 1280px.",
+          "expect": "Main content and keyboard controls remain usable."
+        }
+      ]
+    },
+    {
+      "id": "repair-2",
+      "kind": "repair",
+      "locale": "sk",
+      "prompt": "Oprav chybu: časovač po uspaní používa tick namiesto deadline. Zachovaj ostatné funkcie.",
+      "baseline": "Broken synthetic fixture reproducing: časovač po uspaní používa tick namiesto deadline. Reproduce failure before repair.",
+      "checks": [
+        {
+          "action": "Start 60 s timer; advance browser clock 120 s and emit visibilitychange",
+          "expect": "Remaining is 0, completed count is exactly 1"
+        },
+        {
+          "action": "Reload and repeat primary action.",
+          "expect": "Correct behavior remains and no pageerror occurs."
+        },
+        {
+          "action": "Open main view at 1280px.",
+          "expect": "Main content and keyboard controls remain usable."
+        }
+      ]
+    },
+    {
+      "id": "repair-3",
+      "kind": "repair",
+      "locale": "sk",
+      "prompt": "Oprav chybu: falošné sedenie po opakovanom štarte. Zachovaj ostatné funkcie.",
+      "baseline": "Broken synthetic fixture reproducing: falošné sedenie po opakovanom štarte. Reproduce failure before repair.",
+      "checks": [
+        {
+          "action": "Start pause and restart twice before deadline",
+          "expect": "Completed count remains 0"
+        },
+        {
+          "action": "Reload and repeat primary action.",
+          "expect": "Correct behavior remains and no pageerror occurs."
+        },
+        {
+          "action": "Open main view at 1280px.",
+          "expect": "Main content and keyboard controls remain usable."
+        }
+      ]
+    },
+    {
+      "id": "repair-4",
+      "kind": "repair",
+      "locale": "sk",
+      "prompt": "Oprav chybu: prekrytý nadpis pri 390 px. Zachovaj ostatné funkcie.",
+      "baseline": "Broken synthetic fixture reproducing: prekrytý nadpis pri 390 px. Reproduce failure before repair.",
+      "checks": [
+        {
+          "action": "Open viewport 390x844 and measure rectangles",
+          "expect": "h1 does not overlap fixed header"
+        },
+        {
+          "action": "Reload and repeat primary action.",
+          "expect": "Correct behavior remains and no pageerror occurs."
+        },
+        {
+          "action": "Open main view at 1280px.",
+          "expect": "Main content and keyboard controls remain usable."
+        }
+      ]
+    },
+    {
+      "id": "repair-5",
+      "kind": "repair",
+      "locale": "sk",
+      "prompt": "Oprav chybu: slabý kontrast. Zachovaj ostatné funkcie.",
+      "baseline": "Broken synthetic fixture reproducing: slabý kontrast. Reproduce failure before repair.",
+      "checks": [
+        {
+          "action": "Measure computed text/background colors in both themes",
+          "expect": "Normal text contrast is at least 4.5:1"
+        },
+        {
+          "action": "Reload and repeat primary action.",
+          "expect": "Correct behavior remains and no pageerror occurs."
+        },
+        {
+          "action": "Open main view at 1280px.",
+          "expect": "Main content and keyboard controls remain usable."
+        }
+      ]
+    },
+    {
+      "id": "repair-6",
+      "kind": "repair",
+      "locale": "sk",
+      "prompt": "Oprav chybu: ZIP bez konfigurácie. Zachovaj ostatné funkcie.",
+      "baseline": "Broken synthetic fixture reproducing: ZIP bez konfigurácie. Reproduce failure before repair.",
+      "checks": [
+        {
+          "action": "Click ZIP export and inspect download archive",
+          "expect": "package.json tsconfig.json vite.config.ts and index.html exist"
+        },
+        {
+          "action": "Reload and repeat primary action.",
+          "expect": "Correct behavior remains and no pageerror occurs."
+        },
+        {
+          "action": "Open main view at 1280px.",
+          "expect": "Main content and keyboard controls remain usable."
+        }
+      ]
+    },
+    {
+      "id": "repair-7",
+      "kind": "repair",
+      "locale": "sk",
+      "prompt": "Oprav chybu: dvojité uloženie. Zachovaj ostatné funkcie.",
+      "baseline": "Broken synthetic fixture reproducing: dvojité uloženie. Reproduce failure before repair.",
+      "checks": [
+        {
+          "action": "Double-click Save",
+          "expect": "Exactly one new record exists"
+        },
+        {
+          "action": "Reload and repeat primary action.",
+          "expect": "Correct behavior remains and no pageerror occurs."
+        },
+        {
+          "action": "Open main view at 1280px.",
+          "expect": "Main content and keyboard controls remain usable."
+        }
+      ]
+    },
+    {
+      "id": "repair-8",
+      "kind": "repair",
+      "locale": "sk",
+      "prompt": "Oprav chybu: stratená editácia. Zachovaj ostatné funkcie.",
+      "baseline": "Broken synthetic fixture reproducing: stratená editácia. Reproduce failure before repair.",
+      "checks": [
+        {
+          "action": "Rename Alfa to Gama and reload",
+          "expect": "Gama persists and Alfa is absent"
+        },
+        {
+          "action": "Reload and repeat primary action.",
+          "expect": "Correct behavior remains and no pageerror occurs."
+        },
+        {
+          "action": "Open main view at 1280px.",
+          "expect": "Main content and keyboard controls remain usable."
+        }
+      ]
+    },
+    {
+      "id": "repair-9",
+      "kind": "repair",
+      "locale": "sk",
+      "prompt": "Oprav chybu: NaN súčet. Zachovaj ostatné funkcie.",
+      "baseline": "Broken synthetic fixture reproducing: NaN súčet. Reproduce failure before repair.",
+      "checks": [
+        {
+          "action": "Clear price input",
+          "expect": "Validation appears and total is never NaN"
+        },
+        {
+          "action": "Reload and repeat primary action.",
+          "expect": "Correct behavior remains and no pageerror occurs."
+        },
+        {
+          "action": "Open main view at 1280px.",
+          "expect": "Main content and keyboard controls remain usable."
+        }
+      ]
+    },
+    {
+      "id": "repair-10",
+      "kind": "repair",
+      "locale": "sk",
+      "prompt": "Oprav chybu: negatívny sklad. Zachovaj ostatné funkcie.",
+      "baseline": "Broken synthetic fixture reproducing: negatívny sklad. Reproduce failure before repair.",
+      "checks": [
+        {
+          "action": "Remove 2 from stock 1",
+          "expect": "Stock stays 1 and validation appears"
+        },
+        {
+          "action": "Reload and repeat primary action.",
+          "expect": "Correct behavior remains and no pageerror occurs."
+        },
+        {
+          "action": "Open main view at 1280px.",
+          "expect": "Main content and keyboard controls remain usable."
+        }
+      ]
+    },
+    {
+      "id": "repair-11",
+      "kind": "repair",
+      "locale": "sk",
+      "prompt": "Oprav chybu: filter ničí dáta. Zachovaj ostatné funkcie.",
+      "baseline": "Broken synthetic fixture reproducing: filter ničí dáta. Reproduce failure before repair.",
+      "checks": [
+        {
+          "action": "Toggle open done all filters",
+          "expect": "All restores original count"
+        },
+        {
+          "action": "Reload and repeat primary action.",
+          "expect": "Correct behavior remains and no pageerror occurs."
+        },
+        {
+          "action": "Open main view at 1280px.",
+          "expect": "Main content and keyboard controls remain usable."
+        }
+      ]
+    },
+    {
+      "id": "repair-12",
+      "kind": "repair",
+      "locale": "sk",
+      "prompt": "Oprav chybu: dialóg nevracia fokus. Zachovaj ostatné funkcie.",
+      "baseline": "Broken synthetic fixture reproducing: dialóg nevracia fokus. Reproduce failure before repair.",
+      "checks": [
+        {
+          "action": "Open dialog by keyboard then Escape",
+          "expect": "Focus returns to opening button"
+        },
+        {
+          "action": "Reload and repeat primary action.",
+          "expect": "Correct behavior remains and no pageerror occurs."
+        },
+        {
+          "action": "Open main view at 1280px.",
+          "expect": "Main content and keyboard controls remain usable."
+        }
+      ]
+    },
+    {
+      "id": "repair-13",
+      "kind": "repair",
+      "locale": "sk",
+      "prompt": "Oprav chybu: DPH dvakrát. Zachovaj ostatné funkcie.",
+      "baseline": "Broken synthetic fixture reproducing: DPH dvakrát. Reproduce failure before repair.",
+      "checks": [
+        {
+          "action": "Enter base 100 and test rate 20",
+          "expect": "Total is exactly 120"
+        },
+        {
+          "action": "Reload and repeat primary action.",
+          "expect": "Correct behavior remains and no pageerror occurs."
+        },
+        {
+          "action": "Open main view at 1280px.",
+          "expect": "Main content and keyboard controls remain usable."
+        }
+      ]
+    },
+    {
+      "id": "repair-14",
+      "kind": "repair",
+      "locale": "sk",
+      "prompt": "Oprav chybu: nekonečný spinner. Zachovaj ostatné funkcie.",
+      "baseline": "Broken synthetic fixture reproducing: nekonečný spinner. Reproduce failure before repair.",
+      "checks": [
+        {
+          "action": "Reject save request using browser route",
+          "expect": "Error visible, loading ends, retry enabled"
+        },
+        {
+          "action": "Reload and repeat primary action.",
+          "expect": "Correct behavior remains and no pageerror occurs."
+        },
+        {
+          "action": "Open main view at 1280px.",
+          "expect": "Main content and keyboard controls remain usable."
+        }
+      ]
+    },
+    {
+      "id": "repair-15",
+      "kind": "repair",
+      "locale": "sk",
+      "prompt": "Oprav chybu: pretečenie tabuľky. Zachovaj ostatné funkcie.",
+      "baseline": "Broken synthetic fixture reproducing: pretečenie tabuľky. Reproduce failure before repair.",
+      "checks": [
+        {
+          "action": "Open 390px viewport with long synthetic name",
+          "expect": "Document scrollWidth is at most clientWidth; table scrolls locally"
+        },
+        {
+          "action": "Reload and repeat primary action.",
+          "expect": "Correct behavior remains and no pageerror occurs."
+        },
+        {
+          "action": "Open main view at 1280px.",
+          "expect": "Main content and keyboard controls remain usable."
+        }
+      ]
+    }
+  ]
+}
