@@ -335,7 +335,8 @@ export function shareRouter(
 
     /* CSP wrapperu: frame-ancestors 'none' (anti-clickjacking), connect-src len esm.sh
        (img-src https: však stále dovoľuje odchádzajúce požiadavky na obrázky), object/base/form zakázané. srcdoc iframe dedí
-       túto politiku; samotný obsah má vlastnú meta CSP z kompilátora. */
+       túto politiku; samotný obsah má vlastnú meta CSP z kompilátora. allow-forms iba spustí submit handlery appky;
+       skutočné odoslanie formulára blokuje form-action 'none'. */
     c.header(
       'Content-Security-Policy',
       "script-src 'unsafe-inline' https://esm.sh; style-src 'unsafe-inline' https://esm.sh; img-src data: blob: https:; font-src data: https://esm.sh; connect-src https://esm.sh; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
@@ -439,7 +440,7 @@ export function shareRouter(
 </head>
 <body>
   <div id="frame-container">
-    <iframe id="client-preview-frame" sandbox="allow-scripts" title="${escapedTitle}"></iframe>
+    <iframe id="client-preview-frame" sandbox="allow-scripts allow-forms" title="${escapedTitle}"></iframe>
   </div>
 
   <div id="vorkei-watermark">

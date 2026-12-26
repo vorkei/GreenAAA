@@ -14,7 +14,9 @@ function workerPath(): string {
 }
 
 export interface TypeDiagnostic { file: string; code: number; message: string; line: number | null }
-export interface VerifyResult { ok: boolean; fatal: TypeDiagnostic[]; warnings: TypeDiagnostic[]; reads: string[] }
+/** Použitie natívneho dialógu prehliadača; v izolovanom okne appky je zablokovaný a nič neurobí. */
+export interface BlockedDialog { file: string; kind: 'alert' | 'confirm' | 'prompt'; text: string; line: number }
+export interface VerifyResult { ok: boolean; fatal: TypeDiagnostic[]; warnings: TypeDiagnostic[]; reads: string[]; dialogs: BlockedDialog[] }
 
 export const isFatalDiagnostic = (d: Pick<TypeDiagnostic, 'code'>) =>
   (d.code >= 1000 && d.code < 2000) || FATAL_TS_CODES.has(d.code);
@@ -52,10 +54,10 @@ function runWorker(files: Array<{ path: string; content: string }>): Promise<Ver
       clearTimeout(timer);
       if (code !== 0) return reject(new Error(`verify_failed code=${code} ${err.slice(0, 300)}`));
       try {
-        const parsed = JSON.parse(out) as { diagnostics: TypeDiagnostic[]; reads: string[] };
+        const parsed = JSON.parse(out) as { diagnostics: TypeDiagnostic[]; reads: string[]; dialogs: BlockedDialog[] };
         const fatal = parsed.diagnostics.filter(isFatalDiagnostic);
         const warnings = parsed.diagnostics.filter(d => !isFatalDiagnostic(d));
-        resolve({ ok: fatal.length === 0, fatal, warnings, reads: parsed.reads });
+        resolve({ ok: fatal.length === 0, fatal, warnings, reads: parsed.reads, dialogs: parsed.dialogs });
       } catch { reject(new Error('verify_invalid_output')); }
     });
     child.stdin.end(JSON.stringify({ files, ambientModules: ambientModuleNames() }));

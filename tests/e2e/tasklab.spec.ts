@@ -231,7 +231,7 @@ test('TaskLab warns when storage reads succeed but writes fail', async ({ page }
   await expect(page.getByRole('heading', { name: 'Neuložená úloha' })).toHaveCount(0);
 });
 
-test('TaskLab builder preview reports sandbox storage restriction without crashing', async ({ page }) => {
+test('TaskLab builder preview keeps tasks after a preview refresh without crashing', async ({ page }) => {
   const template = getBlueprint('tasklab');
   if (!template) throw new Error('TaskLab blueprint is missing');
   await page.goto(APP_URL);
@@ -247,8 +247,7 @@ test('TaskLab builder preview reports sandbox storage restriction without crashi
 
   const frame = page.frameLocator('#previewFrame');
   await expect(frame.getByRole('heading', { name: 'Moje úlohy' })).toBeVisible({ timeout: 30_000 });
-  await expect(frame.getByRole('status', { name: 'Upozornenie o ukladaní' }))
-    .toContainText('zmeny sa nemusia zachovať');
+  await expect(frame.getByRole('status', { name: 'Upozornenie o ukladaní' })).toHaveCount(0);
   await expect(page.getByRole('alert', { name: 'Zistená runtime chyba v náhľade' })).toHaveCount(0);
 
   await frame.getByRole('button', { name: 'Odstrániť ukážky' }).click();
@@ -256,6 +255,7 @@ test('TaskLab builder preview reports sandbox storage restriction without crashi
   await frame.getByLabel('Názov *').fill('Sandboxová úloha');
   await frame.getByRole('button', { name: 'Vytvoriť úlohu' }).click();
   await expect(frame.getByRole('heading', { name: 'Sandboxová úloha' })).toBeVisible();
-  await expect(frame.getByRole('status', { name: 'Upozornenie o ukladaní' }))
-    .toContainText('zmeny sa nemusia zachovať');
+  await page.click('#refreshBtn');
+  await expect(frame.getByRole('heading', { name: 'Sandboxová úloha' })).toBeVisible();
+  await expect(frame.getByRole('status', { name: 'Upozornenie o ukladaní' })).toHaveCount(0);
 });

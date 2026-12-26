@@ -12,6 +12,7 @@ import { useStore, conversationContext } from '../../src/stores/useAppStore';
 import { JOB_NOT_CANCELLABLE_NOTICE } from '../../src/stores/slices/jobClientSlice';
 import { JobTransportStatus } from '../../src/features/workspace/JobTransportStatus';
 import type { AgentEvent } from '../../src/services/ai/types';
+import { AI_QUOTA_CHANGED } from '../../src/services/ai/usage';
 import type { GenerateInput } from '../../src/services/ai/client';
 
 vi.mock('../../src/services/ai/client', async original => ({
@@ -89,6 +90,21 @@ describe('transport state machine', () => {
     expect(fetch.mock.calls[1][0]).toBe('/api/agent/jobs/job-1?detail=1');
     expect(t.seen).toEqual(['background', 'idle']);
     expect(iterated).not.toHaveBeenCalled(); // SSE fallback prepared but never opened
+  });
+
+  it('obnoví číslo limitu až po zaúčtovaní úlohy, nie už pri udalosti done', async () => {
+    vi.stubEnv('VITE_AGENT_JOBS_CLIENT', '1');
+    // Server zapíše done do udalostí skôr, než v transakcii odpočíta jednotku a nastaví succeeded.
+    let polls = 0; const states: string[] = [];
+    stubFetch(url => {
+      if (url === '/api/agent/jobs') return Response.json({ job: view('queued', []), replayed: false }, { status: 202 });
+      const state = ++polls < 3 ? 'running' : 'succeeded'; states.push(state);
+      return Response.json(detail(state, [ev.started, ev.done]));
+    });
+    const refreshes: string[] = [], listener = () => refreshes.push(states.at(-1)!);
+    window.addEventListener(AI_QUOTA_CHANGED, listener);
+    try { await collect(runAgentJob(input, new AbortController().signal)); } finally { window.removeEventListener(AI_QUOTA_CHANGED, listener); }
+    expect(refreshes).toEqual(['succeeded']);
   });
 
   it('B: a 200 Idempotent-Replay is a success and never starts a second run', async () => {

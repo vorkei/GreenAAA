@@ -1,6 +1,7 @@
 import { TERMINAL_JOB_STATES } from '../../../shared/agentJobs';
 import { AgentJobError, getAgentJob, type AnyAgentJob } from './jobs';
 import type { AgentEvent } from './types';
+import { notifyAiQuotaChanged } from './usage';
 
 /* Agent 2: transport state machine for one durable agent job.
    idle → streaming (SSE) → reconnecting (backoff) → polling → idle on a terminal job;
@@ -100,6 +101,8 @@ export async function* pollJobEvents(options: PollOptions): AsyncGenerator<Agent
       yield event;
     }
     if (isTerminalState(job)) {
+      // Jednotka sa účtuje v tej istej transakcii ako konečný stav, nie pri udalosti done.
+      notifyAiQuotaChanged();
       for (const event of closingEvents(job, emitted)) yield event;
       onTransport('idle');
       return;

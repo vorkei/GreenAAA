@@ -8,7 +8,7 @@ vi.mock('../../../server/agent/verify', async (orig) => {
     ...actual,
     verifyTypes: async (files: Array<{ path: string; content: string }>) => {
       const fatal = files.filter(f => f.content.includes('missingName')).map(f => ({ file: f.path, code: 2304, message: "Cannot find name 'missingName'.", line: null }));
-      return { ok: fatal.length === 0, fatal, warnings: [], reads: [] };
+      return { ok: fatal.length === 0, fatal, warnings: [], reads: [], dialogs: [] };
     },
   };
 });

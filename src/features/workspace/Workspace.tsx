@@ -18,6 +18,7 @@ import {
   INSPECTOR_TEXT_EDIT_TYPE,
   type InspectedElement
 } from './inspectorBridge';
+import { usePreviewStorage } from './usePreviewStorage';
 import { validateJsx } from '../../services/ai/jsxValidator';
 import {
   injectRuntimeBoundary,
@@ -112,10 +113,12 @@ export function Workspace() {
   const needsCompile = !!snapshot && (st.vfs[snapshot.id] ?? []).some(file => file.name === 'src/main.tsx') && !st.sandboxHtml;
 
   const rawHtml = st.sandboxHtml ?? ('<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0">' + withoutExternalScripts(html ?? '') + '</body></html>');
-  const previewDocument = useMemo(() => {
+  const bridgedHtml = useMemo(() => {
     const withBoundary = injectRuntimeBoundary(rawHtml);
     return injectInspectorBridge(withBoundary, st.editMode);
   }, [rawHtml, st.editMode]);
+  // Importovaný projekt pri zmene karty iframe odpojí; po návrate potrebuje čerstvé dáta.
+  const previewDocument = usePreviewStorage(bridgedHtml, 'previewFrame', previewRevision + (snapshot?.kind === 'git-import' ? ':' + st.tab : ''));
 
   /* Synchronizácia editMode režimu do preview iframe cez postMessage */
   useEffect(() => {
@@ -586,7 +589,7 @@ export function Workspace() {
               {st.sandboxBuilding ? <div className="product-empty" role="status"><span className="spinner" /><h3>Pripravujem tvoj náhľad…</h3><p>Kompilujem súbory projektu.</p><button className="btn-ghost" onClick={st.stopSandbox}>Zrušiť build</button></div> : st.sandboxErrors.length ? <div className="product-empty" role="alert"><h3>Náhľad sa nepodarilo zostaviť.</h3>{st.sandboxErrors.map((error, index) => <p key={index}>{error.file}: {error.message}</p>)}<BuildRepairAction /><button className="btn-ghost" onClick={() => void st.runSandbox()}>Skúsiť znova</button></div> : needsCompile ? <div className="product-empty"><h3>Tvoj projekt je pripravený.</h3><p>Spusti náhľad a vyskúšaj jeho funkcie.</p><button className="btn-primary" onClick={() => void st.runSandbox()}>Spustiť náhľad</button></div> : html && (snapshot?.kind !== 'git-import' || st.tab === 'preview') ? (
                 <div className="device" id="device" style={{ width: deviceW, height: 'calc(100% - 8px)' }}>
                   {/* Compiled HTML keeps CSP form-action 'none'; allow-forms lets local React submit handlers run. */}
-                  <iframe id="previewFrame" key={(st.sandboxHtml ? 'compiled-' : 'html-') + previewRevision} srcDoc={previewDocument} sandbox={st.sandboxHtml ? 'allow-scripts allow-forms' : 'allow-scripts'} title="Live preview" />
+                  <iframe id="previewFrame" key={(st.sandboxHtml ? 'compiled-' : 'html-') + st.projectId + '-' + previewRevision} srcDoc={previewDocument} sandbox={st.sandboxHtml ? 'allow-scripts allow-forms' : 'allow-scripts'} title="Live preview" />
                   {st.generating && (
                     <div className="skeleton show" id="skeleton">
                       <div className="sk-gen"><span className="spinner"></span><span id="skModel">Agent · {st.model}</span></div>
