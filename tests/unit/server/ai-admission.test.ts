@@ -45,7 +45,7 @@ describe('AI quota admission and cancellation through HTTP',()=>{
   it('returns denied quota admissions to local budget and leaves another account available',async()=>{
     for(let i=0;i<10;i++)await quota.consume('alice');
     const budget=new LocalBudgetGuard({maxConcurrent:1,maxRunsPerDay:1}),provider=makeMockProvider(),complete=vi.spyOn(provider,'complete');
-    const app=createApp({},provider,{auth:wiring(),rateLimit:()=>true,budget});
+    const app=createApp({},provider,{auth:wiring(),rateLimit:()=>true,budget,sandbox:sandbox(async()=>({ok:true,html:'<html></html>',errors:[]}) as never)});
     for(let i=0;i<3;i++){const response=await request(app);expect(response.status).toBe(429);expect(await response.json()).toMatchObject({error:'quota_exceeded',quota:{used:10},userId:'alice'});}
     expect(budget.getStats()).toEqual({active:0,admittedToday:0});expect(complete).not.toHaveBeenCalled();
     token=await signToken({sub:'bob',email:'bob@example.test',plan:'free'},secret);
