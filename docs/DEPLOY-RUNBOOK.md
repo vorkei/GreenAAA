@@ -74,22 +74,30 @@ Pamäť: limit 700 MB je v skripte nastavený. Meranie pamäte API s kontrolou t
 rsync -a --delete /root/lov-dist-pred-deployom/ /opt/lov-devil/dist/
 ```
 
-**Chyba sa ukáže až neskôr:** starý obraz zostáva ako `lov-devil-api:previous`. Návrat na neho:
+**Chyba sa ukáže až neskôr:** API, runner a worker sa vracajú spolu, aby zostali z rovnakého commitu. Najprv runner: nový zastav a premenuj, starému zastavenému vráť meno `lov-sandbox-runner-013-d9b279b56f37`, spusti ho a over `/ready` 200. Naraz beží iba jeden. Potom API z odloženého obrazu:
 
 ```bash
 ssh root@2.29.52.59 '
-  docker stop lov-devil-api && docker rename lov-devil-api lov-devil-api-failed
-  docker rename lov-devil-api-previous lov-devil-api 2>/dev/null || true
-  docker start lov-devil-api || docker run -d --name lov-devil-api --restart unless-stopped --network lov-net \
-    -e AGENT_JOBS_WORKER=1 -v lov-devil-sessions:/data/sessions -p 127.0.0.1:8788:8787 \
-    --memory 700m --pids-limit 256 --env-file /opt/lov-devil/.env lov-devil-api:previous
-  cp -p /root/lov-env-pred-deployom /opt/lov-devil/.env
+  set -e
+  docker image inspect lov-devil-api:previous >/dev/null
+  docker rename lov-devil-api lov-devil-api-failed
+  docker stop lov-devil-api-failed
+  docker run -d --name lov-devil-api --restart unless-stopped \
+    --network lov-net --network lov-sandbox-control \
+    --env-file /opt/lov-devil/.env -e AGENT_JOBS_WORKER=1 \
+    -v lov-devil-sessions:/data/sessions -p 127.0.0.1:8788:8787 \
+    --memory 700m --pids-limit 256 --cap-drop ALL --security-opt no-new-privileges:true \
+    lov-devil-api:previous
   rsync -a --delete /root/lov-dist-pred-deployom/ /opt/lov-devil/dist/
-  cp -p /root/lov-nginx-pred-deployom /etc/nginx/sites-available/lov-devil && nginx -t && systemctl reload nginx
+  sleep 10
   curl -sf http://127.0.0.1:8788/api/health'
 ```
 
-Pozor na dva body: starý obraz beží ako root a bez capabilities, takže prepínače `--cap-drop` a `--security-opt` pri ňom vynechaj. Ak `DATABASE_SCHEMA_SHA256` v zálohe `.env` nesedí so starou schémou, použi odtlačok z predošlej verzie (skript ho počíta príkazom `migrate.ts --schema-fingerprint`). Starý obraz bez tohto kroku nemusí naštartovať.
+- Prepínače musia zodpovedať funkcii `start_api` v `deploy/vps-redeploy.sh`. Bez siete `lov-sandbox-control` API nedosiahne na runner a zostavenia zlyhajú.
+- `previous` ukazuje na verziu, ktorá bežala tesne pred posledným spustením skriptu. Pred nasadením ju označ aj vlastným menom, napr. `lov-devil-api:rollback-<commit>`, a pri návrate použi to.
+- Platí pre `1cb0dd8` a novšie, ktoré bežia ako používateľ `node`. Obrazy, ktoré ešte bežali ako root, spúšťaj bez `--cap-drop` a `--security-opt`.
+- `.env` a nginx vracaj zo zálohy iba vtedy, ak sa pri nasadení zmenili. Pred načítaním nginx vždy `nginx -t`, je spoločný aj pre ostatné weby.
+- Ak je v `.env` nastavený `DATABASE_SCHEMA_SHA256` a medzi verziami pribudli migrácie, použi odtlačok vypočítaný starým obrazom (`migrate.ts --schema-fingerprint`).
 
 **Nevracia sa automaticky:** migrácie 029–031. Iba pridávajú stĺpce, tabuľku a väzbu, stará verzia s nimi funguje. Obnova databázy zo zálohy by zahodila všetko zapísané po zálohe, preto je až poslednou možnosťou.
 

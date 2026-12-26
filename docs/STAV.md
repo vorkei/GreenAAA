@@ -11,11 +11,16 @@
 - Model je `mistral-large-latest` s `MISTRAL_REASONING_EFFORT=low`. Codestral sa už nepoužíva.
 - Návrat: verzia `f9319c5` je na serveri pripravená (API obraz `previous`, zastavený runner, worker).
 
+## Čo je v `main`, ale ešte nie v produkcii
+- Na nasadenie je pripravený commit `97c43c4` (27. 12. 2026): bodkované pozadie (PR #26) a P03, správanie vygenerovaných appiek (PR #25 a #27).
+- CI na `97c43c4` je zelené vrátane ručných jobov. Skutočný iPhone (#32) a skutočná AI (#31) sú `NOT TESTED`.
+
 ## Ďalší krok
-1. Uvoľniť miesto na serveri: po nasadení je voľných 2,4 GB, disk plný na 94 %.
-2. Overiť v produkcii prihlásenie, uloženie projektu a čistý build stiahnutého ZIPu.
-3. Interný testovací účet, potom P03 (`docs/MASTER-BACKLOG.md`).
-4. Kontrola starých vetiev upstream a oprava prekrytého nadpisu v tmavom režime pri 390 px (rozhodnutia v `docs/MASTER-BACKLOG.md`, časť 11).
+1. Nasadiť `97c43c4` po samostatnom ÁNO vlastníka a potom aktualizovať tento súbor.
+2. Regresia na skutočnom iPhone (#32).
+3. Spoľahlivé ukladanie projektu (#33), potom ZIP s lockfile (#34) a PWA Ready (#35).
+4. Upratanie testov a CI (#28, #29), aktualizácia balíkov (#36), runner po reštarte (#37).
+5. Oprava prekrytého nadpisu v tmavom režime pri 390 px (rozhodnutia v `docs/MASTER-BACKLOG.md`).
 
 ## Ako projekt spustiť
 Potrebuješ Node.js a npm.
