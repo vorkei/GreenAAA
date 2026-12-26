@@ -652,7 +652,7 @@ export function waitMockDelay(ms: number, signal?: AbortSignal): Promise<void> {
   if (ms <= 0) return Promise.resolve();
   if (signal?.aborted) return Promise.reject(abortError());
   return new Promise((resolve, reject) => {
-    const onAbort = () => { clearTimeout(timer); reject(abortError()); };
+    const onAbort = () => { clearTimeout(timer); console.log(`[mock-ai] zrušené na serveri počas oneskorenia ${ms} ms`); reject(abortError()); };
     const timer = setTimeout(() => { signal?.removeEventListener('abort', onAbort); resolve(); }, ms);
     signal?.addEventListener('abort', onAbort, { once: true });
   });

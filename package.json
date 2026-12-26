@@ -32,7 +32,8 @@
     "ai:intent-eval": "tsx scripts/eval-intent.ts",
     "zip:verify": "tsx scripts/verify-project-zip.ts",
     "billing:preflight": "tsx scripts/billing-preflight.ts",
-    "billing:reconcile-checkout": "tsx scripts/billing-reconcile-checkout.ts"
+    "billing:reconcile-checkout": "tsx scripts/billing-reconcile-checkout.ts",
+    "test:e2e:mobile": "playwright test -c tests/e2e/mobile-web/playwright.config.ts"
   },
   "dependencies": {
     "@codemirror/lang-css": "6.3.1",
