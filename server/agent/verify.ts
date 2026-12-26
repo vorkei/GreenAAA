@@ -15,7 +15,13 @@ function workerPath(): string {
 
 export interface TypeDiagnostic { file: string; code: number; message: string; line: number | null }
 /** Použitie natívneho dialógu prehliadača; v izolovanom okne appky je zablokovaný a nič neurobí. */
-export interface BlockedDialog { file: string; kind: 'alert' | 'confirm' | 'prompt'; text: string; line: number }
+export interface BlockedDialog { file: string; kind: 'alert' | 'confirm' | 'prompt'; text: string; line: number;
+  /** Pomenované miesto volania od vonkajšieho po najbližšie (funkcia, vlastnosť, obsluha prvku). */
+  owner: string[];
+  /** Odtlačok okolitej funkcie bez samotných dialógov. */
+  scope: string;
+  /** V okolitej funkcii nebeží okrem dialógu nič iné, odtlačok preto akciu sám neodlíši. */
+  bare: boolean }
 export interface VerifyResult { ok: boolean; fatal: TypeDiagnostic[]; warnings: TypeDiagnostic[]; reads: string[]; dialogs: BlockedDialog[] }
 
 export const isFatalDiagnostic = (d: Pick<TypeDiagnostic, 'code'>) =>

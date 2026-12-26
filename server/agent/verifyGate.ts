@@ -21,19 +21,25 @@ const DIALOG_REPLACEMENT: Record<BlockedDialog['kind'], string> = {
   alert: 'Nahraď ho správou priamo v stránke (role="status" alebo role="alert") alebo vlastným dialógom v appke.',
   prompt: 'Nahraď ho vlastným dialógom v appke s textovým poľom, tlačidlami na potvrdenie a zrušenie; hodnotu použi až po potvrdení.',
 };
-const dialogProblem = (d: BlockedDialog) => ({ file: d.file, message: `Riadok ${d.line}: natívny ${d.kind}() je v izolovanom okne appky zablokovaný a nič neurobí. ${DIALOG_REPLACEMENT[d.kind]}` });
+const dialogProblem = (d: BlockedDialog) => ({ file: d.file, message: `Riadok ${d.line}: natívny ${d.kind}() je v izolovanom okne appky zablokovaný a nič neurobí. ${DIALOG_REPLACEMENT[d.kind]}${/\.html?$/i.test(d.file) ? ' Kód z HTML presuň do komponentu v src/.' : ''}` });
 
-/** Dialógy, ktoré v pôvodnom projekte neboli. Presunuté volanie alebo zmenený text starého volania v tom istom súbore nie je nové. */
+/* Volanie je staré iba vtedy, keď patrí tej istej akcii: okolitá funkcia či obsluha je okrem dialógu a svojho mena rovnaká.
+   Samotný súbor ani samotný text nestačí. Pri pochybnosti je nové: zbytočná náhrada je menšia škoda než tlačidlo, ktoré nič neurobí. */
+const sameOwner = (a: BlockedDialog, b: BlockedDialog) => a.owner.join('\n') === b.owner.join('\n');
+const SAME_DIALOG: Array<(old: BlockedDialog, now: BlockedDialog) => boolean> = [
+  (a, b) => a.file === b.file && sameOwner(a, b) && a.text === b.text, // nedotknuté
+  (a, b) => a.text === b.text && (!a.bare || (!!a.owner.at(-1) && a.owner.at(-1) === b.owner.at(-1))), // presunuté alebo premenované
+  (a, b) => a.file === b.file && sameOwner(a, b) && (!a.bare || !!a.owner.at(-1)), // zmenený iba text otázky
+];
+
+/** Dialógy, ktoré v pôvodnom projekte neboli. Každé staré volanie ospravedlní najviac jedno nové. */
 function newDialogs(before: BlockedDialog[], after: BlockedDialog[]): BlockedDialog[] {
   const old = [...before];
-  const unmatched = (list: BlockedDialog[], same: (a: BlockedDialog, b: BlockedDialog) => boolean) => list.filter(d => {
-    const at = old.findIndex(o => o.kind === d.kind && same(o, d));
+  return SAME_DIALOG.reduce((rest, same) => rest.filter(d => {
+    const at = old.findIndex(o => o.kind === d.kind && o.scope === d.scope && same(o, d));
     if (at >= 0) old.splice(at, 1);
     return at < 0;
-  });
-  let rest = unmatched(after, (a, b) => a.file === b.file && a.text === b.text);
-  rest = unmatched(rest, (a, b) => a.text === b.text);
-  return unmatched(rest, (a, b) => a.file === b.file);
+  }), after);
 }
 
 function mergeProject(base: ProjectFile[], changes: GateFile[]): ProjectFile[] {

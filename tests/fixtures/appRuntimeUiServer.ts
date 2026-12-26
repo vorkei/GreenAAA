@@ -12,6 +12,8 @@ if (process.env.APP_RUNTIME_UI_FIXTURE !== '1' || process.env.NODE_ENV !== 'test
 const API_PORT = 3022, WEB = 'http://localhost:3023', PUBLIC_PORT = 3024;
 // Pred načítaním serverových modulov: zoznam originov a žiadne zdedené kľúče.
 process.env.GITHUB_ALLOWED_ORIGINS = WEB;
+process.env.SHARE_ENABLED = '1';
+process.env.LOV_APP_URL = `http://127.0.0.1:${API_PORT}`; // /p/ obsluhuje API server, vývojový web ju nepozná
 for (const key of ['MISTRAL_API_KEY', 'OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'DATABASE_URL', 'REDIS_URL', 'STRIPE_SECRET_KEY']) delete process.env[key];
 
 const { dbFromPool } = await import('../../server/db/pool');
