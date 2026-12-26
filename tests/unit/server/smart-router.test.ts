@@ -32,7 +32,9 @@ describe('smart router: deterministic route()', () => {
   it('sends short fix/explain prompts to mistral-small', () => {
     expect(route('Oprav preklep v tlačidle', 'fix', { fileCount: 1 })).toEqual({ model: 'mistral-small', reason: 'short_fix_or_explain', rule: 'short_fix_or_explain' });
     expect(route('Čo robí tento hook?', 'explain')).toMatchObject({ model: 'mistral-small' });
-    expect(route('Pridaj tlačidlo Uložiť', 'generate')).toMatchObject({ model: 'mistral-small', reason: 'short_prompt' });
+    expect(route('Pridaj tlačidlo Uložiť', 'generate', { fileCount: 1 })).toMatchObject({ model: 'mistral-small', reason: 'short_prompt' });
+    // Nová appka (0 súborov) s krátkym zadaním ide na veľký model.
+    expect(route('Pridaj tlačidlo Uložiť', 'generate')).toMatchObject({ model: 'mistral-large', reason: 'code_generation' });
   });
   it('sends architecture keywords, large contexts and long prompts to mistral-large', () => {
     expect(route('Navrhni architektúru multi-tenant rezervačného systému', 'generate')).toMatchObject({ model: 'mistral-large', reason: 'architecture_keywords' });
@@ -42,8 +44,9 @@ describe('smart router: deterministic route()', () => {
   });
   it('routes ordinary code generation to mistral-large and respects boundaries exactly', () => {
     expect(route('Vytvor stránku s cenníkom, tromi kartami a prepínačom mesačne/ročne. ' + 'Detailný popis. '.repeat(20), 'generate')).toMatchObject({ model: 'mistral-large', reason: 'code_generation' });
-    expect(route('a'.repeat(ROUTER_THRESHOLDS.shortPromptChars), 'generate').model).toBe('mistral-small');
-    expect(route('a'.repeat(ROUTER_THRESHOLDS.shortPromptChars + 1), 'generate').model).toBe('mistral-large');
+    expect(route('a'.repeat(ROUTER_THRESHOLDS.shortPromptChars), 'generate', { fileCount: 1 }).model).toBe('mistral-small');
+    expect(route('a'.repeat(ROUTER_THRESHOLDS.shortPromptChars), 'generate').model).toBe('mistral-large');
+    expect(route('a'.repeat(ROUTER_THRESHOLDS.shortPromptChars + 1), 'generate', { fileCount: 1 }).model).toBe('mistral-large');
     expect(route('a'.repeat(ROUTER_THRESHOLDS.fixExplainMaxChars), 'fix').model).toBe('mistral-small');
     expect(route('a'.repeat(ROUTER_THRESHOLDS.fixExplainMaxChars + 1), 'fix').model).toBe('mistral-large');
     expect(route('Oprav chybu', 'fix', { fileCount: ROUTER_THRESHOLDS.fixExplainMaxFiles + 1 }).model).toBe('mistral-large');

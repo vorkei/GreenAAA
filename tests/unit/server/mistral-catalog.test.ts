@@ -58,12 +58,12 @@ describe('verified Mistral model picker', () => {
     }
   });
 
-  it('devstral-latest sa ponúkne len keď ho katalóg obsahuje (completion_chat, nearchivovaný)', async () => {
+  it('devstral-latest sa v ponuke nikdy neobjaví (Mistral ho vypol, pozri lifecycle.ts)', async () => {
     const withDevstral = vi.fn<typeof fetch>(async () => Response.json({
       data: [card('mistral-large-latest'), card('devstral-latest')],
     }));
     expect((await configuredProvidersWithMistralCatalog(env, withDevstral)).catalog().models.map(model => model.id))
-      .toEqual(['mistral', 'devstral']);
+      .toEqual(['mistral']);
     // Katalóg devstral kartu nemá → v ponuke nie je.
     const withoutDevstral = vi.fn<typeof fetch>(async () => Response.json({
       data: [card('mistral-large-latest'), card('mistral-small-latest')],

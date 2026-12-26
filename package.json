@@ -24,6 +24,7 @@
     "db:migrate": "tsx server/db/migrate.ts",
     "github:preflight": "tsx scripts/check-cloud-github.ts",
     "ai:usage-report": "tsx scripts/ai-usage-report.ts",
+    "ai:models-check": "tsx scripts/ai-models-check.ts",
     "product:weekly-report": "tsx scripts/product-weekly-report.ts",
     "auth:log-retention": "tsx scripts/auth-log-retention.ts",
     "account:closure-queue": "tsx scripts/account-closure-queue.ts",

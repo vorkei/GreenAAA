@@ -6,6 +6,7 @@ import {makeProviderTransport,readJson,record} from './http';
 import {ProviderRegistry,type ModelEntry} from './registry';
 import {safeModel} from '../usage/validation';
 import {MAX_AI_MODELS} from '../../shared/aiModels';
+import {lifecycleWarnings,modelStatus,replacementFor} from './lifecycle';
 type ProviderEnv = Readonly<Record<string, string | undefined>>;
 /** MISTRAL_REASONING_EFFORT: prázdne = API predvolené správanie; inak none|low|medium|high (podporu závisí od modelu). */
 function mistralReasoningEffort(env:ProviderEnv):'none'|'low'|'medium'|'high'|undefined{
@@ -14,9 +15,15 @@ function mistralReasoningEffort(env:ProviderEnv):'none'|'low'|'medium'|'high'|un
   if(value==='none'||value==='low'||value==='medium'||value==='high')return value;
   throw new Error('invalid_provider_configuration');
 }
+/** Vypnutý Mistral model v konfigurácii sa nahradí náhradou z lifecycle.ts; varovania idú do logu bez kľúča. */
+function resolveVendorModel(vendor:string,model:string|undefined):string|undefined{
+  if(vendor!=='mistral'||model===undefined)return model;
+  for(const warning of lifecycleWarnings([model]))console.warn('[ai-lifecycle] '+warning);
+  return replacementFor(model);
+}
 const MISTRAL_BASE = 'https://api.mistral.ai/v1';
 const MISTRAL_BASES = new Set([MISTRAL_BASE, 'https://api.eu.mistral.ai/v1', 'https://api.us.mistral.ai/v1']);
-// codestral-latest je zámerne vynechaný: Mistral ho retires 31. 12. 2026 a picker ho už nesmie ponúkať.
+// Vypnuté modely (lifecycle.ts) sa do ponuky nedostanú.
 const MISTRAL_CHOICES = [
   { id: 'mistral-large', model: 'mistral-large-latest', label: 'Mistral Large (architektúra a logika)' },
   { id: 'mistral-small', model: 'mistral-small-latest', label: 'Mistral Small (rýchle úpravy)' },
@@ -24,7 +31,6 @@ const MISTRAL_CHOICES = [
   { id: 'ministral-14b', model: 'ministral-14b-latest', label: 'Ministral 14B' },
   { id: 'ministral-8b', model: 'ministral-8b-latest', label: 'Ministral 8B' },
   { id: 'ministral-3b', model: 'ministral-3b-latest', label: 'Ministral 3B' },
-  { id: 'devstral', model: 'devstral-latest', label: 'Devstral (kód a aplikácie)' },
 ] as const;
 type MistralChoice = (typeof MISTRAL_CHOICES)[number] & { window: number };
 
@@ -41,7 +47,7 @@ function buildRegistry(env:ProviderEnv, fetcher:typeof fetch, mistralChoices: re
     const flag=env['AI_'+vendor.toUpperCase()+'_ENABLED'];
     if(flag!==undefined&&!['0','1'].includes(flag))throw new Error('invalid_provider_configuration');
     if(vendor==='mistral'?flag==='0':flag!=='1')continue;
-    const prefix=vendor.toUpperCase(),key=env[prefix+'_API_KEY'],model=env[prefix+'_MODEL']??(vendor==='mistral'?'mistral-large-latest':undefined);
+    const prefix=vendor.toUpperCase(),key=env[prefix+'_API_KEY'],model=resolveVendorModel(vendor,env[prefix+'_MODEL']??(vendor==='mistral'?'mistral-large-latest':undefined));
     const agentId=vendor==='mistral'?env.MISTRAL_AGENT_ID:undefined;
     if(!key){if(flag==='1')throw new Error('invalid_provider_configuration');continue;}
     if(agentId!==undefined&&!MISTRAL_AGENT_ID_PATTERN.test(agentId))throw new Error('invalid_provider_configuration');
@@ -91,8 +97,9 @@ export async function configuredProvidersWithMistralCatalog(env: ProviderEnv, fe
     if (!Array.isArray(data)) return baseline;
     const cards = data.map(record);
     choices = MISTRAL_CHOICES.flatMap(choice => {
+      if (modelStatus(choice.model) === 'retired') return [];
       // Katalóg môže uvádzať verziu (napr. mistral-large-2512) — matchujeme presné id aj aliasy.
-      // Dostupnosť sa vždy overuje voči oficiálnemu katalógu /v1/models, neháda sa (platí aj pre devstral-latest).
+      // Dostupnosť sa vždy overuje voči oficiálnemu katalógu /v1/models, neháda sa (platí aj pre vypnuté modely).
       const card = cards.find(entry => entry.id === choice.model || (Array.isArray(entry.aliases) && entry.aliases.includes(choice.model)));
       if (!card || card.archived === true || record(card.capabilities).completion_chat !== true ||
           primary.model === choice.model || (Array.isArray(card.aliases) && card.aliases.includes(primary.model))) return [];

@@ -2,11 +2,11 @@
    `route` je čistá funkcia (bez I/O, času a náhody). Fallback ide výhradne cez
    existujúci `resilientProvider` (resilience.ts), takže platí jeho politika:
    partial stream sa nikdy neopakuje a 429 bez Retry-After nie je transient.
-   codestral-latest Mistral retires 31. 12. 2026 — router ho už NIKDY nevyberie
-   (ani ako prvú voľbu, ani ako substitúciu v CASCADE, ani ako available[0]). */
+   Vypnuté modely (lifecycle.ts) router NIKDY nevyberie: ani ako prvú voľbu, ani ako substitúciu, ani ako available[0]. */
 import type { AIProvider } from './types';
 import { ProviderError, type ProviderFailure } from './errors';
 import { resilientProvider, type ProviderUpdate, type ResilienceOptions } from './resilience';
+import { HISTORICAL_ROUTE_MODELS, MODEL_LIFECYCLE, redirectLegacyChoice } from './lifecycle';
 
 export type SmartModelId = 'mistral-small' | 'mistral-large';
 export type RouteMode = 'generate' | 'fix' | 'explain' | 'chat';
@@ -41,22 +41,15 @@ export const ROUTER_THRESHOLDS = Object.freeze({
   longPromptChars: 4000,
   largeContextFiles: 12,
 });
-/** Kaskády obsahujú len podporované modely. Kľúč 'codestral' je legacy alias pre staré
- *  uložené rozhodnutia — vedie rovno na mistral-large (codestral-latest končí 31. 12. 2026),
- *  samotný codestral sa z neho už nikdy nevyberie. */
-export const CASCADE: Readonly<Record<SmartModelId | 'codestral', readonly SmartModelId[]>> = Object.freeze({
+/** Kaskády obsahujú len podporované modely. Staré uložené voľby sa presmerujú v lifecycle.ts. */
+export const CASCADE: Readonly<Record<SmartModelId, readonly SmartModelId[]>> = Object.freeze({
   'mistral-small': Object.freeze(['mistral-small', 'mistral-large'] as const),
   'mistral-large': Object.freeze(['mistral-large', 'mistral-small'] as const),
-  codestral: Object.freeze(['mistral-large', 'mistral-small'] as const),
 });
-/** Legacy alias mapa: starý uložený explicitný výber (napr. 'codestral' v localStorage klienta)
- *  sa ticho preloží na podporovaný model a vráti normálny výsledok namiesto chyby. */
-const LEGACY_MODEL_ALIASES: Readonly<Record<string, SmartModelId>> = Object.freeze({
-  codestral: 'mistral-large',
-});
+/** Vypnuté modely a staré voľby sa riešia výhradne v lifecycle.ts. */
 /** Vyradené id, ktoré router nesmie vybrať za žiadnych okolností (aj keď ho operátorský
  *  registry stále obsahuje v availableModels). */
-const RETIRED_MODEL_IDS: ReadonlySet<string> = new Set(['codestral', 'codestral-latest']);
+const RETIRED_MODEL_IDS: ReadonlySet<string> = new Set([...MODEL_LIFECYCLE.map(entry => entry.model), ...Object.keys(HISTORICAL_ROUTE_MODELS)]);
 /** Podporované router modely (bez legacy kľúčov v CASCADE). */
 const SUPPORTED_MODEL_IDS: readonly SmartModelId[] = Object.freeze(['mistral-small', 'mistral-large']);
 const ARCHITECTURE = [
@@ -64,7 +57,7 @@ const ARCHITECTURE = [
   /\bdatab[aá]z/i, /\bdatabase\b/i, /\bmigr[aá]c/i, /\bmigration/i, /\brefaktor/i, /\brefactor/i, /\bscalab/i, /\b[sš]k[aá]lovat/i,
   /\bdesign system\b/i, /\bevent[- ]driven\b/i, /\bauth(?:entication|orization)?\b/i, /\bautentifik/i, /\bautoriz/i,
 ];
-const isSmartModel = (value: string): value is SmartModelId | 'codestral' => value in CASCADE;
+const isSmartModel = (value: string): value is SmartModelId => value in CASCADE;
 /** Prémiové (drahé) modely; free plán ich od routera nedostane. */
 export const PREMIUM_MODELS: ReadonlySet<string> = new Set(['mistral-large']);
 export const isPremiumModel = (id: string): boolean => PREMIUM_MODELS.has(id);
@@ -76,7 +69,8 @@ function ruleFor(prompt: string, mode: RouteMode, files: number): { model: Smart
   if (length > t.longPromptChars) return { model: 'mistral-large', rule: 'long_prompt' };
   if ((mode === 'fix' || mode === 'explain') && length <= t.fixExplainMaxChars && files <= t.fixExplainMaxFiles)
     return { model: 'mistral-small', rule: 'short_fix_or_explain' };
-  if (length <= t.shortPromptChars && files <= t.fixExplainMaxFiles) return { model: 'mistral-small', rule: 'short_prompt' };
+  // Krátke zadanie smie ísť na Small len k existujúcemu projektu. Nová appka (0 súborov) ide na veľký model aj pri krátkom zadaní.
+  if (files > 0 && length <= t.shortPromptChars && files <= t.fixExplainMaxFiles) return { model: 'mistral-small', rule: 'short_prompt' };
   return { model: 'mistral-large', rule: 'code_generation' };
 }
 
@@ -84,8 +78,8 @@ function ruleFor(prompt: string, mode: RouteMode, files: number): { model: Smart
 export function route(prompt: string, mode: RouteMode = 'generate', context: RouteContext = {}): RouteDecision {
   const available = context.availableModels;
   const rawExplicit = typeof context.explicitModel === 'string' ? context.explicitModel.trim() : '';
-  // Legacy alias: uložený starý výber 'codestral' sa ticho preloží na 'mistral-large'.
-  const explicit = LEGACY_MODEL_ALIASES[rawExplicit] ?? rawExplicit;
+  // Staré uložené voľby (vypnuté modely) sa ticho presmerujú na podporovaný model (lifecycle.ts).
+  const explicit = redirectLegacyChoice(rawExplicit);
   if (explicit && !RETIRED_MODEL_IDS.has(explicit) && (!available || available.includes(explicit)))
     return { model: explicit, reason: 'explicit_user_choice', rule: 'explicit_user_choice' };
   const files = Number.isSafeInteger(context.fileCount) && (context.fileCount as number) > 0 ? (context.fileCount as number) : 0;
@@ -106,7 +100,7 @@ export function route(prompt: string, mode: RouteMode = 'generate', context: Rou
   const substitute = CASCADE[model].find(id => available.includes(id));
   if (substitute === model) return { model, reason: rule, rule };
   if (substitute) return { model: substitute, reason: 'unavailable_substitute', rule };
-  // Posledná možnosť: prvý dostupný model — ale nikdy vyradený codestral.
+  // Posledná možnosť: prvý dostupný model — ale nikdy vypnutý.
   const fallback = available.filter(id => !RETIRED_MODEL_IDS.has(id));
   if (!fallback.length) throw new Error('invalid_model');
   return { model: fallback[0], reason: 'unavailable_substitute', rule };
@@ -114,8 +108,9 @@ export function route(prompt: string, mode: RouteMode = 'generate', context: Rou
 
 /** Kaskáda pre vybraný model (max 3, limit resilience.ts). Neznámy model nemá fallback. */
 export function cascadeFor(model: string, available?: readonly string[]): string[] {
-  const chain = isSmartModel(model) ? [...CASCADE[model]] : [model];
-  return (available ? chain.filter(id => id === model || available.includes(id)) : chain).slice(0, 3);
+  const target = redirectLegacyChoice(model);
+  const chain = isSmartModel(target) ? [...CASCADE[target]] : [target];
+  return (available ? chain.filter(id => id === target || available.includes(id)) : chain).slice(0, 3);
 }
 
 export interface FallbackRecord { from: string; to: string; reason: ProviderUpdate['reason']; cause: ProviderFailure | null; attempt: number }

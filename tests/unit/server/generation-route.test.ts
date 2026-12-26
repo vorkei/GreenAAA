@@ -92,8 +92,10 @@ describe('selectGenerationRoute, flag ON', () => {
   it('without modelId picks by router rules; no configured fallbacks means no router-only cascade', () => {
     const { registry } = smartRegistry();
     const short = selectGenerationRoute(registry, on);
-    expect(short.decision).toEqual({ model: 'mistral-small', reason: 'short_prompt' });
+    expect(short.decision).toEqual({ model: 'mistral-small', reason: 'plan_tier_clamp' });
     expect(short.entries.map(e => e.id)).toEqual(['mistral-small']);
+    // Nová appka (0 súborov) s krátkym zadaním nesmie ísť na Small kvôli dĺžke zadania: pro plán dostane veľký model.
+    expect(selectGenerationRoute(registry, { ...on, plan: 'pro' }).decision).toEqual({ model: 'mistral-large', reason: 'code_generation' });
     const arch = selectGenerationRoute(registry, { ...on, plan: 'pro', prompt: 'Navrhni architektúru multi-tenant aplikácie' });
     expect(arch.decision).toEqual({ model: 'mistral-large', reason: 'architecture_keywords' });
     const fix = selectGenerationRoute(registry, { ...on, prompt: 'Oprav chybu v App.tsx', mode: 'fix', fileCount: 2 });
@@ -147,7 +149,7 @@ describe('selectGenerationRoute, flag ON', () => {
       { id: 'mistral-large', label: 'Mistral Large', provider: large.provider },
     ], ['mistral-medium', 'mistral-large']);
     const picked = selectGenerationRoute(registry, { ...on, plan: 'free' });
-    expect(picked.decision).toEqual({ model: 'mistral-small', reason: 'short_prompt' });
+    expect(picked.decision).toEqual({ model: 'mistral-small', reason: 'plan_tier_clamp' });
     // Neprémiový nakonfigurovaný fallback zostáva, prémiový mistral-large sa pre free plán zahodí.
     expect(picked.entries.map(e => e.id)).toEqual(['mistral-small', 'mistral-medium']);
   });
@@ -220,7 +222,7 @@ describe('/api/agent/generate, flag ON: smart router only without modelId', () =
     const { registry, small, code } = smartRegistry();
     const app = createApp({}, null, { providers: registry, rateLimit: () => true, sandbox: passSandbox, smartRouter: true });
     const events = await sse(await generate(app, {}));
-    expect(events.find(e => e.type === 'run_started')?.route).toEqual({ model: 'mistral-small', reason: 'short_prompt' });
+    expect(events.find(e => e.type === 'run_started')?.route).toEqual({ model: 'mistral-small', reason: 'plan_tier_clamp' });
     expect(small.calls.n).toBeGreaterThan(0);
     expect(code.calls.n).toBe(0);
   });
@@ -265,7 +267,7 @@ describe('durable worker uses the same model choice', () => {
     const job = await store.get('alice', 'job-1');
     expect(job!.state).toBe('succeeded');
     const started = job!.events.find(e => (e as { type: string }).type === 'run_started') as { route?: unknown };
-    expect(started.route).toEqual({ model: 'mistral-small', reason: 'short_prompt' });
+    expect(started.route).toEqual({ model: 'mistral-small', reason: 'plan_tier_clamp' });
     expect(small.calls.n).toBeGreaterThan(0);
     expect(code.calls.n).toBe(0);
   });

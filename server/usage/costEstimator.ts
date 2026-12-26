@@ -2,19 +2,19 @@
    Žiadne live FX API: kurz je konštanta alebo env `AI_USD_EUR_RATE`. Všetko v celých
    mikro-jednotkách (BigInt), zaokrúhľuje sa nahor raz na výpočet, rovnako ako quoteUsage. */
 import { quoteUsage, type PricePolicy, type UnpricedReason } from './pricing';
+import { HISTORICAL_ROUTE_MODELS } from '../providers/lifecycle';
 
 /** Predvolený kurz (1 USD = 0,92 EUR). Prevádzka ho prepíše cez AI_USD_EUR_RATE. */
 export const DEFAULT_USD_EUR_RATE = '0.92';
 const MICRO = 1_000_000n;
 /** Router ids → presný model reportovaný Mistralom (pozri runtime.ts MISTRAL_CHOICES).
- *  Alias 'codestral' → 'codestral-latest' je LEGACY pre historické záznamy o spotrebe
- *  (codestral-latest Mistral retires 31. 12. 2026); staré záznamy musia ostať čitateľné.
+ *  Historické id záznamov o spotrebe sú v lifecycle.ts (HISTORICAL_ROUTE_MODELS); staré záznamy musia ostať čitateľné.
  *  Ceny sa berú VÝHRADNE z operátorskej premennej AI_PRICE_POLICY_JSON podľa oficiálneho
  *  cenníka Mistral (https://docs.mistral.ai/platform/pricing/, overené 2026-12-25) —
  *  v kóde nie sú žiadne hardcodované ceny. */
 export const MODEL_ALIASES: Readonly<Record<string, string>> = Object.freeze({
   'mistral-small': 'mistral-small-latest',
-  codestral: 'codestral-latest',
+  ...HISTORICAL_ROUTE_MODELS,
   'mistral-large': 'mistral-large-latest',
 });
 const RATE_PATTERN = /^(0|[1-9][0-9]{0,2})(\.[0-9]{1,6})?$/;

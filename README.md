@@ -83,7 +83,7 @@ V **dvoch oddelených termináloch** spusti nasledujúce 2 príkazy:
   npm run dev
   ```
 
-Po spustení otvor v prehliadači **http://localhost:5173**. V hornej lište aj v poli promptu je zobrazený vybraný model (napr. `Model: Codestral`), po odoslaní zadania sa automaticky spustí AI agent.
+Po spustení otvor v prehliadači **http://localhost:5173**. V hornej lište aj v poli promptu je zobrazený vybraný model (napr. `Model: Mistral Large`), po odoslaní zadania sa automaticky spustí AI agent.
 
 ### Inštalácia závislostí a verifikácia:
 

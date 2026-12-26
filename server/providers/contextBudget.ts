@@ -3,7 +3,6 @@ export const DEFAULT_CONTEXT_WINDOW=65_536;
 /** Overené okná Mistral modelov (tokeny). Neznámy model ostáva na konzervatívnom predvolenom okne. */
 export const MISTRAL_CONTEXT_WINDOWS:Readonly<Record<string,number>>={
   'mistral-small-latest':262_144,
-  'codestral-latest':256_000,
   'mistral-medium-latest':262_144,
   'mistral-large-latest':1_048_576,
 };
