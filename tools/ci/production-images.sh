@@ -25,7 +25,10 @@ build_all() {
   done
   (cd "$OUT" && sha256sum ./*.tar.gz > SHA256SUMS)
   report "commit $FULL"
-  report "obrazy: $(docker image ls --format '{{.Repository}}:{{.Tag}} {{.ID}} rev={{.Labels}}' | grep "$SHORT" | cut -c1-140 | paste -sd ' ' -)"
+  for img in "$API_IMG" "$RUN_IMG" "$WRK_IMG"; do
+    rev=$(docker image inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$img")
+    report "$img id=$(docker image inspect -f '{{.Id}}' "$img" | cut -c8-19) revision=$rev"
+  done
   cat "$OUT/SHA256SUMS" >> "$REPORT"
 }
 
