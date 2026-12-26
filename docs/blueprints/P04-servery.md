@@ -32,3 +32,6 @@ Počiatočné návrhové limity: worker 2 GB/2 CPU/256 PID/120 s; browser 2 GB, 
 
 ## Dohľad a upozornenia
 Heartbeat 30 s; upozorniť po troch výpadkoch. Fronta: vek najstaršej >120 s/kapacita >80 % 5 min; disk >80 % warning, >90 % stop admission; RAM >85 % 5 min, OOM okamžite; záloha staršia 26 h; mismatch commitu okamžite blokuje prijímanie. Zaznamenať p50/p95 času, chyby a počet reštartov. Externý dohľad mimo oboch serverov. Upozornenie cez existujúci email transport až po implementácii; obsah len job ID a metriky, nikdy zdrojový kód ani tokeny. Obnovu nacvičiť mesačne, alerty deduplikovať a poslať recovery.
+
+## Zohľadnenie aktuálneho nasadenia
+Podľa [STAV.md:9–12](https://github.com/vorkei/GreenAAA/blob/ee6033b91fe030cb8175a61b5e2326c75f4f18f1/docs/STAV.md#L9) beží 1cb0dd8 a API/runner/worker sú z rovnakého commitu. Preflight a export presného commitu už riešia #11, #16, #17; zákaz git replace pridal #23 ([deploy/vps-redeploy.sh:17–47](https://github.com/vorkei/GreenAAA/blob/ee6033b91fe030cb8175a61b5e2326c75f4f18f1/deploy/vps-redeploy.sh#L17)). Pri návrhu presunu tieto poistky zachovať, nevytvárať paralelný deploy mechanizmus. Nové serverové meranie touto reláciou NOT TESTED. Prevádzkový disk sa odvtedy čistil podľa issue #15; staršie údaje o voľnom mieste sú časovo viazané pozorovania, nie dnešná sonda.

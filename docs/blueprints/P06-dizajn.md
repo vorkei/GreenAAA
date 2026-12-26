@@ -66,3 +66,6 @@ A používa Vite CSS import, B oficiálny Tailwind Vite plugin. Zopakovať sedem
 
 ## Tokenový kontrakt
 Do systémových pokynov vložiť iba ID verzie manifestu, 8 semantic tokenov, 27 názvov komponentov a vybraný style ID. Plné API schémy načítať len pre použité komponenty. Návrhový strop +800 input tokenov; presný tokenizer a reálna spotreba NOT TESTED. Neukladať celú dokumentáciu do každého batchu. Súbory základných komponentov pridať deterministicky do scaffold, AI posiela iba odkazy a props. Zmerať zmenu tokens/latency/quality na rovnakom P05 behu pred zavedením.
+
+## Nadviazanie na nový scaffold a meranie
+Main `ee6033b91fe030cb8175a61b5e2326c75f4f18f1` obsahuje spoločný [shared/projectConfig.ts:40–67](https://github.com/vorkei/GreenAAA/blob/ee6033b91fe030cb8175a61b5e2326c75f4f18f1/shared/projectConfig.ts#L40) z #12. Tailwind neskôr doplniť kompatibilne s týmto miestom, nie druhým dopĺňačom konfigurácie. Pre porovnanie použiť dáta v2 z P05 vrátane procesov, reloadu a 390px regresií. Produkcia je 1cb0dd8 podľa [STAV.md:9–12](https://github.com/vorkei/GreenAAA/blob/ee6033b91fe030cb8175a61b5e2326c75f4f18f1/docs/STAV.md#L9); zostavenie CSS, tokeny a browser merania zostávajú NOT TESTED.
