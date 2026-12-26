@@ -58,6 +58,12 @@ const CRM_FILES: VfsFile[] = [
     modified: false
   },
   {
+    // TS6133 probe: an unused top-level local. The export must still build (noUnusedLocals is off in exported projects).
+    name: 'src/unusedProbe.ts',
+    content: 'const unusedProbe = 1;\nexport {};\n',
+    modified: false
+  },
+  {
     name: 'src/main.tsx',
     content: 'import { createRoot } from "react-dom/client";\nimport App from "./App";\nimport "./index.css";\ncreateRoot(document.getElementById("root")!).render(<App />);',
     modified: false
