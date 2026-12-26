@@ -7,13 +7,15 @@
 - **Nástroj na kontrolu modelov:** `npm run ai:models-check` porovná nastavené modely s oficiálnym katalógom Mistral. Negeneruje a kľúč nevypisuje.
 
 ## Čo beží v produkcii
-- `https://lov.vorkei.com` beží na staršej verzii. Na serveri je stále `MISTRAL_MODEL=codestral-latest`. Codestral sa vypne 31. 12. 2026.
-- Nová verzia **zatiaľ nie je nasadená**. Čaká na schválenie vlastníkom (postup v `docs/DEPLOY-RUNBOOK.md`).
+- `https://lov.vorkei.com` beží na commite `1cb0dd8` (nasadené 26. 12. 2026, 19:30 UTC). API, runner aj worker sú z rovnakého commitu. Dôkazy: issue #15.
+- Model je `mistral-large-latest` s `MISTRAL_REASONING_EFFORT=low`. Codestral sa už nepoužíva.
+- Návrat: verzia `f9319c5` je na serveri pripravená (API obraz `previous`, zastavený runner, worker).
 
 ## Ďalší krok
-1. Pred nasadením zmerať pamäť API s kontrolou typov v limite 700 MB a overiť, že build sa zmestí do voľného miesta na serveri.
-2. Po schválení nasadiť: `MISTRAL_MODEL=mistral-large-latest`, `MISTRAL_REASONING_EFFORT=low`, zálohy pred zmenou, health check, jedna generácia a jedna úprava.
-3. Po nasadení: kontrola starých vetiev upstream a oprava prekrytého nadpisu v tmavom režime pri 390 px (rozhodnutia v `docs/MASTER-BACKLOG.md`, časť 11).
+1. Uvoľniť miesto na serveri: po nasadení je voľných 2,4 GB, disk plný na 94 %.
+2. Overiť v produkcii prihlásenie, uloženie projektu a čistý build stiahnutého ZIPu.
+3. Interný testovací účet, potom P03 (`docs/MASTER-BACKLOG.md`).
+4. Kontrola starých vetiev upstream a oprava prekrytého nadpisu v tmavom režime pri 390 px (rozhodnutia v `docs/MASTER-BACKLOG.md`, časť 11).
 
 ## Ako projekt spustiť
 Potrebuješ Node.js a npm.

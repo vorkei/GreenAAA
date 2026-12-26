@@ -88,6 +88,33 @@ describe('deploy: zhoda commitu API, runnera a workera', () => {
     } finally { fs.rmSync(other, { recursive: true, force: true }); }
   });
 
+  it('git replace nepodstrčí pod číslo commitu iný obsah', () => {
+    const project = tempRepo();
+    const work = fs.mkdtempSync(path.join(os.tmpdir(), 'parity-replace-'));
+    try {
+      const rev = git(project, 'rev-parse', 'HEAD');
+      fs.writeFileSync(path.join(project, 'app.txt'), 'podvrhnutý obsah');
+      git(project, '-c', 'user.name=test', '-c', 'user.email=test@example.test', '-c', 'commit.gpgsign=false', 'commit', '-qam', 'iný');
+      const forged = git(project, 'rev-parse', 'HEAD');
+      git(project, 'reset', '-q', '--hard', rev);
+      git(project, 'replace', rev, forged);
+      const bin = path.join(work, 'bin'), sent = path.join(work, 'sent');
+      fs.mkdirSync(bin);
+      const tool = (name: string, body: string) => fs.writeFileSync(path.join(bin, name), `#!/bin/bash\n${body}\n`, { mode: 0o755 });
+      tool('ssh', `case "$*" in *SANDBOX_WORKER_IMAGE*) echo worker:test ;; *) echo ${rev} ;; esac`);
+      tool('npm', 'exit 0');
+      tool('rsync', `args=("$@"); cp -R "\${args[\${#args[@]}-2]}" "${sent}"; exit 7`);
+      const res = spawnSync('bash', [path.join(project, 'deploy/vps-redeploy.sh'), 'test-host'], {
+        encoding: 'utf8', env: { PATH: `${bin}:${process.env.PATH}`, HOME: work, TMPDIR: work },
+      });
+      expect(res.status, res.stdout + res.stderr).toBe(7);
+      expect(fs.readFileSync(path.join(sent, 'app.txt'), 'utf8')).toBe('uložená verzia');
+    } finally {
+      fs.rmSync(project, { recursive: true, force: true });
+      fs.rmSync(work, { recursive: true, force: true });
+    }
+  });
+
   it('na server ide presný obsah commitu, nie neuložené ani nesledované súbory', () => {
     const project = tempRepo();
     const work = fs.mkdtempSync(path.join(os.tmpdir(), 'parity-export-'));
