@@ -1,5 +1,54 @@
 # 🔥 Forge — kompletný backlog
 
+> **Platí nový backlog:** [docs/MASTER-BACKLOG.md](MASTER-BACKLOG.md), verzia 3 z 25. 12. 2026. Tento súbor je archív a už nie je rozhodujúci.
+
+## 📍 Kde sme · 25. 12. 2026
+
+**Stručne:** jadro editora funguje a je široko otestované, ale produkt ešte nie je overený od registrácie po platbu. Žiadny z míľnikov M1–M6 nie je uzavretý. PR #102 je od 25. 12. nasadený v produkcii (`2ab5d38`, migrácie 029–031).
+
+| Rozsah | Lokálne overené | Čiastočne | Otvorené | Spolu |
+|---|---|---|---|---|
+| Must pre M1 (sekcia 3) | 2 | 30 | 4 | 36 |
+| Celý backlog (sekcia 2) | 2 | 50 | 33 | 85 |
+
+Počty vychádzajú z tabuliek v sekcii 2. Nie sú to percentá hotovej práce, položky majú rôznu veľkosť.
+
+**Pribudlo od 8. 11.**
+- Trvalé AI úlohy na pozadí, automatická oprava najviac na tri pokusy a prísnejšia kontrola kódu pred zostavením.
+- Import repozitára z GitHubu, päť štartérov pre frameworky, výber prvku v náhľade a PWA základ.
+- Serverová podpora vlastných domén, trvalá fronta Stripe webhookov a rekonciliácia.
+- Hosting frontendu cez Caddy namiesto Vercelu; produkčná doména `lov.vorkei.com`.
+- Repozitár patrí od 25. 12. účtu `vorkei`; staré odkazy v tomto súbore GitHub presmeruje.
+
+**Nasadené: [PR #102](https://github.com/vorkei/LOV-DEVIL-BUILDER-2026/pull/102)**
+- Overenie e-mailu, obnova hesla, limity prihlasovania, zdieľanie s expiráciou a výmaz účtu.
+- Deploy so zálohou pred migráciami a návratom na predošlú verziu. Migrácie 029–031.
+
+| Kontrola PR #102 | Stav |
+|---|---|
+| Typy, build a jednotkové testy | ✅ CI, 1 793 prešlo |
+| Integračné testy na PostgreSQL 16 | ✅ CI, 201 z 201 |
+| Testy v prehliadači | ✅ CI, React 30 z 30 a staršia verzia 6 zo 6 |
+| Izolácia sandboxu v Dockeri | ✅ CI, 33 z 33 |
+| Skúška nasadenia a návratu | ✅ CI na `aceec0a`: nasadenie, návrat, výpadok databázy s obnovou aj hlavičky Caddy |
+| Stav VPS, záloha a premenné prostredia | ✅ skontrolované 25. 12.; denná záloha má overenú obnovu |
+| Smerovanie `/p/` v nginx na správne API | ✅ nasadené |
+| Živý test: registrácia, prihlásenie, uloženie projektu, náhľad, AI | ✅ testovací účet 25. 12. |
+| Overovací e-mail a obnova hesla | 🟡 odosielanie z `lov.vorkei.com` funguje; čaká kliknutie na odkaz v reálnej schránke |
+
+**Ďalšie kroky v poradí**
+1. Otestovať overovací odkaz a obnovu hesla v reálnej schránke.
+2. Živé publikovanie projektu na verejnú adresu. Zdieľanie zostáva vypnuté.
+3. Uvoľniť miesto na disku servera.
+4. Stripe v testovacom režime: nákup, zmena plánu, zrušenie.
+5. Meranie živej kvality AI, nákladov a času do prvej aplikácie.
+
+**Neoverené v produkcii:** odkazy z e-mailov, publikovanie a platby. Predchádzajúci prehľad: [stav k 16. 12. 2026](BACKLOG-STAV-2026-12-16.md); jeho časť o nepoužívaní GitHub Actions už neplatí.
+
+---
+
+## Denník prírastkov · 7. – 8. 11. 2026
+
 **Kontrakt publikovania · FORGE-601/606 · 8. 11. 2026.** [PR #72](https://github.com/erikbabcan-commits/LOV-DEVIL-BUILDER-2026/pull/72) zosúlaďuje Hono s klientom ForgePublish. Nový pokus vyžaduje UUID v4, súhlas a aktívnu uloženú verziu so vstupom `src/main.tsx`. API vracia `201` pri vytvorení, `413 publish_quota_exceeded` pri prekročení kvóty a `404 not_found` pri nedostupnej úlohe. Prešlo 58 cielených testov a TypeScript. Produkčnou bránou zostáva prihlásený tok Lovable → Cloud → Hono → verejný artefakt s HTTP 200.
 
 
@@ -63,14 +112,16 @@
 **Mesačná spotreba publikovaní · FORGE-804 · 7. 11. 2026.** Backend `7f10413` je aktívny na VPS od 19:40 UTC. `GET /api/ai-usage` vracia počet úspešných publikovaní prihláseného účtu za rovnaké UTC obdobie ako tokeny. Na PostgreSQL 16 aj 18 prešlo 170 testov. Izolovaný VPS test s dvoma účtami overil hranice obdobia, ochranu pred anonymným prístupom a dostupnosť AI metrík pri chybe publish dotazu. Pri výmene obrazu sa obnovila health odpoveď za 3,25 sekundy a prešla aj systemd recovery kontrola. Aktívne porty a Nginx konfigurácia zostali zachované. Frontendová zmena čaká v kandidátovi Lovable. Prihlásený produkčný Cloud tok zostáva neoverený. [Backend PR](https://github.com/erikbabcan-commits/LOV-DEVIL-BUILDER-2026/pull/29) · [Frontend kandidát](https://github.com/erikbabcan-commits/vorkeeei/pull/11).
 
 **Cieľ:** plnohodnotný AI editor s reálnym hostingom a plateným predplatným.
-**Stav:** lokálne overený pilot a nové UI v hostovanom live preview; žiadny z míľnikov M1–M6 nie je uzavretý.
+**Stav k 8. 11. 2026:** lokálne overený pilot a nové UI v hostovanom live preview; žiadny z míľnikov M1–M6 nie je uzavretý.
 **Cieľ je znovu aktívny:** pokračujeme podľa pôvodného backlogu. Aktuálna priorita je
 dokončiť živé Cloud → Hono prepojenie a WS-19 aktiváciu; lokálne testy ani UI prenos
 nenahrádzajú prvý úplný produkčný workflow.
 
 ---
 
-## 0. Aktuálny stav
+## 0. Podrobný stav podľa oblastí
+
+> Základ tejto sekcie je z novembra 2026. Aktuálny súhrn je v časti [Kde sme](#-kde-sme--25-12-2026).
 
 ### Implementované a zostávajúce časti
 
@@ -78,13 +129,13 @@ nenahrádzajú prvý úplný produkčný workflow.
 |---|---|---|
 | AI engine | Mistral/OpenAI/Anthropic adaptéry, výber modelu, SSE, cancel, ohraničený retry/failover, intent a správa kontextu | Živá kvalita, latencia a presnosť na eval sete; finálne prevádzkové zapnutie |
 | AI zmeny a história | Source-bound patche, skutočný diff, schválenie do nemennej verzie, restore a build-error repair | Živé regresné evaly, plnohodnotné branches/merge a produkčný publish |
-| Šablóny | 12 React/TypeScript štartovacích projektov, branding, wizard a kontrola zdrojov pred použitím | Fullstack blueprinty s reálnou DB/auth, širšie parametre a komunitné funkcie |
+| Šablóny | 19 React/TypeScript projektov a 5 štartérov pre frameworky, branding, wizard a kontrola zdrojov pred použitím | Fullstack blueprinty s reálnou DB/auth, širšie parametre a komunitné funkcie |
 | Súborový editor | Lokálne overené CodeMirror, koncepty, ručné verzie a textové CRUD/import/drop; produkčný kód je prenesený do Lovable editora | Sémantický TS/lint/format, binárne prílohy a úplné živé overenie editora; verejná aktualizácia zatiaľ neprebehla |
 | Projekty a kvóty | Účtovo oddelená IndexedDB, ručný serverový save/open, CAS, nemenná história, 30-dňový kôš/obnova, kapacitné a AI limity | Automatický sync, fyzická retencia, potvrdený legacy import, tímy a RBAC |
 | ZIP a GitHub | Skutočný ZIP aktuálnej/historickej verzie; lokálny Cloud GitHub BFF, prepare/confirm, ledger a read-only obnova výsledku | Aktivácia nového hostovaného Cloud toku a skutočný export aplikáciou do GitHubu |
 | Billing | Default OFF; explicitný test/live režim s DB pinom, podpísané webhooky, idempotencia, čerstvé DB oprávnenia; Cloud billing BFF a moderný panel; operátorská obnova evidovaného sandbox Checkout | Aktivácia a živé overenie nového toku, skutočné Stripe nastavenie a platba, manuálne preverenie nezaznamenaných relácií, dane/faktúry a dunning/refundy |
 | Sandbox a publish | Compile-only izolácia; obe UI používajú skutočný statický publish job zo serverového snapshotu do nemenného HTML na oddelenom verejnom listeneri; lokálne HTTP 200 a samostatný TLS sslip.io vstup overené | Produkčný Publish z prihláseného Lovable až po verejný artefakt HTTP 200, CDN/custom domains, retencia a rollback publikácie; fullstack runtime, HMR, ľubovoľné npm balíčky a produkčná tenant izolácia |
-| Auth | Cookie auth a Cloud Google prihlásenie majú implementované/overené čiastkové toky | Kompletné email verify/reset flow, nasadenie nového hybridu, organizácie a 2FA aplikácie |
+| Auth | Cookie auth a Cloud Google prihlásenie majú implementované/overené čiastkové toky | Nasadenie overenia e-mailu a obnovy hesla z PR #102, nasadenie nového hybridu, organizácie a 2FA aplikácie |
 | Prevádzka | Obnova zálohy na Macu, overená schéma 001–013, skutočný izolovaný compile a automatická obnova runnera/API. Basic-chránený produkčný proxy používa 8788, návratové API na 8787 je zdravé a oddelený artifact host má TLS | Cloud owner binding a Basic transport s konkrétnym schválením, prihlásený Cloud E2E, plný VPS reboot test, ACME renewal a DR/SLA |
 
 Hlavný React frontend v `src/` a moderný Lovable frontend sa spúšťajú samostatne.
@@ -836,9 +887,9 @@ Pôvodné odhady zostávajú orientačné, nie sú odhadom zostávajúcej práce
 
 ### 🤖 Epik 1 — AI Engine (FORGE-1xx) · M1 · **P0**
 
-| ID | Položka | Akceptačné kritériá | Odhad | Stav k 6. 11. 2026 |
+| ID | Položka | Akceptačné kritériá | Odhad | Stav (6. 11. 2026, ak nie je uvedené inak) |
 |---|---|---|---|---|
-| 101 | Provider-agnostické LLM API (Mistral/OpenAI/Anthropic) + failover | výber modelu v UI reálne prepína model; fallback pri výpadku; latencia < 15 s do prvého tokenu | L | Čiastočne — adaptéry/model/retry/failover; živá kvalita a <15 s neoverené |
+| 101 | Provider-agnostické LLM API (Mistral/OpenAI/Anthropic) + failover | výber modelu v UI reálne prepína model; fallback pri výpadku; latencia < 15 s do prvého tokenu | L | Čiastočne — adaptéry, model, retry a failover; smart router je za vypnutým prepínačom. Živá kvalita a <15 s neoverené (25. 12.) |
 | 102 | Streaming odpovedí do chatu (SSE/WebSocket) | tokeny píšu priebežne, cancel tlačidlo funguje | M | Čiastočne — SSE/cancel lokálne overené; živý produkčný tok otvorený |
 | 103 | Multi-file codegen (React/Vite projekt, nielen single-file HTML) | AI vráti zoznam súborov + obsah; explorer ich zobrazí | L | Lokálne overené — multi-file → VFS → review/compile; kvalita živého codegen otvorená |
 | 104 | Diff-based editácie (patch existujúceho kódu, nie celá regenerácia) | zmena „pfarbu tlačidla" upraví 1 súbor; Diff tab ukazuje reálny diff | L | Čiastočne — presné patche, diff a approval; živé regresné evaly chýbajú |
@@ -849,11 +900,11 @@ Pôvodné odhady zostávajú orientačné, nie sú odhadom zostávajúcej práce
 
 ### 🧩 Epik 2 — Codegen & runtime (FORGE-2xx) · M1–M3 · **P0**
 
-| ID | Položka | Akceptačné kritériá | Odhad | Stav k 6. 11. 2026 |
+| ID | Položka | Akceptačné kritériá | Odhad | Stav (6. 11. 2026, ak nie je uvedené inak) |
 |---|---|---|---|---|
 | 201 | Sandbox preview pre fullstack (WebContainers/Firecracker) — **otvorené; WS-4 dokončuje iba compile izoláciu** | `npm install`, dev server, HMR beží v prehliadači/VM izolovane | XL | Otvorené — WS-4 overuje compile-only izoláciu, nie fullstack/HMR |
 | 202 | Build pipeline (Vite) + produkčný build | „Publish" najprv prejde reálnym buildom; chyby sa zobrazia v Console | L | Čiastočne — compile/repair a statický publish job so stavom/chybami; všeobecný produkčný Vite pipeline chýba |
-| 203 | Závislosti: npm balíčky na želanie | „pridaj recharts" → AI prida + nainštaluje | M | Otvorené |
+| 203 | Závislosti: npm balíčky na želanie | „pridaj recharts" → AI prida + nainštaluje | M | Čiastočne — náhľad vie načítať npm balíčky cez ESM import mapy; skutočná inštalácia a produkčný build s nimi chýbajú (25. 12.) |
 | 204 | Databáza ako služba (tabuľky, seed, migrácie) | AI navrhne schému, UI editor tabuliek, data browser | XL | Otvorené |
 | 205 | Auth šablóny pre vygenerované appky (login/register/OAuth) | 1 klik = funkčný login nad Forge DB | L | Otvorené |
 | 206 | Serverless funkcie / API routes | „pridaj endpoint /api/orders" → beží v produkcii | L | Otvorené |
@@ -861,28 +912,28 @@ Pôvodné odhady zostávajú orientačné, nie sú odhadom zostávajúcej práce
 
 ### 🖥️ Epik 3 — Editor (FORGE-3xx) · M2 · **P0**
 
-| ID | Položka | Akceptačné kritériá | Odhad | Stav k 6. 11. 2026 |
+| ID | Položka | Akceptačné kritériá | Odhad | Stav (6. 11. 2026, ak nie je uvedené inak) |
 |---|---|---|---|---|
 | 301 | File explorer (strom súborov, add/rename/delete/upload) | plná správa súborov, drag & drop | L | Lokálne overené — textové CRUD/import/drop; kód prenesený do hostovaného editora, živý CRUD tok ešte neoverený |
 | 302 | Monaco/CodeMirror editor (highlight, autocomplete, TS) | editácia = recompile náhľad; chyby inline | L | Čiastočne — CodeMirror/koncepty/inline build chyby; sémantický TS/lint/format chýba |
 | 303 | Git-like verzovanie: commity, branches, merge/rollback | snapshoty sú de facto commity; restore + diff + fork vetiev | XL | Čiastočne — nemenné verzie, parent/diff/restore; branches a merge chýbajú |
-| 304 | Visual Edit mode → reálne CSS patche | klik na element = AI/JSON patch, nie len hover highlight | L | Otvorené |
+| 304 | Visual Edit mode → reálne CSS patche | klik na element = AI/JSON patch, nie len hover highlight | L | Čiastočne — klik na prvok ho pridá do kontextu promptu a text sa dá upraviť priamo; CSS patche chýbajú (25. 12.) |
 | 305 | Reálna Dev console (logy, chyby, sieť z preview) | Console tab = živé logy runtime, nie mock zoznam | M | Čiastočne — kompilácia, výpisy a chyby z izolovaného náhľadu, hlásenia CSP. Úplný sieťový prehľad a hostované overenie zostávajú otvorené |
 | 306 | Komponent library („insert component": navbar, footer, formulár…) | vloženie bez rozbitia layoutu | M | Otvorené |
 | 307 | Breakpoints & device frames + režim „reálne zariadenie" | existujúce viewporty + otvorenie v novom tabe (mimo sandboxu) | S | Čiastočne — viewporty a mobilné panely; celý tok na reálnom zariadení neoverený |
-| 308 | Linting + autoformát + TS strict check | chyby v editore, nie až pri builde | M | Otvorené |
+| 308 | Linting + autoformát + TS strict check | chyby v editore, nie až pri builde | M | Čiastočne — kontrola JSX a chyby buildu v editore; formátovanie a úplná TS kontrola chýbajú (25. 12.) |
 
 ### 🧱 Epik 4 — Blueprinty (FORGE-4xx) · M2 · **P0** *(explicitne požadované)*
 
 Blueprint = **parameterizovateľná šablóna celej aplikácie** (nič mock — reálny projekt s DB, auth, stránkami), ktorá sa vygeneruje na 1 klik.
 
-| ID | Položka | Akceptačné kritériá | Odhad | Stav k 6. 11. 2026 |
+| ID | Položka | Akceptačné kritériá | Odhad | Stav (6. 11. 2026, ak nie je uvedené inak) |
 |---|---|---|---|---|
 | 401 | Blueprint formát + runtime | metadata: stack, screens, DB schéma, env, sekcie AI promptov; verzie blueprintu | L | Čiastočne — formát 12 frontend šablón; fullstack metadata/DB/auth chýbajú |
-| 402 | Štartovacia galéria (12+): SaaS starter, e-shop, blog+CMS, rezervačný systém, CRM, portfólio, members area, AI chatbot, invoicing, event registrácia, job board, recipes/fándž | každý blueprint: živý demo, zoznam funkcií, stack, čas „do appky" < 60 s | XL | Čiastočne — 12 zostaviteľných frontend projektov; živé fullstack demá chýbajú |
+| 402 | Štartovacia galéria (12+): SaaS starter, e-shop, blog+CMS, rezervačný systém, CRM, portfólio, members area, AI chatbot, invoicing, event registrácia, job board, recipes/fándž | každý blueprint: živý demo, zoznam funkcií, stack, čas „do appky" < 60 s | XL | Čiastočne — 19 frontend šablón a 5 štartérov pre frameworky; všetkých 24 sa zostavilo v izolovanom Dockeri v CI. Živé fullstack demá chýbajú (25. 12.) |
 | 403 | Blueprint wizard | výber → parametre (brand, logo, farby, jazyk, mená entít) → AI doladí → hotovo | M | Čiastočne — názov/farba a review; logo/jazyk/entity/AI parameterizácia neúplné |
 | 404 | Blueprint forking / „Remix" | remix uloží kópiu do môjho účtu ako nový projekt | S | Otvorené |
-| 405 | Private blueprinty (Pro/Business) | tím si uloží vlastný blueprint + interné šablóny | M | Otvorené |
+| 405 | Private blueprinty (Pro/Business) | tím si uloží vlastný blueprint + interné šablóny | M | Čiastočne — serverové API oddelené podľa vlastníka; v hlavnom UI ani pre tímy nie je (25. 12.) |
 | 406 | Komunitná galéria + moderácia | publish blueprintu, hodnotenie, tagy, „trending" | L | Otvorené |
 | 407 | Marketplace + revenue share (M6) | predaj platených blueprintov, 80/20 split, payouts | XL | Otvorené |
 | 408 | Blueprint analýza: usage → optimalizácia konverzie | miera „blueprint → publish" per šablóna | M | Otvorené |
@@ -891,7 +942,7 @@ Blueprint = **parameterizovateľná šablóna celej aplikácie** (nič mock — 
 
 Systémové prompty = jadro produktu. Verziované, testované, A/B.
 
-| ID | Prompt pack | Účel / akceptačné kritériá | Odhad | Stav k 6. 11. 2026 |
+| ID | Prompt pack | Účel / akceptačné kritériá | Odhad | Stav (6. 11. 2026, ak nie je uvedené inak) |
 |---|---|---|---|---|
 | 501 | **P1 — Master Builder Prompt** | plánovanie (Agent Mode kroky), brand konzistencia, dizajn systém, slovenčina/angličtina podľa používateľa; vždy najprv plán, potom kód, potom zhrnutie | M | Čiastočne — plán/code/review workflow; celý pack a živá kvalita neoverené |
 | 502 | **P2 — Iterate/Edit Prompt** | zmeny len v dotknutých súboroch, zachovať fungujúce časti, stručné vysvetlenie zmien | M | Čiastočne — source-bound iterate patche; živé regresné evaly chýbajú |
@@ -920,20 +971,20 @@ Pravidlá:
 
 ### 🚀 Epik 6 — Hosting & publish (FORGE-6xx) · M1 · **P0**
 
-| ID | Položka | Akceptačné kritériá | Odhad | Stav k 6. 11. 2026 |
+| ID | Položka | Akceptačné kritériá | Odhad | Stav (6. 11. 2026, ak nie je uvedené inak) |
 |---|---|---|---|---|
 | 601 | Reálny deploy na CDN + `*.forge.app` subdoména | publish z demo → reálna URL, HTTP 200, SSL, global CDN | L | Čiastočne — lokálny statický Publish z oboch UI, compiler/artefakt/HTTP 200; produkčné HTTPS, CDN a doména neaktivované |
-| 602 | Custom domains + auto SSL (Let's Encrypt) | „pripoj doménu" = 2 DNS záznamy, validácia, cert automaticky | M | Otvorené |
+| 602 | Custom domains + auto SSL (Let's Encrypt) | „pripoj doménu" = 2 DNS záznamy, validácia, cert automaticky | M | Čiastočne — server vie doménu zaregistrovať, overiť a uvoľniť; automatický certifikát a UI v hlavnom frontende chýbajú (25. 12.) |
 | 603 | Preview deployments (per commit/branch) | každá verzia má vlastnú URL; produkcia sa mení len „Promote" | M | Čiastočne — zverejnené snapshoty majú vlastnú URL a cieľ stálej adresy sa prepína výslovne. Automatické buildy vetiev a produkčný tok zostávajú otvorené. |
 | 604 | Rollback deployment na predchádzajúcu verziu | 1 klik, < 30 s | S | Čiastočne — lokálny návrat jedným kliknutím na stálej adrese prešiel aj pri plnej verejnej fronte. Lovable draft umožňuje adresu skopírovať, vrátane ručnej možnosti pri odmietnutí schránky. Produkčné meranie zostáva otvorené. |
-| 605 | Export: ZIP + GitHub (push do repo) | súčasný „Export ZIP" musí vrátiť reálny projekt | M | Čiastočne — skutočný ZIP oboch UI, lokálny GitHub ledger/recovery; nový hosted/live export neoverený |
+| 605 | Export: ZIP + GitHub (push do repo) | súčasný „Export ZIP" musí vrátiť reálny projekt | M | Čiastočne — ZIP, GitHub export a import repozitára do editora; živý export z produkcie neoverený (25. 12.) |
 | 606 | Build statusy + logy v publish flow | súčasný modal so 4 krokmi napojený na reálny pipeline stav | S | Čiastočne — Lovable draft zobrazuje štyri kroky podľa overeného stavu Hono a sanitizovanú diagnostiku kompilátora. Produkčný tok a prevádzkové logy zostávajú otvorené. |
 
 ### 🔐 Epik 7 — Auth & organizácie (FORGE-7xx) · M1 · **P0**
 
-| ID | Položka | Akceptačné kritériá | Odhad | Stav k 6. 11. 2026 |
+| ID | Položka | Akceptačné kritériá | Odhad | Stav (6. 11. 2026, ak nie je uvedené inak) |
 |---|---|---|---|---|
-| 701 | Registrácia/login: e-mail+heslo, Google, GitHub | heslá bcrypt/argon2, e-mail verify, reset hesla | M | Čiastočne — cookie auth a Cloud Google login. Lovable draft rozlíši platný účet bez väzby na VPS. Mobilný sandbox overil načítanie modelov po explicitnom prepojení syntetickej identity v rovnakej relácii. Živý hybrid tok a overenie všetkých prihlasovacích metód zostávajú otvorené. |
+| 701 | Registrácia/login: e-mail+heslo, Google, GitHub | heslá bcrypt/argon2, e-mail verify, reset hesla | M | Čiastočne — cookie auth a Cloud Google login. Lovable draft rozlíši platný účet bez väzby na VPS. Mobilný sandbox overil načítanie modelov po explicitnom prepojení syntetickej identity v rovnakej relácii. Živý hybrid tok a overenie všetkých prihlasovacích metód zostávajú otvorené. Pribudlo overenie e-mailu a obnova hesla (25. 12., PR #102, nenasadené). |
 | 702 | 2FA (TOTP) | Pro+ feature | S | Otvorené |
 | 703 | Organizácie & tímy, role (owner/admin/editor/viewer) | pozvánky e-mailom, RBAC na projektoch | L | Otvorené — tímy, pozvánky a role nad rámec jednotlivého vlastníka chýbajú |
 | 704 | Prenos vlastníctva projektu, mazanie s grace period | soft-delete 30 dní | S | Čiastočne — 30-dňový kôš/obnova; prenos vlastníctva a fyzická retencia chýbajú |
@@ -941,14 +992,14 @@ Pravidlá:
 
 ### 💳 Epik 8 — Billing & predplatné (FORGE-8xx) · M1 · **P0** *(jadro obchodného cieľa)*
 
-| ID | Položka | Akceptačné kritériá | Odhad | Stav k 6. 11. 2026 |
+| ID | Položka | Akceptačné kritériá | Odhad | Stav (6. 11. 2026, ak nie je uvedené inak) |
 |---|---|---|---|---|
 | 801 | Stripe: mesačné + ročné plány, 14-dňový trial | upgrade/downgrade/cancel self-service, proration | L | Čiastočne — default OFF, explicitný test/live režim s DB pinom, Cloud panel/Checkout/Portal a read-only preflight; skutočná konfigurácia, platba a portál/proration otvorené |
 | 802 | Pricing page (SK/EN) + plán porovnanie | jasné limity, FAQ, „najpopulárnejší" badge | S | Čiastočne — Lovable draft má SK/EN porovnanie a FAQ. Prihlásený používateľ vidí overené ceny a svoj plán. Testovacie ceny sú označené. Pri vypnutých platbách alebo odpovedi pre cudzí účet sa cena nezobrazí. Produkčný cenník a Checkout zostávajú otvorené. |
 | 803 | Feature gating + usage limits (middleware) | limit dosiahnutý = upsell, nie tvrdá stena (soft limit + upozornenie) | M | Čiastočne — Free 10 / Pro 200, čerstvý DB plán, kapacita a 80 % warning; ostatné entitlements otvorené |
 | 804 | Usage metering dashboard (generácie, tokeny, blueprinty, deploys) | zákazník vidí spotrebu v reálnom čase (rozšíri /editor) | M | Čiastočne — Lovable draft zobrazuje AI úlohy, tokeny, úspešné publikovania a aktuálnu kapacitu projektov vrátane koša. Mobilný test pri 320 px overil oddelenie účtov a chybový stav úložiska. Meranie blueprintov a hostované overenie zostávajú otvorené. |
 | 805 | Fakturácie: DPH/EU B2B reverse charge, IČO/DIČ, stiahnutie faktúr | daňovo korektné pre SK/EU | M | Čiastočne — read-only preflight kontroluje históriu faktúr v Stripe portáli. Schválený sandbox zatiaľ nemá aktívnu predvolenú konfiguráciu. DPH a overenie stiahnutia faktúry zostávajú otvorené. |
-| 806 | Dunning (neúspešné platby), refund flow, legal (GDPR, ToS, DPA) | automatické e-maily, compliance | M | Čiastočne — Lovable draft pri nezaplatenej faktúre nasmeruje používateľa do portálu Stripe. Automatické e-maily a refundy zostávajú otvorené. |
+| 806 | Dunning (neúspešné platby), refund flow, legal (GDPR, ToS, DPA) | automatické e-maily, compliance | M | Čiastočne — trvalá fronta webhookov, rekonciliácia a odklad pri neúspešnej platbe; automatické e-maily, refundy a právne texty chýbajú (25. 12.) |
 | 807 | Seat billing pre Business plán | pridať/odobrať člena mení fakturu pro rata | M | Otvorené |
 | 808 | Affiliate/partner rabaty (M6) | referral link, provízia 20 % 12 mesiacov | M | Otvorené |
 
@@ -974,29 +1025,29 @@ serverovej konfigurácie; žiadne predplatné sa teraz nepredáva.
 
 ### 👥 Epik 9 — Kolaborácia (FORGE-9xx) · M4 · P1
 
-| ID | Položka | Akceptačné kritériá | Odhad | Stav k 6. 11. 2026 |
+| ID | Položka | Akceptačné kritériá | Odhad | Stav (6. 11. 2026, ak nie je uvedené inak) |
 |---|---|---|---|---|
 | 901 | Realtime multi-user edit (CRDT/Yjs) | 2+ ľudia bez konfliktov, prítomnosť (avatary) | XL | Otvorené |
 | 902 | Komentáre v preview (annotácia na elemente) | klik = koment, thread, resolve; AI odpovedá na koment | L | Otvorené |
-| 903 | Share linky: view / comment / edit s expiráciou | prístup bez účtu pre view | M | Otvorené |
+| 903 | Share linky: view / comment / edit s expiráciou | prístup bez účtu pre view | M | Čiastočne — odkaz iba na čítanie s expiráciou, kvótou a odvolaním; v produkcii zámerne vypnuté cez `SHARE_ENABLED`. Komentáre a úpravy chýbajú (25. 12.) |
 | 904 | Activity feed + audit log | kto čo kedy (zákaz aj pre Enterprise audit) | M | Otvorené |
 | 905 | Approvals: publish len so súhlasom roly | Enterprise workflow | M | Otvorené |
 
 ### 🛡️ Epik 10 — Security & compliance (FORGE-10xx) · M1 (základ) / M5 · P0/P1
 
-| ID | Položka | Akceptačné kritériá | Odhad | Stav k 6. 11. 2026 |
+| ID | Položka | Akceptačné kritériá | Odhad | Stav (6. 11. 2026, ak nie je uvedené inak) |
 |---|---|---|---|---|
-| 1001 | Sandbox izolácia (žiadny prístup k dátam iných zákazníkov) — **otvorené; overený compile základ WS-4** | pentestom overené; egress filter | XL | Otvorené — compile-only Docker základ overený; tenant pentest/širší egress/fullstack chýbajú |
+| 1001 | Sandbox izolácia (žiadny prístup k dátam iných zákazníkov) — **otvorené; overený compile základ WS-4** | pentestom overené; egress filter | XL | Otvorené — compile-only Docker základ overený, 33 z 33 testov v CI (25. 12.); tenant pentest/širší egress/fullstack chýbajú |
 | 1002 | Prompt injection ochrana (P8) + content moderácia uploadov | eval: < 2 % prienik | M | Otvorené |
 | 1003 | Šifrovanie secrets vault (KMS), rotácia kľúčov | audit: secrets nikdy v logoch | M | Otvorené — všeobecný KMS vault a rotácia chýbajú; OAuth session majú samostatné šifrovanie |
-| 1004 | Rate limiting + abuse monitoring per účet/IP | anti-scraper, anti-mining | M | Čiastočne — rate/admission limity; úplný abuse monitoring chýba |
-| 1005 | GDPR: DPA, mazanie účtu + export dát, logs retention | súlad od dňa 1 (EU trh) | M | Čiastočne — audit a retencia Hono, export údajov Hono, podanie a odvolanie žiadosti o zrušenie účtu po dobu najmenej 30 dní. Backend je nasadený na VPS. Prihlásený Lovable tok, trvalé zrušenie vrátane externých služieb, Cloud logy a DPA zostávajú otvorené. [Prevádzkový postup](DEPLOYMENT-BLUEPRINT.md#žiadosť-o-zrušenie-účtu) |
+| 1004 | Rate limiting + abuse monitoring per účet/IP | anti-scraper, anti-mining | M | Čiastočne — limity vrátane prihlasovacích trás a IP za dôveryhodnou proxy; celkový monitoring zneužitia chýba (25. 12.) |
+| 1005 | GDPR: DPA, mazanie účtu + export dát, logs retention | súlad od dňa 1 (EU trh) | M | Čiastočne — audit a retencia Hono, export údajov Hono, podanie a odvolanie žiadosti o zrušenie účtu po dobu najmenej 30 dní. Backend je nasadený na VPS. Prihlásený Lovable tok, trvalé zrušenie vrátane externých služieb, Cloud logy a DPA zostávajú otvorené. [Prevádzkový postup](DEPLOYMENT-BLUEPRINT.md#žiadosť-o-zrušenie-účtu) Pribudol operátorský výmaz účtu a zdieľania v exporte údajov (25. 12., PR #102, nenasadené). |
 | 1006 | SOC 2 Type II cesta (M5) | 12-mesiac observačnosť, security program | XL | Otvorené |
 | 1007 | Zálohy, DR, uptime statusy (99.9 % Enterprise) | RTO/RPO definované, status page | M | Čiastočne — predchádzajúce PG backup/restore overenie; celý DR, RTO/RPO a SLA otvorené |
 
 ### 🎨 Epik 11 — Product/UX & onboarding (FORGE-11xx) · M1–M2 · P1
 
-| ID | Položka | Akceptačné kritériá | Odhad | Stav k 6. 11. 2026 |
+| ID | Položka | Akceptačné kritériá | Odhad | Stav (6. 11. 2026, ak nie je uvedené inak) |
 |---|---|---|---|---|
 | 1101 | Onboarding wizard + interaktívny tour | „time to first app" < 5 min; skip možný | M | Otvorené |
 | 1102 | Vzorové demo projekty (bez registrácie — playground) | visitor vyskúša pred signup (konverzia) | M | Čiastočne — 12 lokálnych interaktívnych demo projektov; hosted visitor tok otvorený |
@@ -1004,12 +1055,12 @@ serverovej konfigurácie; žiadne predplatné sa teraz nepredáva.
 | 1104 | i18n SK/EN (celá UI vrátane editora) | prekladač, fallback EN | M | Čiastočne — pôvodný SK/EN shell; úplný preklad nových tokov neoverený |
 | 1105 | Templatesá „app pre mňa": AI interview (3 otázky → návrh) | warm-up preplnenie promptu | M | Otvorené |
 | 1106 | Notifikácie: e-mail (publish, limit, digest týždeň) | opt-in, unsubscribe | M | Otvorené |
-| 1107 | PWA / mobilná podpora editora | /editor responzívne (sidebar na mobile dopracovať) | M | Čiastočne — overené 390 px panely/fokus; PWA a celý mobilný produkt chýbajú |
+| 1107 | PWA / mobilná podpora editora | /editor responzívne (sidebar na mobile dopracovať) | M | Čiastočne — mobilné panely, manifest, ikony a service worker; celý tok na skutočnom zariadení neoverený (25. 12.) |
 | 1108 | Nápoveda/docs + AI asistent v dokumentácii | self-service podpora znižuje cost per user | M | Otvorené |
 
 ### 📊 Epik 12 — Analytics & operácie (FORGE-12xx) · M1+ · P1
 
-| ID | Položka | Akceptačné kritériá | Odhad | Stav k 6. 11. 2026 |
+| ID | Položka | Akceptačné kritériá | Odhad | Stav (6. 11. 2026, ak nie je uvedené inak) |
 |---|---|---|---|---|
 | 1201 | Produktová analytika (funnel: signup → 1. appka → publish → platba) | North Star: „publikované appky / týždeň" | M | Čiastočne. Read-only týždenný report a serverový čas prvého pozorovaného uloženia. Meranie z migrácie 015 je súčasťou aktívnej schémy 018 na VPS. Meranie prvej nenulovej živej Pro faktúry prešlo izolovaným testom. Billing je v produkcii vypnutý. Historické prvé uloženia a živé overenie fakturácie zostávajú otvorené. |
 | 1202 | Interný dashboard: LLM costy per user/plán | margin > 70 % na Pro pláne | M | Čiastočne — read-only CLI/offline cost dashboard; živé ceny, príjmy a >70 % marža nedoložené |

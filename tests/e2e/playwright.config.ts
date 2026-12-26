@@ -5,7 +5,7 @@ const macChrome = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 
 export default defineConfig({
   testDir: '.',
-  testIgnore: 'chaos/**',
+  testIgnore: ['chaos/**', 'mobile-web/**'],
   timeout: 60_000,
   retries: 0,
   reporter: [['line'], ['list']],

@@ -14,6 +14,9 @@ import { InMemoryAiUsageStore } from '../../../server/usage/store';
 
 const ev = (type: string, extra: Record<string, unknown> = {}): AgentEvent => ({ type, ...extra } as AgentEvent);
 
+/* Test double pre build krok: typová kontrola zostáva reálna; izolovaný sandbox v testoch nie je dostupný. */
+const passSandbox = { execute: async () => ({ ok: true, html: '<html></html>', errors: [] }), ready: async () => ({ ready: true, mode: 'host' as const }) } as never;
+
 describe('InMemoryAgentJobStore', () => {
   it('creates, dedupes by idempotency key, appends and finishes', async () => {
     const store = new InMemoryAgentJobStore();
@@ -93,7 +96,7 @@ describe('durable /api/agent/generate + jobs API over HTTP', () => {
   const db = {
     query: async (sql: string, params?: unknown[]) => {
       const owner = params?.[0];
-      if (sql === 'SELECT id, email, plan, plan_expires_at FROM users WHERE id=$1' && (owner === 'alice' || owner === 'bob'))
+      if (sql === 'SELECT id, email, plan, plan_expires_at, session_version FROM users WHERE id=$1' && (owner === 'alice' || owner === 'bob'))
         return { rows: [{ id: owner, email: owner + '@example.test', plan: 'free', plan_expires_at: null }], rowCount: 1 };
       return { rows: [], rowCount: 0 };
     },
@@ -101,6 +104,7 @@ describe('durable /api/agent/generate + jobs API over HTTP', () => {
 
   async function makeApp(store: InMemoryAgentJobStore, quota: InMemoryQuotaStore, token: string) {
     const app = createApp({}, makeMockProvider(), {
+      sandbox: passSandbox,
       auth: { db, jwtSecret: secret, quota, usage: new InMemoryAiUsageStore() },
       rateLimit: () => true,
       jobs: store,

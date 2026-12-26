@@ -1,12 +1,14 @@
 /* Agent 8: deterministický smart router modelov + kaskádový fallback.
    `route` je čistá funkcia (bez I/O, času a náhody). Fallback ide výhradne cez
    existujúci `resilientProvider` (resilience.ts), takže platí jeho politika:
-   partial stream sa nikdy neopakuje a 429 bez Retry-After nie je transient. */
+   partial stream sa nikdy neopakuje a 429 bez Retry-After nie je transient.
+   codestral-latest Mistral retires 31. 12. 2026 — router ho už NIKDY nevyberie
+   (ani ako prvú voľbu, ani ako substitúciu v CASCADE, ani ako available[0]). */
 import type { AIProvider } from './types';
 import { ProviderError, type ProviderFailure } from './errors';
 import { resilientProvider, type ProviderUpdate, type ResilienceOptions } from './resilience';
 
-export type SmartModelId = 'mistral-small' | 'codestral' | 'mistral-large';
+export type SmartModelId = 'mistral-small' | 'mistral-large';
 export type RouteMode = 'generate' | 'fix' | 'explain' | 'chat';
 export type RouteReason =
   | 'explicit_user_choice'
@@ -39,17 +41,30 @@ export const ROUTER_THRESHOLDS = Object.freeze({
   longPromptChars: 4000,
   largeContextFiles: 12,
 });
-export const CASCADE: Readonly<Record<SmartModelId, readonly SmartModelId[]>> = Object.freeze({
-  'mistral-small': Object.freeze(['mistral-small', 'codestral', 'mistral-large'] as const),
-  codestral: Object.freeze(['codestral', 'mistral-large', 'mistral-small'] as const),
-  'mistral-large': Object.freeze(['mistral-large', 'codestral', 'mistral-small'] as const),
+/** Kaskády obsahujú len podporované modely. Kľúč 'codestral' je legacy alias pre staré
+ *  uložené rozhodnutia — vedie rovno na mistral-large (codestral-latest končí 31. 12. 2026),
+ *  samotný codestral sa z neho už nikdy nevyberie. */
+export const CASCADE: Readonly<Record<SmartModelId | 'codestral', readonly SmartModelId[]>> = Object.freeze({
+  'mistral-small': Object.freeze(['mistral-small', 'mistral-large'] as const),
+  'mistral-large': Object.freeze(['mistral-large', 'mistral-small'] as const),
+  codestral: Object.freeze(['mistral-large', 'mistral-small'] as const),
 });
+/** Legacy alias mapa: starý uložený explicitný výber (napr. 'codestral' v localStorage klienta)
+ *  sa ticho preloží na podporovaný model a vráti normálny výsledok namiesto chyby. */
+const LEGACY_MODEL_ALIASES: Readonly<Record<string, SmartModelId>> = Object.freeze({
+  codestral: 'mistral-large',
+});
+/** Vyradené id, ktoré router nesmie vybrať za žiadnych okolností (aj keď ho operátorský
+ *  registry stále obsahuje v availableModels). */
+const RETIRED_MODEL_IDS: ReadonlySet<string> = new Set(['codestral', 'codestral-latest']);
+/** Podporované router modely (bez legacy kľúčov v CASCADE). */
+const SUPPORTED_MODEL_IDS: readonly SmartModelId[] = Object.freeze(['mistral-small', 'mistral-large']);
 const ARCHITECTURE = [
   /\barchitekt/i, /\barchitect/i, /\bmicroservic/i, /\bmikroslu[zž]/i, /\bmulti-?tenant/i, /\bschema\b/i, /\bsch[eé]m/i,
   /\bdatab[aá]z/i, /\bdatabase\b/i, /\bmigr[aá]c/i, /\bmigration/i, /\brefaktor/i, /\brefactor/i, /\bscalab/i, /\b[sš]k[aá]lovat/i,
   /\bdesign system\b/i, /\bevent[- ]driven\b/i, /\bauth(?:entication|orization)?\b/i, /\bautentifik/i, /\bautoriz/i,
 ];
-const isSmartModel = (value: string): value is SmartModelId => value in CASCADE;
+const isSmartModel = (value: string): value is SmartModelId | 'codestral' => value in CASCADE;
 /** Prémiové (drahé) modely; free plán ich od routera nedostane. */
 export const PREMIUM_MODELS: ReadonlySet<string> = new Set(['mistral-large']);
 export const isPremiumModel = (id: string): boolean => PREMIUM_MODELS.has(id);
@@ -62,20 +77,22 @@ function ruleFor(prompt: string, mode: RouteMode, files: number): { model: Smart
   if ((mode === 'fix' || mode === 'explain') && length <= t.fixExplainMaxChars && files <= t.fixExplainMaxFiles)
     return { model: 'mistral-small', rule: 'short_fix_or_explain' };
   if (length <= t.shortPromptChars && files <= t.fixExplainMaxFiles) return { model: 'mistral-small', rule: 'short_prompt' };
-  return { model: 'codestral', rule: 'code_generation' };
+  return { model: 'mistral-large', rule: 'code_generation' };
 }
 
 /** Čistá, deterministická funkcia: rovnaký vstup → rovnaký výstup. */
 export function route(prompt: string, mode: RouteMode = 'generate', context: RouteContext = {}): RouteDecision {
   const available = context.availableModels;
-  const explicit = typeof context.explicitModel === 'string' ? context.explicitModel.trim() : '';
-  if (explicit && (!available || available.includes(explicit)))
+  const rawExplicit = typeof context.explicitModel === 'string' ? context.explicitModel.trim() : '';
+  // Legacy alias: uložený starý výber 'codestral' sa ticho preloží na 'mistral-large'.
+  const explicit = LEGACY_MODEL_ALIASES[rawExplicit] ?? rawExplicit;
+  if (explicit && !RETIRED_MODEL_IDS.has(explicit) && (!available || available.includes(explicit)))
     return { model: explicit, reason: 'explicit_user_choice', rule: 'explicit_user_choice' };
   const files = Number.isSafeInteger(context.fileCount) && (context.fileCount as number) > 0 ? (context.fileCount as number) : 0;
   const { model, rule } = ruleFor(typeof prompt === 'string' ? prompt : '', mode, files);
   if (context.allowPremium === false) {
-    // Free plán: len neprémiové modely; prémiový výber pravidla sa zníži na najlepší neprémiový v kaskáde.
-    const allowed = (available ?? Object.keys(CASCADE)).filter(id => !isPremiumModel(id));
+    // Free plán: len neprémiové a nevyradené modely; prémiový výber pravidla sa zníži na najlepší neprémiový v kaskáde.
+    const allowed = (available ?? SUPPORTED_MODEL_IDS).filter(id => !RETIRED_MODEL_IDS.has(id) && !isPremiumModel(id));
     if (!allowed.length) throw new Error('invalid_model');
     if (isPremiumModel(model)) {
       const clamped = CASCADE[model].find(id => allowed.includes(id)) ?? allowed[0];
@@ -89,8 +106,10 @@ export function route(prompt: string, mode: RouteMode = 'generate', context: Rou
   const substitute = CASCADE[model].find(id => available.includes(id));
   if (substitute === model) return { model, reason: rule, rule };
   if (substitute) return { model: substitute, reason: 'unavailable_substitute', rule };
-  if (!available.length) throw new Error('invalid_model');
-  return { model: available[0], reason: 'unavailable_substitute', rule };
+  // Posledná možnosť: prvý dostupný model — ale nikdy vyradený codestral.
+  const fallback = available.filter(id => !RETIRED_MODEL_IDS.has(id));
+  if (!fallback.length) throw new Error('invalid_model');
+  return { model: fallback[0], reason: 'unavailable_substitute', rule };
 }
 
 /** Kaskáda pre vybraný model (max 3, limit resilience.ts). Neznámy model nemá fallback. */

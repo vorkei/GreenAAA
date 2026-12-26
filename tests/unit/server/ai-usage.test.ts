@@ -79,7 +79,7 @@ describe('provider usage accounting',()=>{
 
 describe('owner-only usage HTTP endpoint',()=>{
   const secret='usage-http-secret-01234567890123456789';
-  const identityDb={query:async(sql:string,params?:unknown[])=>({rows:sql.includes('SELECT id, email, plan, plan_expires_at FROM users')&&['alice','bob'].includes(String(params?.[0]))?[{id:params![0],email:String(params![0])+'@example.test',plan:'free',plan_expires_at:null}]:[],rowCount:0})};
+  const identityDb={query:async(sql:string,params?:unknown[])=>({rows:sql.includes('SELECT id, email, plan, plan_expires_at, session_version FROM users')&&['alice','bob'].includes(String(params?.[0]))?[{id:params![0],email:String(params![0])+'@example.test',plan:'free',plan_expires_at:null}]:[],rowCount:0})};
   const request=async(app:ReturnType<typeof createApp>,path='/api/ai-usage',user='alice')=>app.request(path,{headers:{Cookie:'lov_token='+await signToken({sub:user,email:user+'@example.test',plan:'free'},secret)}});
   it('returns no-store current-month totals, rejects queries, and never accepts owner parameters',async()=>{
     const {store,item,quota}=await setup();await meteredProvider(makeMockProvider(),store,item).provider.complete([]);

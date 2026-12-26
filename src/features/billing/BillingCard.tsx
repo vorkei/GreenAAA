@@ -39,6 +39,8 @@ const messages: Record<string, string> = {
     "Checkout už je rozpracovaný v inom intervale. Pokračuj v pôvodnej požiadavke.",
   billing_provider_unavailable:
     "Spojenie so Stripe sa prerušilo. Checkout už mohol vzniknúť; pokračuj rovnakou požiadavkou.",
+  billing_test_restricted:
+    "Testovací nákup je povolený iba vybraným účtom s overeným e-mailom.",
   billing_subscription_exists:
     "Predplatné už existuje. Obnov stav a použi správu predplatného.",
   billing_pending:
@@ -396,8 +398,9 @@ function BillingSession({
                 !status.portalAvailable &&
                 !status.pendingCheckout && (
                   <p>
-                    Platobné akcie teraz nie sú dostupné. Obnov stav alebo
-                    kontaktuj podporu.
+                    {status.mode === "sandbox" && status.plan === "free"
+                      ? "Platby ešte testujeme. Nákup je zatiaľ povolený iba vybraným účtom s overeným e-mailom."
+                      : "Platobné akcie teraz nie sú dostupné. Obnov stav alebo kontaktuj podporu."}
                   </p>
                 )}
             </>

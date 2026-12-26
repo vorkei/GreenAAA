@@ -14,6 +14,8 @@ const card = (id: string, aliases: string[] = []) => ({
 });
 const okCompletion = { choices: [{ message: { content: 'OK' }, finish_reason: 'stop' }], usage: { prompt_tokens: 3, completion_tokens: 2 } };
 
+// Brána pred done (typy + build) sa tu nemení: test sleduje iba keep-alive pingy pri falošných časovačoch.
+vi.mock('../../../server/agent/verifyGate', () => ({ verifyBeforeDone: async (a: { files: unknown[] }) => ({ ok: true, files: a.files, repairs: 0 }) }));
 describe('MISTRAL_AGENT_ID pattern', () => {
   it('prijíma ag:<uuid> tvary a odmieta ostatné', () => {
     expect(MISTRAL_AGENT_ID_PATTERN.test(agentId)).toBe(true);
@@ -78,13 +80,14 @@ describe('Mistral Agents provider wiring', () => {
         : Response.json({ data: [card('codestral-latest'), card('mistral-large-latest')] }),
     );
     const providers = await configuredProvidersWithMistralCatalog({ MISTRAL_API_KEY: 'test-only', MISTRAL_AGENT_ID: agentId }, fetcher);
-    expect(providers.catalog().models.map(model => model.id)).toEqual(['mistral', 'codestral', 'mistral-large']);
+    // Katalóg codestral kartu obsahuje, ale picker ju už neponúka (retirement 31. 12. 2026).
+    expect(providers.catalog().models.map(model => model.id)).toEqual(['mistral', 'mistral-large']);
     await providers.route('mistral')[0].provider.complete([{ role: 'user', content: 'A' }]);
-    await providers.route('codestral')[0].provider.complete([{ role: 'user', content: 'B' }]);
+    await providers.route('mistral-large')[0].provider.complete([{ role: 'user', content: 'B' }]);
     expect(String(fetcher.mock.calls[1][0])).toBe('https://api.mistral.ai/v1/agents/completions');
     expect(JSON.parse(String(fetcher.mock.calls[1][1]?.body)).agent_id).toBe(agentId);
     expect(String(fetcher.mock.calls[2][0])).toBe('https://api.mistral.ai/v1/chat/completions');
-    expect(JSON.parse(String(fetcher.mock.calls[2][1]?.body)).model).toBe('codestral-latest');
+    expect(JSON.parse(String(fetcher.mock.calls[2][1]?.body)).model).toBe('mistral-large-latest');
   });
 
   it('odmieta neplatný agent id (provider aj runtime wiring)', () => {
@@ -110,9 +113,14 @@ describe('SSE keep-alive (proxy idle guard)', () => {
       const gate = new Promise<void>(resolve => { release = resolve; });
       let call = 0;
       const transport: ProviderTransport = {
-        async postChat() {
+        async postChat(body: unknown) {
           // Prvé volanie (plan) drží run otvorený, kým virtuálny čas neodbehne 15s.
           if (call === 0) { await gate; call = 1; return Response.json({ choices: [{ message: { content: planJson } }] }); }
+          // Dávky súborov sú streamované (SSE), plán ostáva JSON.
+          if ((body as { stream?: boolean })?.stream === true) {
+            const text = 'data: ' + JSON.stringify({ choices: [{ delta: { content: filesJson } }] }) + '\n\n' + 'data: ' + JSON.stringify({ choices: [{ delta: {}, finish_reason: 'stop' }], usage: { prompt_tokens: 10, completion_tokens: 20 } }) + '\n\ndata: [DONE]\n\n';
+            return new Response(text, { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
+          }
           return Response.json({ choices: [{ message: { content: filesJson } }] });
         },
       };

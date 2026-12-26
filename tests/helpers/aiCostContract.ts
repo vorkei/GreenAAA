@@ -16,6 +16,7 @@ import { MistralProvider } from '../../server/providers/mistral';
 import { signToken } from '../../server/auth/tokens';
 import type { ChatMessage } from '../../server/providers/types';
 import { createApp, makeMockProvider } from '../../server/index';
+import { passSandbox } from './passSandbox';
 const execute=promisify(execFile);
 const document={schemaVersion:1,version:'synthetic-v1',currency:'USD',basis:'uncached-text-tokens',rates:[{provider:'mistral',model:'actual-2026',validFrom:'2026-11-01T00:00:00Z',validUntil:'2026-12-01T00:00:00Z',inputUsdPerMillion:'2',outputUsdPerMillion:'6'}]};
 export function aiCostContract(connect:()=>Promise<{db:DbLike;close:()=>Promise<void>}>) {
@@ -133,7 +134,7 @@ export function aiCostContract(connect:()=>Promise<{db:DbLike;close:()=>Promise<
       await db.query('DROP TABLE ai_call_costs');
       const provider=makeMockProvider(),inference=vi.spyOn(provider,'complete'),secret='missing-cost-schema-secret-01234567890123456789';
       const token=await signToken({sub:'alice',email:'alice@example.test',plan:'free'},secret);
-      const app=createApp({},provider,{rateLimit:()=>true,auth:{db,jwtSecret:secret,quota}});
+      const app=createApp({}, provider, { sandbox: passSandbox,rateLimit:()=>true,auth:{db,jwtSecret:secret,quota}});
       const response=await app.request('/api/agent/generate',{method:'POST',headers:{Cookie:'lov_token='+token+'; lov_csrf=test','X-CSRF-Token':'test','Content-Type':'application/json'},body:JSON.stringify({projectId:'p',prompt:'Build a dashboard',mode:'create'})});
       expect(response.status).toBe(503);expect(await response.json()).toMatchObject({error:'quota_unavailable'});
       expect(inference).not.toHaveBeenCalled();expect(await quota.usage('alice')).toMatchObject({used:0});
@@ -141,12 +142,13 @@ export function aiCostContract(connect:()=>Promise<{db:DbLike;close:()=>Promise<
     });
     it('wires configured pricing through signed HTTP generation without exposing costs in customer API',async()=>{
       const mock=makeMockProvider(),provider=new MistralProvider({apiKey:'synthetic-unused',model:'requested-alias'}, {postChat:async body=>{
-        const result=await mock.complete((body as {messages:ChatMessage[]}).messages);
+        const req=body as {messages:ChatMessage[];stream?:boolean};const result=await mock.complete(req.messages);
+        if(req.stream){const frames=[{model:'actual-2026',choices:[{delta:{content:result.text}}]},{choices:[{delta:{},finish_reason:'stop'}],usage:{prompt_tokens:1200,completion_tokens:200}}];return new Response(frames.map(f=>'data: '+JSON.stringify(f)+'\n\n').join('')+'data: [DONE]\n\n',{headers:{'content-type':'text/event-stream'}});}
         return Response.json({model:'actual-2026',choices:[{message:{content:result.text},finish_reason:'stop'}],usage:{prompt_tokens:1200,completion_tokens:200}});
       }});
       const pricing=parsePricePolicy(JSON.stringify({...document,rates:[{...document.rates[0],validFrom:'2000-01-01T00:00:00Z',validUntil:'9998-01-01T00:00:00Z'}]}));
       const secret='cost-http-secret-01234567890123456789',token=await signToken({sub:'alice',email:'alice@example.test',plan:'free'},secret);
-      const app=createApp({aiPricing:pricing},provider,{rateLimit:()=>true,auth:{db,jwtSecret:secret,quota}});
+      const app=createApp({aiPricing:pricing}, provider, { sandbox: passSandbox,rateLimit:()=>true,auth:{db,jwtSecret:secret,quota}});
       const headers={Cookie:'lov_token='+token+'; lov_csrf=cost-test','X-CSRF-Token':'cost-test','Content-Type':'application/json'};
       const response=await app.request('/api/agent/generate',{method:'POST',headers,body:JSON.stringify({projectId:'price-test',prompt:'Build a small dashboard',mode:'create'})});
       expect(response.status).toBe(200);expect(await response.text()).toContain('"type":"done"');

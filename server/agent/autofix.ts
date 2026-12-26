@@ -5,6 +5,7 @@ import { getSandboxExecutor, type SandboxExecutor } from '../sandbox/executor';
 import { asSandboxError } from '../sandbox/errors';
 import { containsPotentialSecret, redactSecrets } from '../security/secrets';
 import { patchBase,PatchError,requestBuildPatch } from './patches';
+import { countFiles } from '../../shared/plural';
 import {ContextBudgetError} from '../providers/contextBudget';
 import {UsageLedgerError} from '../usage/store';
 import { QuotaAdmissionError } from '../security/generationQuota';
@@ -131,7 +132,7 @@ export async function autofixLoop(
       for(const file of patch.files){if(file.action==='delete')candidate.delete(file.path);else candidate.set(file.path,{path:file.path,content:file.content});}
       const next=[...candidate.values()];if(validateFiles(next).length)throw new PatchError();
       current=next;summary=patch.summary;patchesApplied+=patch.files.length;
-      history.push({ attempt: attempts, phase: 'patch', message: `AI patch: ${patch.files.length} súborov` });
+      history.push({ attempt: attempts, phase: 'patch', message: `AI patch: ${countFiles(patch.files.length)}` });
       progress.push({ attempt: attempts, step: 'patch', status: 'ok' });
     } catch (e) {
       // Quota exhausted after at least one paid attempt: stop without a free extra attempt and

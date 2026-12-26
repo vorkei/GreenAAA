@@ -247,6 +247,22 @@ export function generateZipFilename(projectTitle: string): string {
 }
 
 /** Creates a ZIP archive from files and triggers download */
+/** Vygenerovaný projekt nesmie zhodiť export kvôli nepoužitej premennej (TS6133): vypne noUnusedLocals
+    a noUnusedParameters v každom tsconfig súbore. Ostatné voľby ostávajú nezmenené. */
+export function relaxUnusedChecks(files: ExportFile[]): ExportFile[] {
+  return files.map(file => {
+    if (!/(^|\/)tsconfig[^/]*\.json$/.test(file.path)) return file;
+    try {
+      const json = JSON.parse(file.content) as { compilerOptions?: Record<string, unknown> };
+      if (!json || typeof json !== 'object') return file;
+      json.compilerOptions = { ...(json.compilerOptions ?? {}), noUnusedLocals: false, noUnusedParameters: false };
+      return { ...file, content: JSON.stringify(json, null, 2) + '\n' };
+    } catch {
+      return file;
+    }
+  });
+}
+
 export async function createZipBlob(
   files: ExportFile[],
   projectTitle: string,
@@ -270,7 +286,7 @@ export async function createZipBlob(
 
   // Generate ZIP blob
   try {
-    const blob = await buildZipBlob(files, readme);
+    const blob = await buildZipBlob(relaxUnusedChecks(files), readme);
     return { ok: true, filename, blob };
   } catch (e) {
     return { ok: false, error: `Failed to generate ZIP: ${String(e)}` };

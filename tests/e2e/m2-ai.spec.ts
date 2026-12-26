@@ -146,7 +146,7 @@ test('M2.1 cancel: zruší rozpracovanú HTTP odpoveď bez použitia súborov', 
     await expect.poll(() => page.evaluate(() => window.__forgeStore.getState().generating)).toBe(false);
     expect(await page.evaluate(() => ({ snapshots: window.__forgeStore.getState().snapshots.length, pending: window.__forgeStore.getState().pendingReview }))).toEqual({ snapshots: 0, pending: null });
     await expect(page.locator('.review-panel')).toHaveCount(0);
-  } finally { release(); }
+  } finally { release(); await page.unrouteAll({ behavior: 'ignoreErrors' }).catch(() => {}); }
 });
 
 test('M3 sandbox: schválenie kompiluje React → stop → nový skutočný build → stop', async ({ page }) => {

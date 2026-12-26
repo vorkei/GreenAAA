@@ -16,7 +16,7 @@ const sandbox=(execute:SandboxExecutor['execute']):SandboxExecutor=>({execute,re
 const db={query:async(sql:string,params?:unknown[])=>{
   // Authentication revalidates these fixture identities in the DB on every request.
   const owner=params?.[0];
-  if(sql==='SELECT id, email, plan, plan_expires_at FROM users WHERE id=$1'&&(owner==='alice'||owner==='bob'))
+  if(sql==='SELECT id, email, plan, plan_expires_at, session_version FROM users WHERE id=$1'&&(owner==='alice'||owner==='bob'))
     return {rows:[{id:owner,email:owner+'@example.test',plan:'free',plan_expires_at:null}],rowCount:1};
   return {rows:[],rowCount:0};
 }};
@@ -38,14 +38,14 @@ describe('AI quota admission and cancellation through HTTP',()=>{
   });
   it('leaves monthly usage untouched when concurrency admission is full',async()=>{
     const budget=new LocalBudgetGuard({maxConcurrent:1,maxRunsPerDay:3}),held=budget.acquire();
-    const response=await request(createApp({},makeMockProvider(),{auth:wiring(),rateLimit:()=>true,budget}));
+    const response=await request(createApp({},makeMockProvider(),{auth:wiring(),rateLimit:()=>true,budget,sandbox:sandbox(async()=>({ok:true,html:'<html></html>',errors:[]}) as never)}));
     expect(response.status).toBe(429);expect(await quota.usage('alice')).toMatchObject({used:0});
     if(held.ok)held.release();
   });
   it('returns denied quota admissions to local budget and leaves another account available',async()=>{
     for(let i=0;i<10;i++)await quota.consume('alice');
     const budget=new LocalBudgetGuard({maxConcurrent:1,maxRunsPerDay:1}),provider=makeMockProvider(),complete=vi.spyOn(provider,'complete');
-    const app=createApp({},provider,{auth:wiring(),rateLimit:()=>true,budget});
+    const app=createApp({},provider,{auth:wiring(),rateLimit:()=>true,budget,sandbox:sandbox(async()=>({ok:true,html:'<html></html>',errors:[]}) as never)});
     for(let i=0;i<3;i++){const response=await request(app);expect(response.status).toBe(429);expect(await response.json()).toMatchObject({error:'quota_exceeded',quota:{used:10},userId:'alice'});}
     expect(budget.getStats()).toEqual({active:0,admittedToday:0});expect(complete).not.toHaveBeenCalled();
     token=await signToken({sub:'bob',email:'bob@example.test',plan:'free'},secret);
@@ -61,7 +61,7 @@ describe('AI quota admission and cancellation through HTTP',()=>{
   });
   it('charges a successful multi-call generation only once',async()=>{
     const provider=makeMockProvider(),complete=vi.spyOn(provider,'complete');
-    const response=await request(createApp({},provider,{auth:wiring(),rateLimit:()=>true}));
+    const response=await request(createApp({},provider,{auth:wiring(),rateLimit:()=>true,sandbox:sandbox(async()=>({ok:true,html:'<html></html>',errors:[]}) as never)}));
     expect(response.status).toBe(200);expect(await response.text()).toContain('"type":"done"');expect(complete.mock.calls.length).toBeGreaterThan(1);
     expect(await quota.usage('alice')).toMatchObject({used:1});
   });

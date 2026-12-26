@@ -56,8 +56,8 @@ describe('conversation memory and full snapshot',()=>{
  });
  it('retains full generated files between batches and guards continuation growth before another call',async()=>{
   const req=input(0);req.context.files=[];const p=provider();
-  p.complete.mockImplementation(async messages=>({text:JSON.stringify({files:[{path:messages[1].content.includes('GENERUJ TENTO BATCH (iba tieto súbory): src/second.ts')?'src/second.ts':'src/first.ts',content:'//'.repeat(2500)+'\nexport const tailGenerated="complete-file";',action:'create'}]}),usage:{promptTokens:1,completionTokens:1}}));
-  const plan={summary:'Two files',steps:[],filesPlanned:['src/first.ts','src/second.ts']};
+  p.complete.mockImplementation(async messages=>({text:JSON.stringify({files:[{path:messages[1].content.includes('GENERUJ TENTO BATCH (iba tieto súbory): src/App.tsx')?'src/App.tsx':'src/types/first.ts',content:'//'.repeat(2500)+'\nexport const tailGenerated="complete-file";',action:'create'}]}),usage:{promptTokens:1,completionTokens:1}}));
+  const plan={summary:'Two files',steps:[],filesPlanned:['src/types/first.ts','src/App.tsx']};
   await requestFilesBatched(contextGuardedProvider(p),req,plan,{maxBatchFiles:1});expect(p.complete.mock.calls[1][0][1].content).toContain('tailGenerated');
   const growing=provider();growing.complete.mockResolvedValue({text:'x'.repeat(48000),finishReason:'length',usage:{promptTokens:1,completionTokens:1}});
   await expect(requestFilesBatched(contextGuardedProvider(growing),req,plan)).rejects.toBeInstanceOf(ContextBudgetError);expect(growing.complete).toHaveBeenCalledOnce();

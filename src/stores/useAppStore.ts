@@ -1,4 +1,5 @@
 import {applyFileOperations} from '../lib/projectChanges';
+import { countFiles } from '../../shared/plural';
 import {requestBuildRepair,resetRepairProgress} from '../services/ai/buildRepair';
 import {ConversationSchema,type ConversationTurn} from '../../shared/conversation';
 import { apiHeaders } from '../lib/csrf';
@@ -24,7 +25,7 @@ import { getGitHubConnection, startGitHubConnect, disconnectGitHub as svcDisconn
 import type { Blueprint } from '../templates/types';
 import type { InspectedElement } from '../features/workspace/inspectorBridge';
 import type { RuntimeCrashPayload } from '../features/workspace/runtimeBoundary';
-import { createInstantShare } from '../services/share/shareService';
+import { createInstantShare, revokeInstantShare } from '../services/share/shareService';
 
 export interface PlanStep { label: string; state: 'pending' | 'running' | 'done' }
 export interface Message {
@@ -130,6 +131,7 @@ export interface AppState extends JobClientSlice {
   triggerAiRuntimeRepair: (crash?: RuntimeCrashPayload | null) => Promise<void>;
   setShareModalOpen: (open: boolean) => void;
   generateInstantShareLink: () => Promise<string | null>;
+  revokeShareLink: () => Promise<void>;
   addMsg: (role: Message['role'], text: string, extra?: Partial<Message>) => Message;
   updateMsg: (id: string, patch: Partial<Message>) => void;
   log: (txt: string, cls?: string) => void;
@@ -478,6 +480,18 @@ export const useStore = create<AppState>((set, get) => ({
       get().toast('Nepodarilo sa vytvoriť odkaz: ' + msg, 'err');
     }
     return null;
+  },
+
+  revokeShareLink: async () => {
+    const shareId = get().lastShareId;
+    if (!shareId) return;
+    try {
+      await revokeInstantShare(shareId);
+      set({ lastShareUrl: null, lastShareId: null, shareModalOpen: false });
+      get().toast('Verejný odkaz bol zrušený', 'ok');
+    } catch {
+      get().toast('Odkaz sa nepodarilo zrušiť. Skús to znova.', 'err');
+    }
   },
 
   addMsg: (role, text, extra) => {
@@ -956,9 +970,9 @@ export const useStore = create<AppState>((set, get) => ({
       templateFollowups: review.followups ?? state.templateFollowups,
       projectTitle: state.projectTitle === 'Nový projekt' && review.title ? review.title : state.projectTitle,
     });
-    if(review.messageId)get().updateMsg(review.messageId,{text:`Použité súbory: ${review.files.length}. Zmeny sú v aktuálnom projekte.`,reviewPending:false,done:true,plan:get().messages.find(message=>message.id===review.messageId)?.plan?.map(step=>({...step,state:'done'}))});
+    if(review.messageId)get().updateMsg(review.messageId,{text:`Schválené: ${countFiles(review.files.length)}. Zmeny sú v aktuálnom projekte.`,reviewPending:false,done:true,plan:get().messages.find(message=>message.id===review.messageId)?.plan?.map(step=>({...step,state:'done'}))});
     get().toast('Zmeny použité — pôvodná verzia zostáva v histórii.', 'ok');
-    get().log(`✓ ${review.source === 'template' ? 'Šablóna' : 'AI run'} ${review.runId}: schválených ${review.files.length} súborov`, 'ok');
+    get().log(`✓ ${review.source === 'template' ? 'Šablóna' : 'AI run'} ${review.runId}: schválené ${countFiles(review.files.length)}`, 'ok');
     void get().persistNow();
     return true;
   },

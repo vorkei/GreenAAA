@@ -7,6 +7,8 @@ export interface AuthClaims {
   sub: string;        // user id
   email: string;
   plan: 'free' | 'pro';
+  /** users.session_version at issue time; a password reset bumps it and revokes older tokens. */
+  sv?: number;
 }
 
 const ISSUER = 'lov-devil-forge';
@@ -17,7 +19,7 @@ function secretKey(jwtSecret: string): Uint8Array {
 }
 
 export async function signToken(claims: AuthClaims, jwtSecret: string): Promise<string> {
-  return new SignJWT({ email: claims.email, plan: claims.plan })
+  return new SignJWT({ email: claims.email, plan: claims.plan, sv: claims.sv ?? 0 })
     .setProtectedHeader({ alg: 'HS256' })
     .setSubject(claims.sub)
     .setIssuer(ISSUER)
@@ -31,7 +33,10 @@ export async function verifyToken(token: string, jwtSecret: string): Promise<Aut
     const { payload } = await jwtVerify(token, secretKey(jwtSecret), { issuer: ISSUER });
     if (!payload.sub || typeof payload.email !== 'string') return null;
     const plan = payload.plan === 'pro' ? 'pro' : 'free';
-    return { sub: payload.sub, email: payload.email, plan };
+    // Tokens issued before session versioning carry no claim and count as version 0.
+    const sv = payload.sv === undefined ? 0 : payload.sv;
+    if (typeof sv !== 'number' || !Number.isInteger(sv)) return null;
+    return { sub: payload.sub, email: payload.email, plan, sv };
   } catch {
     return null;
   }

@@ -1,4 +1,4 @@
-import {contextGuardedProvider,DEFAULT_CONTEXT_WINDOW} from './contextBudget';
+import {contextGuardedProvider,contextWindowForModel} from './contextBudget';
 import {MistralProvider,MISTRAL_AGENT_ID_PATTERN} from './mistral';
 import {OpenAIProvider} from './openai';
 import {AnthropicProvider} from './anthropic';
@@ -7,10 +7,17 @@ import {ProviderRegistry,type ModelEntry} from './registry';
 import {safeModel} from '../usage/validation';
 import {MAX_AI_MODELS} from '../../shared/aiModels';
 type ProviderEnv = Readonly<Record<string, string | undefined>>;
+/** MISTRAL_REASONING_EFFORT: prázdne = API predvolené správanie; inak none|low|medium|high (podporu závisí od modelu). */
+function mistralReasoningEffort(env:ProviderEnv):'none'|'low'|'medium'|'high'|undefined{
+  const value=env.MISTRAL_REASONING_EFFORT;
+  if(value===undefined||value==='')return undefined;
+  if(value==='none'||value==='low'||value==='medium'||value==='high')return value;
+  throw new Error('invalid_provider_configuration');
+}
 const MISTRAL_BASE = 'https://api.mistral.ai/v1';
 const MISTRAL_BASES = new Set([MISTRAL_BASE, 'https://api.eu.mistral.ai/v1', 'https://api.us.mistral.ai/v1']);
+// codestral-latest je zámerne vynechaný: Mistral ho retires 31. 12. 2026 a picker ho už nesmie ponúkať.
 const MISTRAL_CHOICES = [
-  { id: 'codestral', model: 'codestral-latest', label: 'Codestral (kód a aplikácie)' },
   { id: 'mistral-large', model: 'mistral-large-latest', label: 'Mistral Large (architektúra a logika)' },
   { id: 'mistral-small', model: 'mistral-small-latest', label: 'Mistral Small (rýchle úpravy)' },
   { id: 'mistral-medium', model: 'mistral-medium-latest', label: 'Mistral Medium' },
@@ -28,7 +35,7 @@ export function configuredProviders(env:ProviderEnv,fetcher:typeof fetch=fetch):
 function buildRegistry(env:ProviderEnv, fetcher:typeof fetch, mistralChoices: readonly MistralChoice[]):ProviderRegistry{
   const entries:ModelEntry[]=[];
   const extraEntries:ModelEntry[]=[];
-  const timeout=env.PROVIDER_TIMEOUT_MS===undefined?120_000:Number(env.PROVIDER_TIMEOUT_MS);
+  const timeout=env.PROVIDER_TIMEOUT_MS===undefined?45_000:Number(env.PROVIDER_TIMEOUT_MS);
   if(!Number.isInteger(timeout)||timeout<100||timeout>120_000)throw new Error('invalid_provider_configuration');
   for(const vendor of ['mistral','openai','anthropic'] as const){
     const flag=env['AI_'+vendor.toUpperCase()+'_ENABLED'];
@@ -42,8 +49,8 @@ function buildRegistry(env:ProviderEnv, fetcher:typeof fetch, mistralChoices: re
     const base=env[prefix+'_BASE_URL']??({mistral:MISTRAL_BASE,openai:'https://api.openai.com/v1',anthropic:'https://api.anthropic.com/v1'}[vendor]);
     const path=vendor==='mistral'?(agentId?'/agents/completions':'/chat/completions'):{openai:'/responses',anthropic:'/messages'}[vendor as 'openai'|'anthropic'];
     const transport=makeProviderTransport({apiKey:key,url:base.replace(/\/$/,'')+path,timeoutMs:timeout,...(vendor==='anthropic'?{headers:{'anthropic-version':'2026-10-21'}}:{})},fetcher);
-    const provider=vendor==='mistral'?new MistralProvider({apiKey:key,model,agentId},transport):vendor==='openai'?new OpenAIProvider(model as string,transport):new AnthropicProvider(model as string,transport);
-    const window=env[prefix+'_CONTEXT_WINDOW_TOKENS']===undefined?DEFAULT_CONTEXT_WINDOW:Number(env[prefix+'_CONTEXT_WINDOW_TOKENS']);
+    const provider=vendor==='mistral'?new MistralProvider({apiKey:key,model,agentId,reasoningEffort:mistralReasoningEffort(env)},transport):vendor==='openai'?new OpenAIProvider(model as string,transport):new AnthropicProvider(model as string,transport);
+    const window=env[prefix+'_CONTEXT_WINDOW_TOKENS']===undefined?contextWindowForModel(model):Number(env[prefix+'_CONTEXT_WINDOW_TOKENS']);
     entries.push({id:vendor,label:vendor==='mistral'&&!agentId ? `Mistral · ${model}` : 'AI ('+({mistral:agentId?'Mistral Agent':'Mistral',openai:'OpenAI',anthropic:'Claude'}[vendor])+')',provider:contextGuardedProvider(provider,window)});
     if (vendor === 'mistral') {
       // Extra picker entries vždy idú cez chat/completions, aj keď primárny vstup ide cez Mistral Agenta.
@@ -84,7 +91,8 @@ export async function configuredProvidersWithMistralCatalog(env: ProviderEnv, fe
     if (!Array.isArray(data)) return baseline;
     const cards = data.map(record);
     choices = MISTRAL_CHOICES.flatMap(choice => {
-      // Katalóg môže uvádzať verziu (napr. codestral-2508) — matchujeme presné id aj aliasy.
+      // Katalóg môže uvádzať verziu (napr. mistral-large-2512) — matchujeme presné id aj aliasy.
+      // Dostupnosť sa vždy overuje voči oficiálnemu katalógu /v1/models, neháda sa (platí aj pre devstral-latest).
       const card = cards.find(entry => entry.id === choice.model || (Array.isArray(entry.aliases) && entry.aliases.includes(choice.model)));
       if (!card || card.archived === true || record(card.capabilities).completion_chat !== true ||
           primary.model === choice.model || (Array.isArray(card.aliases) && card.aliases.includes(primary.model))) return [];

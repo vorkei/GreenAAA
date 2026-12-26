@@ -18,6 +18,16 @@ function mockTransport(responses: Array<{ status: number; body: unknown } | { ss
     async postChat(body: unknown): Promise<Response> {
       calls.push(body);
       const r = responses[Math.min(i++, responses.length - 1)];
+      /* Streamované volanie (dávky súborov): rovnaká odpoveď ako SSE so zložením textu a usage. */
+      if ((body as { stream?: boolean })?.stream === true && 'body' in r && r.status === 200) {
+        const content = (r.body as { choices?: Array<{ message?: { content?: string } }> }).choices?.[0]?.message?.content ?? '';
+        const events = [
+          { choices: [{ delta: { content } }] },
+          { choices: [{ delta: {}, finish_reason: 'stop' }], usage: { prompt_tokens: 10, completion_tokens: 20 } },
+        ];
+        const text = events.map(e => 'data: ' + JSON.stringify(e) + '\n\n').join('') + 'data: [DONE]\n\n';
+        return new Response(text, { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
+      }
       if ('sse' in r) {
         const enc = new TextEncoder();
         const stream = new ReadableStream({
@@ -35,6 +45,9 @@ const planJson = JSON.stringify({
   steps: [{ id: 'scaffold', title: 'Vytvor štruktúru', detail: 'package.json + entry' }],
   filesPlanned: ['package.json', 'index.html', 'src/main.tsx', 'src/App.tsx', 'src/index.css'],
 });
+
+/* Test double pre build krok: typová kontrola zostáva reálna; izolovaný sandbox v testoch nie je dostupný. */
+const passSandbox = { execute: async () => ({ ok: true, html: '<html></html>', errors: [] }), ready: async () => ({ ready: true, mode: 'host' as const }) } as never;
 const filesJson = JSON.stringify({
   files: [
     { path: 'package.json', content: '{ "name": "crm" }', action: 'create' },
@@ -119,7 +132,7 @@ describe('extractJson + prompts (mock transport)', () => {
   it('requestPlan: malformed plán → explicitná chyba', async () => {
     const t = mockTransport([{ status: 200, body: { choices: [{ message: { content: 'blbosť bez json' } }] } }]);
     const p = new MistralProvider({ apiKey: 'test', model: 'm' }, t);
-    await expect(requestPlan(p, { projectId: 'p', prompt: 'x', mode: 'create', context: { files: [], history: [] } } as never)).rejects.toThrow(/neobsahuje JSON|nevalidná/);
+    await expect(requestPlan(p, { projectId: 'p', prompt: 'x', mode: 'create', context: { files: [], history: [] } } as never)).rejects.toThrow(/neobsahuje JSON|nevalidná|nevrátil úplnú platnú odpoveď/);
   });
 
   it('requestFiles: multi-file výstup', async () => {
@@ -140,7 +153,7 @@ describe('Hono app (Workstream A/D)', () => {
       { status: 200, body: { choices: [{ message: { content: filesJson } }] } },
     ]);
     const provider = new MistralProvider({ apiKey: 'k', model: 'mock' }, t);
-    const app = createApp(cfg, provider);
+    const app = createApp(cfg, provider, { sandbox: passSandbox });
     const res = await app.request('/api/agent/generate', {
       method: 'POST',
       body: JSON.stringify({ projectId: 'p1', prompt: 'Create a modern CRM dashboard', mode: 'create' }),
@@ -170,7 +183,7 @@ describe('Hono app (Workstream A/D)', () => {
   it('invalid request body → bad_request event', async () => {
     const t = mockTransport([{ status: 200, body: {} }]);
     const provider = new MistralProvider({ apiKey: 'k', model: 'm' }, t);
-    const app = createApp(cfg, provider);
+    const app = createApp(cfg, provider, { sandbox: passSandbox });
     const res = await app.request('/api/agent/generate', {
       method: 'POST',
       body: JSON.stringify({ prompt: '' }),
@@ -182,7 +195,7 @@ describe('Hono app (Workstream A/D)', () => {
   it('rate limit: nad limit → 429', async () => {
     const t = mockTransport([{ status: 200, body: { choices: [{ message: { content: planJson } }] } }]);
     const provider = new MistralProvider({ apiKey: 'k', model: 'm' }, t);
-    const app = createApp(cfg, provider, { rateLimit: () => false });
+    const app = createApp(cfg, provider, { rateLimit: () => false, sandbox: passSandbox });
     const res = await app.request('/api/agent/generate', {
       method: 'POST',
       body: JSON.stringify({ projectId: 'p', prompt: 'x', mode: 'create' }),
@@ -193,7 +206,7 @@ describe('Hono app (Workstream A/D)', () => {
   it('provider HTTP 500 → retriable error event', async () => {
     const t = mockTransport([{ status: 500, body: { error: 'upstream' } }]);
     const provider = new MistralProvider({ apiKey: 'k', model: 'm' }, t);
-    const app = createApp(cfg, provider);
+    const app = createApp(cfg, provider, { sandbox: passSandbox });
     const res = await app.request('/api/agent/generate', {
       method: 'POST',
       body: JSON.stringify({ projectId: 'p', prompt: 'x', mode: 'create' }),

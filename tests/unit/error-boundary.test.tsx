@@ -11,6 +11,8 @@ import {
   type RuntimeCrashPayload
 } from '../../src/features/workspace/runtimeBoundary';
 
+const previewWindow = () => (document.getElementById('previewFrame') as HTMLIFrameElement).contentWindow;
+
 beforeEach(() => {
   useStore.getState().newProject();
   useStore.setState({
@@ -150,6 +152,7 @@ describe('🛡️ AI Self-Healing Error Boundary (Preview Iframe -> Crash Recove
       // Simulácia runtime chyby z preview iframe
       act(() => {
         window.dispatchEvent(new MessageEvent('message', {
+          source: previewWindow(),
           data: {
             type: RUNTIME_ERROR_DETECTED_TYPE,
             message: 'Uncaught TypeError: items.filter is not a function',
@@ -201,6 +204,7 @@ describe('🛡️ AI Self-Healing Error Boundary (Preview Iframe -> Crash Recove
 
       act(() => {
         window.dispatchEvent(new MessageEvent('message', {
+          source: previewWindow(),
           data: {
             type: RUNTIME_CRASH_MESSAGE_TYPE,
             message: 'Uncaught TypeError: Cannot read property "name" of null',
@@ -217,6 +221,17 @@ describe('🛡️ AI Self-Healing Error Boundary (Preview Iframe -> Crash Recove
         message: 'Uncaught TypeError: Cannot read property "name" of null',
         component: 'HeaderUser'
       }));
+    });
+
+    it('ignoruje správy z iného okna než preview iframe', () => {
+      const repairSpy = vi.spyOn(useStore.getState(), 'triggerAiRuntimeRepair').mockResolvedValue();
+      render(<Workspace />);
+      for (const source of [window, null]) act(() => {
+        window.dispatchEvent(new MessageEvent('message', { source, data: { type: RUNTIME_CRASH_MESSAGE_TYPE, message: 'podvrh' } }));
+        window.dispatchEvent(new MessageEvent('message', { source, data: { type: RUNTIME_ERROR_DETECTED_TYPE, message: 'podvrh' } }));
+      });
+      expect(repairSpy).not.toHaveBeenCalled();
+      expect(useStore.getState().runtimeCrash).toBeNull();
     });
 
     it('zachytí syntaktickú chybu v generovanom .tsx cez validateJsx a spustí najviac jeden automatický self-fix pokus', async () => {

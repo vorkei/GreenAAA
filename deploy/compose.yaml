@@ -22,6 +22,10 @@ services:
       - "8787"
     volumes:
       - session-data:/data/sessions
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 700m
+    pids_limit: 256
 
   web:
     build:

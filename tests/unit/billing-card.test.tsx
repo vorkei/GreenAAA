@@ -104,6 +104,18 @@ describe("verified account subscription UI", () => {
     expect(screen.queryByText(/20,00/)).not.toBeInTheDocument();
     expect(posted(fetch)).toEqual([]);
   });
+  it("explains the test-buyer restriction instead of offering a purchase", async () => {
+    const fetch = vi
+      .fn()
+      .mockResolvedValue(Response.json(status({ checkoutAvailable: false })));
+    vi.stubGlobal("fetch", fetch);
+    render(<BillingCard userId="alice" />);
+    expect(
+      await screen.findByText(/povolený iba vybraným účtom s overeným e-mailom/),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("radio")).not.toBeInTheDocument();
+    expect(posted(fetch)).toEqual([]);
+  });
   it("uses actual annual price, explicit click, owner-bound UUID, CSRF and a trusted redirect", async () => {
     const fetch = vi.fn().mockImplementation((url: string) =>
       Promise.resolve(

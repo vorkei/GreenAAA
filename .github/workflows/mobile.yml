@@ -1,0 +1,112 @@
+name: Mobile CI
+
+# Overuje Expo appku v apps/mobile proti skutočnému backendu z koreňa repa (mock AI, bez kľúčov).
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/mobile/**"
+      - "server/agent/**"
+      - "server/index.ts"
+      - "shared/**"
+      - ".github/workflows/mobile.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "apps/mobile/**"
+      - "server/agent/**"
+      - "server/index.ts"
+      - "shared/**"
+      - ".github/workflows/mobile.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mobile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install backend deps
+        run: npm ci
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+
+      - name: Install mobile deps
+        working-directory: apps/mobile
+        run: npm ci
+
+      - name: Typecheck
+        working-directory: apps/mobile
+        run: npm run typecheck
+
+      - name: Start backend with mock AI
+        run: |
+          npm run server:mock > /tmp/mock-server.log 2>&1 &
+          for i in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:8787/api/health && exit 0
+            sleep 1
+          done
+          cat /tmp/mock-server.log
+          exit 1
+
+      - name: Unit + backend integration tests
+        working-directory: apps/mobile
+        run: npm test
+        env:
+          GREENAAA_API_URL: http://127.0.0.1:8787
+
+      - name: Android bundle
+        working-directory: apps/mobile
+        run: npx expo export --platform android --output-dir dist
+
+      - name: Web bundle
+        working-directory: apps/mobile
+        run: npx expo export --platform web --output-dir dist-web
+
+      - name: Lint (ESLint)
+        working-directory: apps/mobile
+        run: npm run lint
+
+      - name: Mobile web bundle for E2E (API on 8787)
+        working-directory: apps/mobile
+        run: EXPO_PUBLIC_API_BASE_URL=http://127.0.0.1:8787 npx expo export --platform web --output-dir "$RUNNER_TEMP/mweb"
+
+      - name: Restart backend with 3000 ms mock AI delay
+        run: |
+          pkill -f "server/index.ts" || true
+          MOCK_AI_DELAY_MS=3000 npm run server:mock:web > "$RUNNER_TEMP/mock-web.log" 2>&1 &
+          for i in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:8787/api/health && exit 0
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/mock-web.log"
+          exit 1
+
+      - name: Serve web bundle on 8081
+        run: |
+          (cd "$RUNNER_TEMP/mweb" && python3 -m http.server 8081 > "$RUNNER_TEMP/web.log" 2>&1 &)
+          for i in $(seq 1 15); do
+            curl -fsS -o /dev/null http://127.0.0.1:8081/ && exit 0
+            sleep 1
+          done
+          exit 1
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Mobile web E2E (stop, new chat, prompt after stop, backend down)
+        env:
+          MOCK_SERVER_LOG: ${{ runner.temp }}/mock-web.log
+        run: npm run test:e2e:mobile
+
+      - name: Backend log on failure
+        if: failure()
+        run: cat /tmp/mock-server.log || true

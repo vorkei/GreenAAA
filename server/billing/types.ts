@@ -11,6 +11,8 @@ export interface BillingConfig {
   webhookSecret: string;
   appUrl: string;
   prices: Record<BillingInterval, BillingPrice>;
+  /** Test mode only: normalized e-mails allowed to buy. Always set from env; undefined (fixtures) means unrestricted. */
+  testBuyers?: readonly string[];
 }
 export interface BillingEvent {
   id: string;

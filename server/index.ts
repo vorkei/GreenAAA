@@ -22,7 +22,7 @@ import { cors } from 'hono/cors';
 import { bodyLimit } from 'hono/body-limit';
 import { z } from 'zod';
 import { projectRouter } from './projects/routes';
-import { shareRouter } from './share/routes';
+import { shareRouter, startShareCleanup } from './share/routes';
 import { privateBlueprintRouter } from './projects/privateBlueprints';
 import { readProjectStoragePolicy, type ProjectStoragePolicy } from './projects/storage';
 import { MistralProvider, makeFetchTransport } from './providers/mistral';
@@ -43,6 +43,7 @@ import { githubConnectRouter } from './routes/githubConnect';
 import { githubCloudRouter, isCloudGitHubRoute, type CloudGitHubWiring } from './routes/githubCloud';
 import { exportRouter } from './routes/export';
 import { LocalBudgetGuard } from './security/budget';
+import { clientIp } from './security/clientIp';
 import { containsPotentialSecret, redactSecrets } from './security/secrets';
 import { authRouter } from './auth/routes';
 import { googleAuthRouter } from './auth/google';
@@ -55,7 +56,7 @@ import { readCloudGitHubConfig, makeCloudGitHubWiring } from './integrations/git
 import { probeCloudGitHubSchema } from './integrations/githubSchema';
 import type { DbLike } from './db/pool';
 import type { QuotaStore, QuotaSnapshot } from './security/quotaStore';
-import { makeInMemoryRateLimiter, type AsyncRateLimiter } from './security/rateLimit';
+import { makeInMemoryRateLimiter, makeSyncRateLimiter, type AsyncRateLimiter } from './security/rateLimit';
 import { billingRouter, billingWebhook } from './billing/routes';
 import { BillingService, probeBillingSchema } from './billing/service';
 import { readBillingConfig, billingMode } from './billing/config';
@@ -65,7 +66,7 @@ import { PublishService, probePublishSchema } from './publish/service';
 import { publishRouter } from './publish/routes';
 import { publicPublishApp } from './publish/public';
 import { makeStripeBillingGateway } from './billing/gateway';
-import { assertProductionRuntime } from './production';
+import { assertNoAnonymousPublicBind, assertProductionRuntime } from './production';
 import { readBillingMaintenanceInterval, startBillingMaintenance } from './billing/reconcile';
 
 /* Hono backend — server-only Mistral integrácia.
@@ -100,7 +101,7 @@ export function makeProvider(cfg: ServerConfig, transport?: ProviderTransport): 
     makeFetchTransport({
       apiKey: cfg.mistralApiKey,
       baseUrl,
-      timeoutMs: cfg.requestTimeoutMs ?? 120_000
+      timeoutMs: 45_000 /* limit nečinnosti streamu; celý beh drží requestTimeoutMs (300 s) */
     });
   return new MistralProvider(
     { apiKey: cfg.mistralApiKey, model: cfg.mistralModel ?? 'mistral-large-latest', baseUrl },
@@ -112,20 +113,7 @@ export function makeProvider(cfg: ServerConfig, transport?: ProviderTransport): 
 /** Default per-user budget for the jobs routes: 2× the client poll rate (2 s → 30/min). */
 export const AGENT_JOBS_RATE_LIMIT_PER_MIN = 60;
 
-export function makeRateLimiter(maxPerMin: number) {
-  const hits = new Map<string, number[]>();
-  return (key: string): boolean => {
-    const now = Date.now();
-    const list = (hits.get(key) ?? []).filter((t) => now - t < 60_000);
-    if (list.length >= maxPerMin) {
-      hits.set(key, list);
-      return false;
-    }
-    list.push(now);
-    hits.set(key, list);
-    return true;
-  };
-}
+export const makeRateLimiter = makeSyncRateLimiter;
 
 /** Mount the pilot and authenticated API routes according to the supplied runtime wiring. */
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
@@ -362,7 +350,8 @@ export function createApp(
   /* Compile-only build cez spoločný executor; výsledné HTML je pre sandbox iframe. */
   app.post('/api/sandbox/build', async (c) => {
     if (cfg.publicDeployment) return c.json({ error: 'public_runtime_not_authorized' }, 503);
-    if (!rateLimit('sandbox')) return c.json({ error: 'rate_limit' }, 429);
+    // Per používateľ: jeden účet nesmie vyčerpať buildy ostatným (bez auth podľa IP).
+    if (!rateLimit('sandbox:' + (getUserFromContext(c)?.id ?? clientIp(c)))) return c.json({ error: 'rate_limit' }, 429);
     let body: unknown;
     try {
       body = await c.req.json();
@@ -542,21 +531,25 @@ export function createApp(
       }
       jobActive = true;
     }
+    let generationUnitCharged = false;
     try {
       if (opts?.auth && authUser) await consumeGenerationQuota(opts.auth.quota, authUser.id, () => usageStore!.admit(run, opts.auth!.quota));
+      generationUnitCharged = Boolean(opts?.auth && authUser);
     } catch (error) {
       if (jobActive) await jobStore!.finish(runId, 'failed', 'quota_admission_failed').catch(() => {});
       admission.discard();
       if (error instanceof QuotaAdmissionError) return c.json({ error: error.code, message: error.message, ...(error.quota && authUser ? { quota: error.quota, userId: authUser.id } : {}) }, error.status);
       return c.json({ error: 'quota_unavailable' }, 503);
     }
+    // Unit charged at admission above; refunded once if the run ends in verification_failed (the user pays nothing for a failed gate).
+    let verificationFailed = false;
     const abortController = new AbortController();
     if (jobActive) agentRunAbort.set(runId, abortController);
     const clientSignal = c.req.raw.signal;
     const onAbort = () => abortController.abort(new Error('klient zrušil požiadavku'));
     clientSignal.addEventListener('abort', onAbort, { once: true });
     if (clientSignal.aborted) onAbort();
-    const timeout = setTimeout(() => abortController.abort(new ProviderError('timeout')), cfg.requestTimeoutMs ?? 120_000);
+    const timeout = setTimeout(() => abortController.abort(new ProviderError('timeout')), cfg.requestTimeoutMs ?? 300_000);
     let keepAlive: ReturnType<typeof setInterval> | undefined;
     const cleanup = () => { if (keepAlive !== undefined) clearInterval(keepAlive); clearTimeout(timeout); clientSignal.removeEventListener('abort', onAbort); };
     let outputClosed = false;
@@ -608,7 +601,12 @@ export function createApp(
           const intentPromptVersion = cfg.intentPolicyFile && authUser && input.request.mode === 'auto'
             ? await selectIntentPrompt(cfg.intentPolicyFile, authUser.id)
             : undefined;
-          for await (const event of runAgent(input.request, { runId, provider: meter.provider, signal: abortController.signal, maxFiles: 40, intentPromptVersion })) {
+          for await (const event of runAgent(input.request, { runId, provider: meter.provider, signal: abortController.signal, maxFiles: 40, intentPromptVersion,
+            verifyBuild: async (files, signal) => {
+              const built = await sandbox.execute(files as never, signal);
+              return { ok: built.ok, errors: built.errors.map(e => ({ file: e.file, message: e.message })) };
+            } })) {
+            if (event.type === 'error' && event.code === 'verification_failed') verificationFailed = true;
             if (['done', 'error', 'cancelled'].includes(event.type) && meter) {
               const status: RunStatus = event.type === 'done' ? 'succeeded' : event.type === 'cancelled' ? 'cancelled' : 'failed';
               await meter.finish(status); finished = true;
@@ -620,6 +618,9 @@ export function createApp(
           send({ type: 'error', code: 'stream_error', message: error instanceof UsageLedgerError ? error.message : 'Generovanie sa prerušilo. Projekt zostal zachovaný.', retriable: true });
         } finally {
           if (meter && !finished) { try { await meter.finish('incomplete'); } catch { /* unknown remains visible */ } }
+          if (verificationFailed && generationUnitCharged && opts?.auth && authUser) {
+            await opts.auth.quota.refund?.(authUser.id, 1).catch(() => {});
+          }
           if (jobActive && !jobFinished) {
             await flushJob();
             if (terminalEvent) await finishJob(terminalEvent);
@@ -647,6 +648,23 @@ export function createApp(
 
 /* ---------- MOCK provider (CI E2E: deterministický, ale cez reálne HTTP/SSE) ---------- */
 import type { CompletionChunk } from './providers/types';
+
+/* Oneskorenie mock AI: platí iba pri MOCK_AI=1; MOCK_AI_DELAY_MS (predvolene 30 ms) a rešpektuje zrušenie. */
+export function mockAiDelayMs(env: NodeJS.ProcessEnv = process.env): number {
+  if (env.MOCK_AI !== '1') return 0;
+  const raw = env.MOCK_AI_DELAY_MS === undefined ? 30 : Number(env.MOCK_AI_DELAY_MS);
+  return Number.isFinite(raw) && raw >= 0 ? Math.min(raw, 60_000) : 30;
+}
+export function waitMockDelay(ms: number, signal?: AbortSignal): Promise<void> {
+  const abortError = () => signal?.reason ?? new DOMException('Aborted', 'AbortError');
+  if (ms <= 0) return Promise.resolve();
+  if (signal?.aborted) return Promise.reject(abortError());
+  return new Promise((resolve, reject) => {
+    const onAbort = () => { clearTimeout(timer); console.log(`[mock-ai] zrušené na serveri počas oneskorenia ${ms} ms`); reject(abortError()); };
+    const timer = setTimeout(() => { signal?.removeEventListener('abort', onAbort); resolve(); }, ms);
+    signal?.addEventListener('abort', onAbort, { once: true });
+  });
+}
 
 export function makeMockProvider(): AIProvider {
   const planJson = JSON.stringify({
@@ -689,7 +707,7 @@ export function makeMockProvider(): AIProvider {
       {
         path: 'src/main.tsx',
         content:
-          'import React from "react";\nimport { createRoot } from "react-dom/client";\nimport App from "./App";\nimport "./index.css";\ncreateRoot(document.getElementById("root")!).render(<App />);',
+          'import { createRoot } from "react-dom/client";\nimport App from "./App";\nimport "./index.css";\ncreateRoot(document.getElementById("root")!).render(<App />);',
         action: 'create'
       },
       {
@@ -708,7 +726,8 @@ export function makeMockProvider(): AIProvider {
   return {
     name: 'mock-mistral',
     model: 'mock-large',
-    async complete(messages) {
+    async complete(messages, opts) {
+      await waitMockDelay(mockAiDelayMs(), opts?.signal);
       // Detect the explicit plan response contract, not an obsolete prompt phrase.
       if(messages[0]?.content.includes('Forge Intent Router')){
         // Deterministic development fixture only, not a model-quality evaluator.
@@ -750,6 +769,14 @@ export function makeMockProvider(): AIProvider {
   };
 }
 
+/** Optional positive integer from the environment; a malformed value stops startup. */
+function positiveIntEnv(name: string): number | undefined {
+  const raw = process.env[name]?.trim();
+  if (!raw) return undefined;
+  if (!/^[1-9]\d{0,6}$/.test(raw)) throw new Error(`${name} musí byť kladné celé číslo.`);
+  return Number(raw);
+}
+
 /* ---------- štart servera (keď je spustený priamo) ---------- */
 if (
   (process.argv[1] && process.argv[1].endsWith('server/index.ts')) ||
@@ -759,6 +786,9 @@ if (
   // server/production.ts): durable auth, pinned DB schema, HTTPS origin allowlist and
   // the isolated sandbox runner are mandatory. This process is never a Vercel Function.
   assertProductionRuntime(process.env);
+  assertNoAnonymousPublicBind(process.env);
+  if (process.env.AUTH_ENABLED === '1' && !process.env.RESEND_API_KEY?.trim())
+    console.warn('[Forge AI] RESEND_API_KEY chýba: obnovenie hesla a overenie e-mailu neodošlú žiadnu správu.');
   const cfg: ServerConfig = {
     mistralApiKey: process.env.MISTRAL_API_KEY,
     mistralModel: process.env.MISTRAL_MODEL ?? 'mistral-large-latest',
@@ -767,6 +797,9 @@ if (
     port: Number(process.env.PORT ?? 8787),
     // BIND=0.0.0.0 pre behind-proxy (Docker/VPS); default ostáva loopback.
     bind: process.env.BIND ?? '127.0.0.1',
+    // Spoločný strop celej inštancie (nie na účet); bez nastavenia platí 2 súbežne / 30 denne.
+    maxConcurrentRuns: positiveIntEnv('AI_MAX_CONCURRENT_RUNS'),
+    maxRunsPerDay: positiveIntEnv('AI_MAX_RUNS_PER_DAY'),
     aiGenerationEnabled: process.env.AI_GENERATION_ENABLED !== '0',
     // PUBLIC_RUNTIME=1 keeps the hard AI/sandbox block even for a validated deployment.
     publicDeployment: process.env.PUBLIC_RUNTIME === '1'
@@ -828,6 +861,7 @@ if (
     const publicApp = publicPublishApp(publishConfig, authWiring.db, authWiring.publish.artifacts);
     serve({ fetch: publicApp.fetch, hostname: publishConfig.bind, port: publishConfig.port });
   }
+  if (authWiring) startShareCleanup(authWiring.db);
   const app = createApp(cfg, provider, { auth: authWiring, agentRateLimit: agentLimiter, providers: registry });
   serve({ fetch: app.fetch, port: cfg.port, hostname: cfg.bind });
   console.log(

@@ -18,6 +18,7 @@
     "server": "cross-env LOV_SERVER=1 tsx server/index.ts",
     "server:dev": "cross-env LOV_SERVER=1 SANDBOX_MODE=host tsx watch server/index.ts",
     "server:mock": "cross-env LOV_SERVER=1 SANDBOX_MODE=host MOCK_AI=1 PORT=8787 tsx server/index.ts",
+    "server:mock:web": "cross-env LOV_SERVER=1 SANDBOX_MODE=host MOCK_AI=1 PORT=8787 GITHUB_ALLOWED_ORIGINS=http://localhost:8081,http://127.0.0.1:8081 tsx server/index.ts",
     "server:e2e": "cross-env LOV_SERVER=1 SANDBOX_MODE=host MOCK_AI=1 PORT=8788 GITHUB_CLIENT_ID=e2e-client GITHUB_CLIENT_SECRET=e2e-secret GITHUB_OAUTH_SCOPE=public_repo GITHUB_CALLBACK_URL=http://127.0.0.1:8788/api/github/auth/callback GITHUB_ALLOWED_ORIGINS=http://localhost:5174,http://127.0.0.1:8788 LOV_APP_URL=http://localhost:5174/ tsx server/index.ts",
     "dev:e2e": "cross-env VITE_AI_PRESELECT=0 VITE_API_PROXY_TARGET=http://127.0.0.1:8788 vite --port 5174 --strictPort",
     "db:migrate": "tsx server/db/migrate.ts",
@@ -26,11 +27,13 @@
     "product:weekly-report": "tsx scripts/product-weekly-report.ts",
     "auth:log-retention": "tsx scripts/auth-log-retention.ts",
     "account:closure-queue": "tsx scripts/account-closure-queue.ts",
+    "account:erase": "tsx scripts/account-erasure.ts",
     "templates:verify": "tsx scripts/verify-blueprints.ts",
     "ai:intent-eval": "tsx scripts/eval-intent.ts",
     "zip:verify": "tsx scripts/verify-project-zip.ts",
     "billing:preflight": "tsx scripts/billing-preflight.ts",
-    "billing:reconcile-checkout": "tsx scripts/billing-reconcile-checkout.ts"
+    "billing:reconcile-checkout": "tsx scripts/billing-reconcile-checkout.ts",
+    "test:e2e:mobile": "playwright test -c tests/e2e/mobile-web/playwright.config.ts"
   },
   "dependencies": {
     "@codemirror/lang-css": "6.3.1",
@@ -52,6 +55,7 @@
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "stripe": "23.1.0",
+    "typescript": "~5.6.2",
     "zod": "^4.6.5",
     "zustand": "^5.0.3"
   },
@@ -78,7 +82,6 @@
     "jsdom": "^25.0.1",
     "pg-mem": "^3.0.14",
     "tsx": "^4.23.15",
-    "typescript": "~5.6.2",
     "typescript-eslint": "^8.71.1",
     "vite": "^6.0.5",
     "vitest": "^5.0.4"

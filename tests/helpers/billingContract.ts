@@ -270,6 +270,80 @@ export function billingContract(
       });
       expect(gateway.createCustomer).not.toHaveBeenCalled();
     });
+    it("lets only listed accounts with a verified e-mail start a test purchase", async () => {
+      const restrict = (testBuyers: string[]) => {
+        service = new BillingService(
+          db,
+          { ...BILLING_TEST_CONFIG, testBuyers },
+          gateway,
+        );
+        app = createApp({}, null, {
+          rateLimit: () => true,
+          auth: { db, jwtSecret, quota, billing: service },
+        });
+      };
+      const buy = (owner: string) =>
+        post(
+          "/api/billing/checkout",
+          { interval: "month", requestId: randomUUID() },
+          owner,
+        );
+      const expectDenied = async (owner: string) => {
+        const response = await buy(owner);
+        expect(response.status).toBe(403);
+        expect(await response.json()).toEqual({
+          error: "billing_test_restricted",
+        });
+        expect(await (await get("/api/billing", owner)).json()).toMatchObject({
+          enabled: true,
+          checkoutAvailable: false,
+          pendingCheckout: false,
+        });
+      };
+      await db.query("UPDATE users SET email_verified_at=now() WHERE id='bob'");
+      restrict([]);
+      await expectDenied("bob");
+      restrict(["alice@billing.example.test"]);
+      await expectDenied("alice"); // listed, but the address is not verified
+      await expectDenied("bob"); // verified, but not listed
+      expect(gateway.price).not.toHaveBeenCalled();
+      expect(gateway.createCustomer).not.toHaveBeenCalled();
+      expect(gateway.createCheckout).not.toHaveBeenCalled();
+
+      await db.query(
+        "UPDATE users SET email_verified_at=now(),email='Alice@billing.example.test' WHERE id='alice'",
+      );
+      expect(await (await get()).json()).toMatchObject({
+        checkoutAvailable: true,
+      });
+      await beginCheckout("alice");
+      restrict([]); // removal also hides and blocks the recorded Checkout
+      await expectDenied("alice");
+    });
+    it("keeps an existing subscription and its portal after the buyer is removed", async () => {
+      await bindAndActivate();
+      app = createApp({}, null, {
+        rateLimit: () => true,
+        auth: {
+          db,
+          jwtSecret,
+          quota,
+          billing: new BillingService(
+            db,
+            { ...BILLING_TEST_CONFIG, testBuyers: [] },
+            gateway,
+          ),
+        },
+      });
+      expect(await (await get()).json()).toMatchObject({
+        plan: "pro",
+        portalAvailable: true,
+      });
+      expect(
+        (await post("/api/billing/portal", { requestId: randomUUID() })).status,
+      ).toBe(200);
+      expect((await event()).status).toBe(200);
+    });
     it("reports disabled billing explicitly and makes no provider request", async () => {
       const disabled = createApp({}, null, {
         rateLimit: () => true,
