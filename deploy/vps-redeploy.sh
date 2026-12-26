@@ -12,23 +12,50 @@ REMOTE_DIR="/opt/lov-devil"
 HOST_PORT="8788"          # Nginx proxy_pass smeruje na 127.0.0.1:8788
 CONTAINER_PORT="8787"     # API počúva na internom porte 8787
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd -P)"
+# Premenné gitu (napr. GIT_DIR) by podstrčili iný commit, než je v tomto checkoute.
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_NAMESPACE GIT_CEILING_DIRECTORIES
+export GIT_NO_REPLACE_OBJECTS=1   # git replace by pod to isté číslo commitu podstrčil iný obsah
+if [ "$(git -C "$REPO_ROOT" rev-parse --show-toplevel)" != "$REPO_ROOT" ]; then
+  echo "STOP: $REPO_ROOT nie je koreň git repozitára." >&2
+  exit 1
+fi
 # accept-new: prvý kľúč sa uloží, zmenený kľúč (možný MITM) spojenie odmietne.
 SSH_OPTS=(-o StrictHostKeyChecking=accept-new)
 remote() { ssh "${SSH_OPTS[@]}" "$SSH_HOST" "$@"; }
 
 echo "🚀 Začínam deploy LOV-DEVIL na ${SSH_HOST}:${REMOTE_DIR}"
 
-echo "==> 1/7 Lokálny build produkčného frontendu (Vite)"
-(cd "$REPO_ROOT" && VITE_AGENT_JOBS_CLIENT="${VITE_AGENT_JOBS_CLIENT:-1}" npm run build)
+# Zhoda commitu: API, runner a sandbox worker musia byť z rovnakého commitu. Pri nezhode sa nič nemení.
+EXPECTED_REV="$(git -C "$REPO_ROOT" rev-parse HEAD)"
+RUNNER_CONTAINER="lov-sandbox-runner-013-d9b279b56f37"
+RUNNER_REV="$(remote "docker inspect -f '{{index .Config.Labels \"org.opencontainers.image.revision\"}}' $RUNNER_CONTAINER 2>/dev/null || true")"
+WORKER_IMG="$(remote "docker exec $RUNNER_CONTAINER sh -c 'printf %s \"\$SANDBOX_WORKER_IMAGE\"' 2>/dev/null || true")"
+WORKER_REV="$(remote "DOCKER_HOST=unix:///run/user/987/docker.sock docker image inspect -f '{{index .Config.Labels \"org.opencontainers.image.revision\"}}' '$WORKER_IMG' 2>/dev/null || true")"
+echo "==> 0/7 Zhoda commitu: API=$EXPECTED_REV runner=${RUNNER_REV:-?} worker=${WORKER_REV:-?}"
+if [ "$RUNNER_REV" != "$EXPECTED_REV" ] || [ "$WORKER_REV" != "$EXPECTED_REV" ]; then
+  echo "STOP: runner alebo worker nie je z tohto commitu. Najprv nasaď runner a worker z rovnakého commitu (docs/DEPLOY-RUNBOOK.md, časť Sandbox)." >&2
+  exit 1
+fi
+[ "${PARITY_ONLY:-0}" = 1 ] && { echo "Iba kontrola zhody (PARITY_ONLY=1), nasadenie sa nespúšťa."; exit 0; }
 
-echo "==> 2/7 Rsync kódu ${REPO_ROOT} → ${SSH_HOST}:${REMOTE_DIR}"
+# Nasadzuje sa presný obsah overeného commitu. Neuložené zmeny ani prepnutie vetvy počas behu sa na server nedostanú.
+EXPORT_DIR="$(mktemp -d)"
+trap 'rm -rf "$EXPORT_DIR"' EXIT
+RELEASE_DIR="$EXPORT_DIR/release"
+mkdir -m 755 "$RELEASE_DIR"
+git -C "$REPO_ROOT" archive --format=tar "$EXPECTED_REV" | tar -xf - -C "$RELEASE_DIR"
+
+echo "==> 1/7 Lokálny build produkčného frontendu (Vite) z commitu ${EXPECTED_REV:0:12}"
+(cd "$RELEASE_DIR" && npm ci --include=dev --no-audit --no-fund && VITE_AGENT_JOBS_CLIENT="${VITE_AGENT_JOBS_CLIENT:-1}" npm run build)
+
+echo "==> 2/7 Rsync commitu ${EXPECTED_REV:0:12} → ${SSH_HOST}:${REMOTE_DIR}"
 # Tajomstvá a lokálne session súbory sa nikdy nekopírujú (vylúčené súbory --delete na VPS nemaže).
 rsync -az --delete -e "ssh ${SSH_OPTS[*]}" \
   --exclude node_modules --exclude .git --exclude '/apps' \
   --include '.env.example' --exclude '.env' --exclude '.env.*' \
   --exclude '.sessions' --exclude '.github-sessions' \
-  "$REPO_ROOT/" "$SSH_HOST:$REMOTE_DIR/"
+  "$RELEASE_DIR/" "$SSH_HOST:$REMOTE_DIR/"
 
 echo "==> 3/7 Nastavenie práv a ochrana .env na VPS"
 remote "[ -f $REMOTE_DIR/.env ] || { echo 'CHYBA: $REMOTE_DIR/.env neexistuje na VPS!'; exit 1; }
@@ -52,7 +79,7 @@ for name in lov-devil-api lov-devil-api-previous; do
   break
 done
 REMOTE
-remote "docker build -t lov-devil-api -f $REMOTE_DIR/deploy/Dockerfile $REMOTE_DIR/"
+remote "docker build --label org.opencontainers.image.revision=$EXPECTED_REV -t lov-devil-api -f $REMOTE_DIR/deploy/Dockerfile $REMOTE_DIR/"
 
 echo "==> 5/7 Záloha databázy a migrácie z nového obrazu (starý kontajner stále beží)"
 remote "python3 $REMOTE_DIR/deploy/ops/backup-database.py" || {

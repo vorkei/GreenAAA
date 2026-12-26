@@ -86,7 +86,7 @@ describe.each(['create', 'iterate', 'fix'] as const)('pre-provider context guard
     expect(complete).toHaveBeenCalledTimes(2);
     expect(stream).not.toHaveBeenCalled();
     expect(events.some(event => event.type === 'error')).toBe(false);
-    expect(events.find(event=>event.type==='stage')).toMatchObject({ type: 'stage', files: safeFiles.map(file=>({...file,action:mode==='create'?'create':'modify'})) });
+    expect(events.find(event=>event.type==='stage')).toMatchObject({ type: 'stage', files: expect.arrayContaining(safeFiles.map(file=>({...file,action:mode==='create'?'create':'modify'}))) });
     expect(events.at(-1)).toMatchObject({ type: 'done', runId: 'run-fixture' });
   });
 });

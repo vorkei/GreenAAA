@@ -20,10 +20,13 @@ deploy() { PATH="$WORK/bin:$PATH" ./deploy/vps-redeploy.sh root@deploy.invalid >
 
 step 'Príprava: falošné ssh spúšťa príkazy lokálne cez sudo'
 mkdir -p "$WORK/bin"
+export SMOKE_REV="$(git rev-parse HEAD)"
 cat > "$WORK/bin/ssh" <<'S'
 #!/usr/bin/env bash
 while [[ "$1" == -* ]]; do shift 2; done
 shift
+# Na CI stroji nie je runner ani worker: na otázky kroku 0/7 odpovie revízia checkoutu, samotná kontrola beží celá.
+case "$*" in *inspect*image.revision*|*'docker exec lov-sandbox-runner-'*SANDBOX_WORKER_IMAGE*) echo "${SMOKE_REV_OVERRIDE:-$SMOKE_REV}"; exit 0 ;; esac
 exec sudo bash -c "$*"
 S
 chmod +x "$WORK/bin/ssh"
@@ -82,6 +85,11 @@ S
 sudo ln -sf /etc/nginx/sites-available/lov-devil /etc/nginx/sites-enabled/lov-devil
 sudo rm -f /etc/nginx/sites-enabled/default
 sudo systemctl restart nginx
+
+step 'Deploy 0: runner a worker z iného commitu → zastaví sa pred zmenou'
+SMOKE_REV_OVERRIDE=0000000000000000000000000000000000000000 deploy && die 'deploy mal skončiť na nezhode commitu'
+grep -q 'STOP: runner alebo worker' "$WORK/deploy.log" || die 'chýba dôvod zastavenia'
+[ "$(image_of)" = "$old_image" ] && wait_ok "$API/api/health" || die 'stará verzia nebeží'
 
 step 'Deploy 1: starý odtlačok → zastaví sa, stará verzia beží'
 deploy && die 'deploy mal skončiť na nezhode odtlačku'

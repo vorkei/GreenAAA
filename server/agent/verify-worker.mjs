@@ -58,7 +58,8 @@ const host = {
   getDirectories: () => [],
 };
 
-const rootNames = [...memory.keys()].filter(k => /\.(tsx?|jsx?)$/.test(k));
+// vite.config.ts importuje balík vite, ktorý overovacie prostredie nemá (má iba React typy). Aplikačný kód sa kontroluje celý.
+const rootNames = [...memory.keys()].filter(k => /\.(tsx?|jsx?)$/.test(k) && k !== VROOT + '/vite.config.ts');
 const program = ts.createProgram({ rootNames, options, host });
 const all = [...program.getSyntacticDiagnostics(), ...program.getSemanticDiagnostics(), ...program.getGlobalDiagnostics(), ...program.getOptionsDiagnostics()];
 const diagnostics = all

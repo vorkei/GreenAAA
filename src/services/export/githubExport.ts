@@ -1,5 +1,6 @@
 import { apiUrl } from '../../lib/api';
 import { githubErrorMessage } from '../githubErrorMessages';
+import { ensureProjectConfig } from '../../../shared/projectConfig';
 
 /* M4.G: Real GitHub repository export
    
@@ -191,10 +192,12 @@ export async function revokeGitHubAuth(): Promise<{ ok: boolean; error?: string 
 
 /** Exports project to GitHub repository */
 export async function exportToGitHub(
-  request: GitHubExportRequest,
+  requestIn: GitHubExportRequest,
   confirmed: boolean = false,
   connection?: { csrfToken: string; isCurrent: () => boolean }
 ): Promise<GitHubExportResult> {
+  // Rovnaký zdroj konfigurácie ako ZIP: doplní chýbajúce tsconfig/vite config a devDependencies.
+  const request: GitHubExportRequest = { ...requestIn, files: ensureProjectConfig(requestIn.files) };
   // Validate on client first
   const validation = validateGitHubExport(request.repoName, request.files);
   if (!validation.ok) {

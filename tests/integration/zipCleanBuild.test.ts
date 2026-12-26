@@ -267,3 +267,52 @@ describe('ZIP Clean-Room NPM Build', () => {
     expect(fs.existsSync(path.join(extractDir, 'dist', 'index.html'))).toBe(true);
   }, 300_000);
 });
+
+/* Projekty bez konfigurácie: nový (generátor, plán bez tsconfig/vite) a starý (vygenerovaný pred opravou,
+   package.json bez devDependencies). ZIP musí doplniť konfiguráciu, nesmie prepísať súbory používateľa. */
+const NO_CONFIG_NEW: VfsFile[] = CRM_FILES.filter(f => !['tsconfig.json', 'tsconfig.node.json', 'vite.config.ts'].includes(f.name));
+const NO_CONFIG_OLD: VfsFile[] = NO_CONFIG_NEW.map(f => f.name === 'package.json'
+  ? { ...f, content: JSON.stringify({ name: 'pomodoro-old', private: true, version: '1.0.0', type: 'module',
+      scripts: { dev: 'vite', build: 'vite build' }, dependencies: { react: '^18.3.1', 'react-dom': '^18.3.1' } }, null, 2) }
+  : f);
+
+async function extractZip(blob: Blob, dir: string): Promise<void> {
+  fs.mkdirSync(dir, { recursive: true });
+  const zip = await JSZip.loadAsync(Buffer.from(await blob.arrayBuffer()));
+  for (const [name, entry] of Object.entries(zip.files)) {
+    if (entry.dir) continue;
+    const target = path.join(dir, name);
+    if (!target.startsWith(dir + path.sep)) throw new Error('zip path escape: ' + name);
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.writeFileSync(target, Buffer.from(await entry.async('uint8array')));
+  }
+}
+
+describe('ZIP bez konfigurácie: doplnenie a čistý build', () => {
+  const env = { PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? '', npm_config_audit: 'false', npm_config_fund: 'false' };
+  const cases: Array<[string, VfsFile[]]> = [['novy-projekt', NO_CONFIG_NEW], ['stary-projekt', NO_CONFIG_OLD]];
+
+  for (const [label, source] of cases) {
+    it(`${label}: ZIP doplní tsconfig/vite config/devDependencies a npm install + build prejde`, async () => {
+      const { files } = prepareVfsForExport({ 'snap-1': source }, 'snap-1');
+      const result = await createZipBlob(files, 'Pomodoro', 'mock-mistral');
+      expect(result.ok).toBe(true);
+      const dir = path.join(TEMP_DIR, label);
+      await extractZip(result.blob!, dir);
+
+      expect(fs.existsSync(path.join(dir, 'tsconfig.json'))).toBe(true);
+      expect(fs.existsSync(path.join(dir, 'vite.config.ts'))).toBe(true);
+      const pkg = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8'));
+      expect(pkg.devDependencies.vite).toBeTruthy();
+      expect(pkg.devDependencies.typescript).toBeTruthy();
+      expect(pkg.devDependencies['@types/react']).toBeTruthy();
+      expect(pkg.scripts.build).toBeTruthy();
+      // Súbory používateľa sa nesmú zmeniť.
+      expect(fs.readFileSync(path.join(dir, 'src', 'App.tsx'), 'utf8')).toBe(source.find(f => f.name === 'src/App.tsx')!.content);
+
+      await execFileAsync('npm', ['install', '--no-audit', '--no-fund'], { cwd: dir, env, maxBuffer: 20_000_000 });
+      await execFileAsync('npm', ['run', 'build'], { cwd: dir, env, maxBuffer: 20_000_000 });
+      expect(fs.existsSync(path.join(dir, 'dist', 'index.html'))).toBe(true);
+    }, 600_000);
+  }
+});

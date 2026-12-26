@@ -1,3 +1,4 @@
+import { ensureProjectConfig } from '../../../shared/projectConfig';
 /* M4 PHASE A: Real ZIP export from VFS
    Exports the ACTUAL project files from the current VFS state.
    No templates, no mock data, no silent replacements.
@@ -286,7 +287,7 @@ export async function createZipBlob(
 
   // Generate ZIP blob
   try {
-    const blob = await buildZipBlob(relaxUnusedChecks(files), readme);
+    const blob = await buildZipBlob(relaxUnusedChecks(ensureProjectConfig(files)), readme);
     return { ok: true, filename, blob };
   } catch (e) {
     return { ok: false, error: `Failed to generate ZIP: ${String(e)}` };

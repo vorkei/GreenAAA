@@ -7,18 +7,18 @@ Stav k 26. 12. 2026. Postup pre `deploy/vps-redeploy.sh`. Hodnoty tajomstiev sem
 Pokračuj, iba ak platí všetko:
 
 - CI na nasadzovanom commite je zelené (`test`, `postgres`, `sandbox-docker`, `deploy-rehearsal`). Na `main` ich spúšťa ručný `workflow_dispatch`.
-- Na disku servera sú voľné aspoň 3 GB: `df -h /`. Overené 26. 12.: 4,3 GB voľných. Build nového obrazu pridá približne 0,5 GB (predošlý obraz `lov-devil-api` má 522 MB), preto ostáva rezerva iba približne 3,5 GB.
+- Na disku servera sú voľné aspoň 3 GB: `df -h /`. Nasadenie 26. 12. večer zobralo približne 0,8 GB (z 3,2 na 2,4 GB). Skript po spustení ide od zostavenia až po výmenu bez zastavenia, miesto preto over pred ním.
 - Posledná záloha je z dnešného dňa a `latest.json` obsahuje `"restore_verified": true`. Overené 26. 12.: snapshot `20261226T030040Z`.
 - Kópia zálohy je aj mimo servera: `deploy/ops/fetch-backup.py`. Skript volá SSH alias `hetzner-vps`, ktorý na Macu nie je nastavený. Pred spustením ho doplň do `~/.ssh/config` na `root@2.29.52.59`, alebo spusti kópiu skriptu s priamou adresou. Overené 26. 12. cez kópiu: snapshot `20261226T030040Z`, SHA-256 sedí.
 - `lov-devil-api` je `healthy`.
 
-Nasadzuj z čistého checkoutu, nie z pracovného priečinka. Skript `vps-redeploy.sh` synchronizuje obsah `REPO_ROOT` a rsync kopíruje aj necommitnuté súbory.
+Nasadzuj z nového checkoutu aktuálneho `main`. Skript `vps-redeploy.sh` posiela na server presný obsah commitu `HEAD` (dočasný export), nie pracovný priečinok, takže neuložené zmeny sa nenasadia. Staršie checkouty nepoužívaj: majú starší skript, ktorý kontrolu zhody nemá alebo sa dá vypnúť.
 
 ```bash
 cd /Users/vorkei/GreenAAA/GreenAAA
 git fetch origin
 git worktree add --detach ../lov-release <commit-na-nasadenie>   # napr. bd0bd3d alebo novší main
-cd ../lov-release && npm ci
+cd ../lov-release
 ```
 
 ## 2. Zmeny `.env` na serveri
@@ -27,8 +27,8 @@ Najprv kópia: `cp -p /opt/lov-devil/.env /root/lov-env-pred-deployom`. Hodnoty 
 
 | Premenná | Hodnota | Prečo |
 |---|---|---|
-| `MISTRAL_MODEL` | `mistral-large-latest` | Stav 26. 12.: `codestral-latest`, vypne sa 31. 12. 2026 |
-| `MISTRAL_REASONING_EFFORT` | `low` | Stav 26. 12.: nie je nastavené |
+| `MISTRAL_MODEL` | `mistral-large-latest` | nastavené, overené 26. 12. večer |
+| `MISTRAL_REASONING_EFFORT` | `low` | nastavené, overené 26. 12. večer |
 | `TRUSTED_PROXIES` | brána siete `lov-net` (zisti príkazom nižšie) | bez nej majú všetci návštevníci spoločný limit prihlásení |
 | `RESEND_API_KEY`, `EMAIL_FROM` | dodá vlastník; adresa musí byť na doméne overenej v Resende (`noreply@lov.vorkei.com`) | bez nej sa neposiela overenie e-mailu ani obnova hesla |
 | `SHARE_ENABLED` | nenastavovať | zdieľanie zostáva vypnuté |
@@ -94,3 +94,15 @@ Pozor na dva body: starý obraz beží ako root a bez capabilities, takže prep�
 **Nevracia sa automaticky:** migrácie 029–031. Iba pridávajú stĺpce, tabuľku a väzbu, stará verzia s nimi funguje. Obnova databázy zo zálohy by zahodila všetko zapísané po zálohe, preto je až poslednou možnosťou.
 
 **Codestral:** `codestral-latest` sa vypne 31. 12. 2026. Návrat na staršiu verziu s týmto modelom po tomto dátume nebude fungovať. Platným cieľom návratu zostáva `mistral-large-latest`.
+
+## Zhoda commitu API, runnera a workera
+
+API, sandbox runner a sandbox worker musia byť z **rovnakého commitu**. `deploy/vps-redeploy.sh` to overí ako krok 0/7 ešte pred akoukoľvek zmenou: porovná revíziu (label `org.opencontainers.image.revision`) runnera `lov-sandbox-runner-013-d9b279b56f37` a workera, ktorého názov je v jeho `SANDBOX_WORKER_IMAGE`, s `HEAD` nasadzovaného checkoutu. Pri nezhode skript skončí s `STOP` a nič nezmení. Samotný runner a worker sa týmto skriptom nenasadzujú; najprv sa nasadia z CI artefaktu rovnakého commitu:
+
+1. Ručný beh `ci.yml` na `main` vytvorí job `production-images`, ktorý uloží tri obrazy s revíziou commitu a `SHA256SUMS`.
+2. Artefakt sa stiahne do prázdneho adresára, overí sa `shasum -a 256 -c SHA256SUMS`.
+3. Worker sa nahrá do rootless daemonu (`DOCKER_HOST=unix:///run/user/<uid>/docker.sock`), ktorý runner používa; runner do hlavného daemonu.
+4. Runner sa vymení za zastavený kontajner so sieťou, socketom, tokenom a limitmi ako pred ním; starý ponechaj zastavený pre návrat. Naraz beží iba jeden runner. Potom over `/ready` 200.
+5. Až potom `deploy/vps-redeploy.sh root@2.29.52.59`.
+
+Kontrolu zhody bez nasadenia spustíš s `PARITY_ONLY=1 ./deploy/vps-redeploy.sh root@2.29.52.59`.

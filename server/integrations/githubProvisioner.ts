@@ -5,6 +5,7 @@
  */
 
 import { z } from 'zod';
+import { PROJECT_TSCONFIG_JSON, PROJECT_VITE_CONFIG } from '../../shared/projectConfig';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -73,7 +74,6 @@ function scaffoldFiles(
       devDependencies: {
         '@types/react': '^19.0.0',
         '@types/react-dom': '^19.0.0',
-        '@vitejs/plugin-react': '^4.4.1',
         autoprefixer: '^10.4.20',
         postcss: '^8.4.49',
         tailwindcss: '^3.4.17',
@@ -85,14 +85,8 @@ function scaffoldFiles(
     2
   );
 
-  const viteConfig = `import { defineConfig } from 'vite';
-import react from '@vitejs/plugin-react';
-
-export default defineConfig({
-  plugins: [react()],
-  build: { outDir: 'dist', sourcemap: false },
-});
-`;
+  // Jediný zdroj konfigurácie projektu (shared/projectConfig.ts), rovnaký ako ZIP a šablóna.
+  const viteConfig = PROJECT_VITE_CONFIG;
 
   const tailwindConfig = `/** @type {import('tailwindcss').Config} */
 export default {
@@ -107,25 +101,7 @@ export default {
 };
 `;
 
-  const tsconfig = JSON.stringify(
-    {
-      compilerOptions: {
-        target: 'ES2020',
-        lib: ['ES2020', 'DOM', 'DOM.Iterable'],
-        module: 'ESNext',
-        moduleResolution: 'bundler',
-        jsx: 'react-jsx',
-        strict: true,
-        noUnusedLocals: false,
-        noUnusedParameters: false,
-        noFallthroughCasesInSwitch: true,
-        skipLibCheck: true,
-      },
-      include: ['src'],
-    },
-    null,
-    2
-  );
+  const tsconfig = PROJECT_TSCONFIG_JSON;
 
   const appTsx = `import './App.css';
 
