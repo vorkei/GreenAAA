@@ -4,7 +4,7 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['dist', 'node_modules', 'tools/ci', 'playwright-report', 'test-results', 'screenshots-react', 'tests/e2e/test-results'] },
+  { ignores: ['dist', 'node_modules', 'tools/ci', 'playwright-report', 'test-results', 'screenshots-react', 'tests/e2e/test-results', 'tests/fixtures/generated'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
@@ -18,6 +18,11 @@ export default tseslint.config(
     },
   },
   {
+    /* Samostatné Node procesy servera. */
+    files: ['server/**/*.mjs'],
+    languageOptions: { globals: { ...globals.node } },
+  },
+  {
     files: ['tests/fixtures/**/*.mjs'],
     languageOptions: { globals: { ...globals.node } },
     rules: { '@typescript-eslint/no-unused-vars': ['warn', { varsIgnorePattern: '^_' }] },
@@ -29,6 +34,8 @@ export default tseslint.config(
       '@typescript-eslint/no-explicit-any': 'off',
       /* <\/script> v test stringoch je zámerne (HTML parser bezpečnosť) */
       'no-useless-escape': 'off',
+      /* Náhrady AI poskytovateľa majú stream(), ktorý iba vyhodí chybu. */
+      'require-yield': 'off',
     },
   },
 );

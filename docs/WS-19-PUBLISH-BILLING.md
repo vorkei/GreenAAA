@@ -260,7 +260,7 @@ job ani verejný HTTP200 smoke sa nespustili. Celý Cloud → BFF → Hono workf
 Stripe aktivácia/skutočná platba a kanonický verejný republish zostávajú
 neoverené alebo vypnuté. M1–M6 tým nie sú uzavreté.
 
-[Sanitizovaný STAGED ops dôkaz](../deploy/lovable-github/proof/WS19-STAGED-OPERATIONS-2026-11-06.json)
+[Sanitizovaný STAGED ops dôkaz](https://github.com/vorkei/GreenAAA/blob/f9319c5/deploy/lovable-github/proof/WS19-STAGED-OPERATIONS-2026-11-06.json)
 obsahuje iba stavové flagy, merania a verejné source/Git referencie. Staršie
 lokálne a infra receipts zostávajú historické a nemenia sa; operátorské skripty
 sa nepridávajú do repozitára. Recovery runbook nižšie sa na VPS nevykonal.
@@ -614,7 +614,7 @@ brán nezmenených. Offline inventár runbooku prešiel **10/10** syntetických
 filesystem prípadov; jeho SQL prešlo **20/20** CAS/flag prípadov na dočasných
 natívnych PG16/18 so schémou 001–013 a odstránením oboch clustrov. Ide o lokálne
 fixture dôkazy, žiadne produkčné SQL. Anonymné reads sú oddelené od publishing
-kapacity. [Addendum a logy](../deploy/lovable-github/proof/PR22-READ-ISOLATION-VERIFICATION.json).
+kapacity. [Addendum a logy](https://github.com/vorkei/GreenAAA/blob/f9319c5/deploy/lovable-github/proof/PR22-READ-ISOLATION-VERIFICATION.json).
 Frontend PR#3 je zlúčený ako `676b8bdf5d7d9dd0d385479c46c55367ee9ca86a`;
 Git push aj merge sú overené v histórii Lovable editora o 21:15:16 UTC. Ide
 o viditeľnú synchronizáciu histórie, nie nové kopírovanie/hash overenie súboru.
@@ -626,13 +626,13 @@ nemenilo; jeho pôvodných 188 zostáva historickým dôkazom, nie novým behom.
 Predchádzajúca implementácia 013 mala úplné lokálne gates PASS: **1 115 passed /
 189 skipped main**, PostgreSQL 16.15 aj 18.6 **167/167** s cleanup, Docker
 **21/21**, moderné UI **188/188**, hlavné/strict typy, lint a oba lokálne buildy.
-Dôkaz: [PR22-RECOVERY-VERIFICATION.json](../deploy/lovable-github/proof/PR22-RECOVERY-VERIFICATION.json).
+Dôkaz: [PR22-RECOVERY-VERIFICATION.json](https://github.com/vorkei/GreenAAA/blob/f9319c5/deploy/lovable-github/proof/PR22-RECOVERY-VERIFICATION.json).
 Ide o historický lokálny cut runtime 186eba1 pred VPS krokmi. Vtedajšia DB mala
 iba schému 001; kontrolovaný prechod **001–013** je teraz overený v samostatnom
 STAGED ops dodatku vyššie. Lokálne gates samy nepotvrdzujú plný Cloud workflow.
 Billing pin migrácie 012 sa nemení a billing zostáva OFF.
 Aktuálnu pripravenosť infraštruktúry opisuje
-[WS19-INFRASTRUCTURE.json](../deploy/lovable-github/proof/WS19-INFRASTRUCTURE.json).
+[WS19-INFRASTRUCTURE.json](https://github.com/vorkei/GreenAAA/blob/f9319c5/deploy/lovable-github/proof/WS19-INFRASTRUCTURE.json).
 
 Nasledujúce brány sú **historické, pred storage protokolom 013**:
 **1 076 passed / 181 skipped main**, **159/159 PostgreSQL
@@ -643,7 +643,7 @@ predchádzal zúženiu typu testovacieho mocku; následne preflight 20/20 a vše
 typové kontroly prešli. Verifier má doplnené explicitné Node importy; jeho
 assertions zodpovedajú vykonanému browser behu. Časové rozpočty hlavného test
 runnera boli 15 s/test a 60 s/setup pri jednom workeri; aplikačné timeouty sa nemenili.
-Dôkazy: [PUBLISH-BILLING-VERIFICATION.json](../deploy/lovable-github/proof/PUBLISH-BILLING-VERIFICATION.json).
+Dôkazy: [PUBLISH-BILLING-VERIFICATION.json](https://github.com/vorkei/GreenAAA/blob/f9319c5/deploy/lovable-github/proof/PUBLISH-BILLING-VERIFICATION.json).
 
 Testovací
 workflow používa podpísané syntetické Cloud identity, skutočný BFF/Hono, dočasnú
@@ -656,7 +656,7 @@ private runner → Docker worker → trvalý artefakt → verejné HTTP 200; kon
 
 Nasledujúci záznam prenosu, runtime `7f2b923` a kapacity je historický; jeho
 merania a chýbajúce komponenty nevyjadrujú dnešný stav. Novší infra dôkaz je
-[WS19-INFRASTRUCTURE.json](../deploy/lovable-github/proof/WS19-INFRASTRUCTURE.json);
+[WS19-INFRASTRUCTURE.json](https://github.com/vorkei/GreenAAA/blob/f9319c5/deploy/lovable-github/proof/WS19-INFRASTRUCTURE.json);
 nový backend, schéma 013 a verejné publikovanie aplikácie zostávajú neaktivované.
 
 Frontend je synchronizovaný cez privátny
@@ -703,10 +703,10 @@ a **290 €/rok** pre ten istý aktívny produkt a **0 aktívnych default portá
 Je pripravený návrh nastavenia; nevykonal sa. Nejde o schválený live cenník ani
 skutočnú platbu. Aktuálne Stripe oprávnenie je iba na čítanie a billing ostáva OFF.
 
-Dôkazy: [hostovaný prenos a hranice](../deploy/lovable-github/proof/PUBLISH-BILLING-ROLLOUT.json),
-[amd64 kapacita](../deploy/lovable-github/proof/WS19-AMD64-CAPACITY.json),
-[VPS readiness](../deploy/lovable-github/proof/WS19-DEPLOYMENT-READINESS.json),
-[Stripe inventúra](../deploy/lovable-github/proof/WS19-STRIPE-SANDBOX-INVENTORY.json).
+Dôkazy: [hostovaný prenos a hranice](https://github.com/vorkei/GreenAAA/blob/f9319c5/deploy/lovable-github/proof/PUBLISH-BILLING-ROLLOUT.json),
+[amd64 kapacita](https://github.com/vorkei/GreenAAA/blob/f9319c5/deploy/lovable-github/proof/WS19-AMD64-CAPACITY.json),
+[VPS readiness](https://github.com/vorkei/GreenAAA/blob/f9319c5/deploy/lovable-github/proof/WS19-DEPLOYMENT-READINESS.json),
+[Stripe inventúra](https://github.com/vorkei/GreenAAA/blob/f9319c5/deploy/lovable-github/proof/WS19-STRIPE-SANDBOX-INVENTORY.json).
 
 ## Štart nad pripravenou databázou
 
