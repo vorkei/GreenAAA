@@ -7,6 +7,7 @@ import { allowedOrigins, validCallback } from '../security/oauthPolicy';
 import { makeSessionStore } from '../security/sessionStore';
 import { isSafePath, withinSizeLimits } from '../security/pathGuard';
 import { getUserFromContext } from '../auth/middleware';
+import { ensureProjectConfig } from '../../shared/projectConfig';
 
 const githubRouter = new Hono();
 const SESSION_COOKIE_NAME = 'github_session_id';
@@ -462,7 +463,9 @@ githubRouter.post('/api/github/export', async (c) => {
       { ok: false, error: 'Invalid export data', errorType: 'validation' } as const,
       400
     );
-  const { repoName, description, isPrivate, files } = parsed.data;
+  const { repoName, description, isPrivate } = parsed.data;
+  // Rovnaký zdroj konfigurácie ako ZIP a šablóna: chýbajúce tsconfig/vite config sa doplnia, existujúce sa nemenia.
+  const files = ensureProjectConfig(parsed.data.files);
   if (!/^[a-zA-Z0-9](?:[a-zA-Z0-9._-]{0,98}[a-zA-Z0-9])?$/.test(repoName))
     return c.json(
       { ok: false, error: 'Invalid repository name', errorType: 'validation' } as const,
