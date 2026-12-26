@@ -12,6 +12,7 @@ import { isSafePath, withinSizeLimits } from '../security/pathGuard';
 import { containsPotentialSecret, redactSecrets } from '../security/secrets';
 import { SecretInModelOutputError } from './safety';
 import { verifyBeforeDone, type BuildCheck } from './verifyGate';
+import { countFiles, pluralSk } from '../../shared/plural';
 
 /* Agent run: orchestruje lifecycle a vydáva reálne SSE eventy.
    Žiadne timery — každý event zodpovedá skutočnému kroku (plan call, file call, validácia). */
@@ -154,7 +155,7 @@ export async function* runAgent(req: unknown, opts: RunOptions): AsyncGenerator<
       }
     }
 
-    yield { type: 'done', runId: opts.runId, summary: `Dokončené: ${safeFiles.length} súborov podľa plánu (${plan.steps.length} krokov).` };
+    yield { type: 'done', runId: opts.runId, summary: `Dokončené: ${countFiles(safeFiles.length)} podľa plánu (${plan.steps.length} ${pluralSk(plan.steps.length, ['krok', 'kroky', 'krokov'])}).` };
   } catch (err) {
     if (opts.signal?.aborted) { yield interrupted(opts); return; }
     if (err instanceof SecretInModelOutputError) {

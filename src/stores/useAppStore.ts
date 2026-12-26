@@ -1,4 +1,5 @@
 import {applyFileOperations} from '../lib/projectChanges';
+import { countFiles } from '../../shared/plural';
 import {requestBuildRepair,resetRepairProgress} from '../services/ai/buildRepair';
 import {ConversationSchema,type ConversationTurn} from '../../shared/conversation';
 import { apiHeaders } from '../lib/csrf';
@@ -969,9 +970,9 @@ export const useStore = create<AppState>((set, get) => ({
       templateFollowups: review.followups ?? state.templateFollowups,
       projectTitle: state.projectTitle === 'Nový projekt' && review.title ? review.title : state.projectTitle,
     });
-    if(review.messageId)get().updateMsg(review.messageId,{text:`Použité súbory: ${review.files.length}. Zmeny sú v aktuálnom projekte.`,reviewPending:false,done:true,plan:get().messages.find(message=>message.id===review.messageId)?.plan?.map(step=>({...step,state:'done'}))});
+    if(review.messageId)get().updateMsg(review.messageId,{text:`Schválené: ${countFiles(review.files.length)}. Zmeny sú v aktuálnom projekte.`,reviewPending:false,done:true,plan:get().messages.find(message=>message.id===review.messageId)?.plan?.map(step=>({...step,state:'done'}))});
     get().toast('Zmeny použité — pôvodná verzia zostáva v histórii.', 'ok');
-    get().log(`✓ ${review.source === 'template' ? 'Šablóna' : 'AI run'} ${review.runId}: schválených ${review.files.length} súborov`, 'ok');
+    get().log(`✓ ${review.source === 'template' ? 'Šablóna' : 'AI run'} ${review.runId}: schválené ${countFiles(review.files.length)}`, 'ok');
     void get().persistNow();
     return true;
   },
