@@ -114,11 +114,18 @@ peak_mb=$(awk 'function mb(x){
   { v = mb($1); if (v > max) max = v } END { printf "%.1f", max + 0 }' "$OUT/mem.log")
 oom=$(docker inspect -f '{{.State.OOMKilled}}' "$NAME")
 restarts=$(docker inspect -f '{{.RestartCount}}' "$NAME")
-report "ŠPIČKA PAMÄTE: ${peak_mb} MB (decimálne; limit 700 MB; prah $LIMIT_MB MB; vzorky po 1 s: $(wc -l < "$OUT/mem.log" | tr -d ' '))"
-report "OOMKilled: $oom, reštarty: $restarts"
+# Presnejšie: jadro vedie najvyššiu pamäť cgroupu kontajnera (memory.peak) a počet OOM zásahov (memory.events).
+kpeak=$(docker exec "$NAME" cat /sys/fs/cgroup/memory.peak 2>/dev/null || true)
+kevents=$(docker exec "$NAME" cat /sys/fs/cgroup/memory.events 2>/dev/null | tr '\n' ' ' || true)
+kpeak_mb=''
+[ -n "$kpeak" ] && kpeak_mb=$(awk -v b="$kpeak" 'BEGIN { printf "%.1f", b / 1000000 }')
+report "ŠPIČKA PAMÄTE (vzorky docker stats, $(wc -l < "$OUT/mem.log" | tr -d ' ') vzoriek): ${peak_mb} MB"
+report "ŠPIČKA PAMÄTE (jadro, memory.peak): ${kpeak_mb:-nedostupné} MB; limit 700 MB; prah $LIMIT_MB MB"
+report "OOMKilled: $oom, reštarty: $restarts, memory.events: ${kevents:-nedostupné}"
 
 ok=1
 awk "BEGIN { exit !($peak_mb <= $LIMIT_MB) }" || ok=0
+if [ -n "$kpeak_mb" ]; then awk "BEGIN { exit !($kpeak_mb <= $LIMIT_MB) }" || ok=0; else ok=0; fi
 [ "$oom" = false ] || ok=0
 [ "$(wc -l < "$OUT/codes.txt" 2>/dev/null | tr -d ' ')" = "$RUNS" ] || ok=0
 [ "$(sort -u "$OUT/codes.txt" 2>/dev/null)" = 200 ] || ok=0
