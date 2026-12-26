@@ -94,3 +94,15 @@ Pozor na dva body: starý obraz beží ako root a bez capabilities, takže prep�
 **Nevracia sa automaticky:** migrácie 029–031. Iba pridávajú stĺpce, tabuľku a väzbu, stará verzia s nimi funguje. Obnova databázy zo zálohy by zahodila všetko zapísané po zálohe, preto je až poslednou možnosťou.
 
 **Codestral:** `codestral-latest` sa vypne 31. 12. 2026. Návrat na staršiu verziu s týmto modelom po tomto dátume nebude fungovať. Platným cieľom návratu zostáva `mistral-large-latest`.
+
+## Zhoda commitu API, runnera a workera
+
+API, sandbox runner a sandbox worker musia byť z **rovnakého commitu**. `deploy/vps-redeploy.sh` to overí ako krok 0/7 ešte pred akoukoľvek zmenou: porovná revíziu (label `org.opencontainers.image.revision`) runnera `lov-sandbox-runner-013-d9b279b56f37` a workera, ktorého názov je v jeho `SANDBOX_WORKER_IMAGE`, s `HEAD` nasadzovaného checkoutu. Pri nezhode skript skončí s `STOP` a nič nezmení. Samotný runner a worker sa týmto skriptom nenasadzujú; najprv sa nasadia z CI artefaktu rovnakého commitu:
+
+1. Ručný beh `ci.yml` na `main` vytvorí job `production-images`, ktorý uloží tri obrazy s revíziou commitu a `SHA256SUMS`.
+2. Artefakt sa stiahne do prázdneho adresára, overí sa `shasum -a 256 -c SHA256SUMS`.
+3. Worker sa nahrá do rootless daemonu (`DOCKER_HOST=unix:///run/user/<uid>/docker.sock`), ktorý runner používa; runner do hlavného daemonu.
+4. Runner sa vymení za zastavený kontajner so sieťou, socketom, tokenom a limitmi ako pred ním; starý ponechaj zastavený pre návrat. Naraz beží iba jeden runner. Potom over `/ready` 200.
+5. Až potom `deploy/vps-redeploy.sh root@2.29.52.59`.
+
+Kontrolu zhody bez nasadenia spustíš s `PARITY_ONLY=1 ./deploy/vps-redeploy.sh root@2.29.52.59`.
