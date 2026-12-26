@@ -80,7 +80,7 @@
     "eslint-plugin-react-hooks": "^5.2.0",
     "fake-indexeddb": "^6.2.5",
     "globals": "^15.15.0",
-    "jsdom": "^25.0.1",
+    "jsdom": "^31.3.0",
     "pg-mem": "^3.0.14",
     "tsx": "^4.23.15",
     "typescript-eslint": "^8.71.1",
