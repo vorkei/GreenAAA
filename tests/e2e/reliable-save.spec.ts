@@ -14,6 +14,12 @@ for (const width of [390, 1280]) {
     await expect(status).toHaveText('Uložené v tomto zariadení');
     await expect(status).toBeInViewport({ratio:1});
     await page.screenshot({path: info.outputPath('save-'+width+'.png')});
+    if (process.env.GITHUB_EVENT_NAME === 'workflow_dispatch') {
+      const screenshot = await page.screenshot({type:'jpeg',quality:73});
+      const data = screenshot.toString('base64');
+      for (let i=0;i<data.length;i+=2000)
+        console.log('SHOT-' + width + '-' + i + '=' + data.slice(i,i+2000));
+    }
     await context.setOffline(true);
     await expect(status).toContainText('Bez pripojenia');
     await page.locator('#editTitleBtn').click();
