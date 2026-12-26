@@ -15,6 +15,7 @@ import {AnthropicProvider} from '../../server/providers/anthropic';
 import {signToken} from '../../server/auth/tokens';
 import {createApp,makeMockProvider} from '../../server/index';
 import type {ChatMessage} from '../../server/providers/types';
+import { passSandbox } from './passSandbox';
 
 export function providerResilienceContract(connect:()=>Promise<{db:DbLike;close:()=>Promise<void>}>){
   describe('real HTTP admission and per-attempt PostgreSQL provider accounting',()=>{
@@ -43,7 +44,7 @@ export function providerResilienceContract(connect:()=>Promise<{db:DbLike;close:
       quota=new PostgresQuotaStore(db);token=await signToken({sub:'alice',email:'alice@example.test',plan:'free'},secret);
     });afterEach(async()=>{await close?.();});
     it('records each rejected primary attempt and sticky backup call while charging one monthly task',async()=>{
-      const p=setup(),app=createApp({aiPricing:policy},p.primaryProvider,{providers:p.registry,resilience:{sleep:async()=>{},random:()=>0},rateLimit:()=>true,auth:{db,jwtSecret:secret,quota}});
+      const p=setup(),app=createApp({aiPricing:policy}, p.primaryProvider, { sandbox: passSandbox,providers:p.registry,resilience:{sleep:async()=>{},random:()=>0},rateLimit:()=>true,auth:{db,jwtSecret:secret,quota}});
       const response=await request(app,{...input,allowFallback:true,fallbackIds:['openai','anthropic']});expect(response.status).toBe(200);const events=await response.text();
       expect(events).toContain('"reason":"retry"');expect(events).toContain('"reason":"fallback"');expect(events).toContain('"type":"done"');
       expect(p.primary).toHaveBeenCalledTimes(2);expect(p.openai).toHaveBeenCalledTimes(2);expect(p.anthropic).not.toHaveBeenCalled();
@@ -64,7 +65,7 @@ export function providerResilienceContract(connect:()=>Promise<{db:DbLike;close:
         const payload=messages[0].content.includes('Forge Edit Planner')?{summary:'One colour',steps:[{id:'color',title:'Change colour'}],filesPlanned:['src/index.css']}:{version:1,summary:'Only primary colour',changes:[{path:'src/index.css',action:'modify',beforeSha256:sourceHash(css.content),edits:[{search:'#2563eb',replace:'#dc2626'}]}]};
         return Response.json({model:'patch-actual',choices:[{message:{content:JSON.stringify(payload)}}],usage:{prompt_tokens:10,completion_tokens:20}});
       });
-      const provider=new MistralProvider({apiKey:'unused',model:'patch-fixture'},{postChat}),app=createApp({},provider,{rateLimit:()=>true,auth:{db,jwtSecret:secret,quota}});
+      const provider=new MistralProvider({apiKey:'unused',model:'patch-fixture'},{postChat}),app=createApp({}, provider, { sandbox: passSandbox,rateLimit:()=>true,auth:{db,jwtSecret:secret,quota}});
       const response=await request(app,{projectId:'color',mode:'iterate',prompt:'Zmeň iba farbu hlavného tlačidla.',context:{files,history:[]}}),text=await response.text();
       const events=text.split('\n\n').filter(e=>e.startsWith('data: ')).map(e=>JSON.parse(e.slice(6))),stage=events.find(e=>e.type==='stage');expect(stage).toMatchObject({editMode:'patch',files:[{path:'src/index.css',action:'modify',content:css.content.replace('#2563eb','#dc2626')}]});expect(stage.files).toHaveLength(1);expect(text).toContain('"type":"done"');expect(postChat).toHaveBeenCalledTimes(2);
       const payload=JSON.parse((postChat.mock.calls[1][0] as {messages:Array<{content:string}>}).messages[1].content);expect(payload.files.find((f:{path:string})=>f.path==='src/index.css').sha256).toBe(sourceHash(css.content));
@@ -90,7 +91,7 @@ export function providerResilienceContract(connect:()=>Promise<{db:DbLike;close:
     it('records a conflicted patch as failed after exactly one accounted correction, without any partial stage',async()=>{
       const files=PATCH_PROJECT_FILES.map(f=>({...f})),css=files.find(f=>f.path==='src/index.css')!,appSource=files.find(f=>f.path==='src/App.tsx')!;
       const postChat=vi.fn(async(body:unknown)=>{const messages=(body as {messages:Array<{content:string}>}).messages;const payload=messages[0].content.includes('Forge Edit Planner')?{summary:'Two targeted edits',steps:[{id:'edit',title:'Edit files'}],filesPlanned:['src/index.css','src/App.tsx']}:{version:1,summary:'Conflicted fixture',changes:[{path:css.path,action:'modify',beforeSha256:sourceHash(css.content),edits:[{search:'#2563eb',replace:'#dc2626'}]},{path:appSource.path,action:'delete',beforeSha256:'0'.repeat(64)}]};return Response.json({model:'patch-actual',choices:[{message:{content:JSON.stringify(payload)}}],usage:{prompt_tokens:10,completion_tokens:20}});});
-      const provider=new MistralProvider({apiKey:'unused',model:'patch-fixture'},{postChat}),app=createApp({},provider,{rateLimit:()=>true,auth:{db,jwtSecret:secret,quota}}),original=JSON.stringify(files);
+      const provider=new MistralProvider({apiKey:'unused',model:'patch-fixture'},{postChat}),app=createApp({}, provider, { sandbox: passSandbox,rateLimit:()=>true,auth:{db,jwtSecret:secret,quota}}),original=JSON.stringify(files);
       const response=await request(app,{projectId:'color',mode:'fix',prompt:'Oprav iba dotknuté súbory.',context:{files,history:[]}}),text=await response.text();expect(text).toContain('"code":"patch_conflict"');expect(text).not.toContain('"type":"stage"');expect(text).not.toContain('"type":"file_started"');expect(postChat).toHaveBeenCalledTimes(3);
       const retry=(postChat.mock.calls[2][0] as {messages:Array<{role:string;content:string}>}).messages;expect(retry).toHaveLength(4);expect(retry[3].content).toContain('beforeSha256 nesedí');expect(text).not.toContain('beforeSha256');expect(JSON.stringify(files)).toBe(original);
       expect(await quota.usage('alice')).toMatchObject({used:1});expect(await new PostgresAiUsageStore(db).report('alice')).toMatchObject({calls:3,reportedCalls:3,unknownCalls:0,promptTokens:30,completionTokens:60});expect((await db.query('SELECT status FROM ai_runs')).rows).toEqual([{status:'failed'}]);
@@ -102,7 +103,7 @@ export function providerResilienceContract(connect:()=>Promise<{db:DbLike;close:
         if((body as {stream?:boolean}).stream)return new Response('data: '+JSON.stringify({model:'actual-readonly',choices:[{delta:{content:'Odpoveď k aktuálnemu projektu. Súbory sa nemenili.'}}]})+'\n\ndata: '+JSON.stringify({model:'actual-readonly',choices:[{delta:{},finish_reason:'stop'}],usage:{prompt_tokens:50,completion_tokens:30}})+'\n\ndata: [DONE]\n\n');
         return Response.json({model:'actual-readonly',choices:[{message:{content:'{"intent":"explain"}'}}],usage:{prompt_tokens:5,completion_tokens:2}});
       });
-      const provider=new MistralProvider({apiKey:'unused',model:'read-only-test'},{postChat}),app=createApp({},provider,{rateLimit:()=>true,auth:{db,jwtSecret:secret,quota}});
+      const provider=new MistralProvider({apiKey:'unused',model:'read-only-test'},{postChat}),app=createApp({}, provider, { sandbox: passSandbox,rateLimit:()=>true,auth:{db,jwtSecret:secret,quota}});
       const response=await request(app,{projectId:'readonly',prompt:'Prečo to funguje takto? Iba vysvetli.',mode:'auto',context:{files:[{path:'src/App.tsx',content:workspace.files[0].content}],history:[]}});
       const events=await response.text();expect(events).toContain('"type":"text_delta"');expect(events).toContain('"type":"done"');expect(events).not.toContain('"type":"stage"');expect(events).not.toContain('"type":"plan"');expect(postChat).toHaveBeenCalledTimes(2);
       expect((await db.query('SELECT revision,workspace FROM builder_projects WHERE project_id=$1',['readonly'])).rows).toEqual([{revision:1,workspace}]);
@@ -111,13 +112,13 @@ export function providerResilienceContract(connect:()=>Promise<{db:DbLike;close:
     });
     it('retains the spent classifier call but never generates after an invalid intent decision',async()=>{
       const postChat=vi.fn(async()=>Response.json({model:'actual-classifier',choices:[{message:{content:'{"intent":"invalid","private":"do-not-echo"}'}}],usage:{prompt_tokens:5,completion_tokens:2}}));
-      const provider=new MistralProvider({apiKey:'unused',model:'classifier-fixture'},{postChat}),app=createApp({},provider,{rateLimit:()=>true,auth:{db,jwtSecret:secret,quota}});
+      const provider=new MistralProvider({apiKey:'unused',model:'classifier-fixture'},{postChat}),app=createApp({}, provider, { sandbox: passSandbox,rateLimit:()=>true,auth:{db,jwtSecret:secret,quota}});
       const response=await request(app,{projectId:'intent',prompt:'Čo teraz?',mode:'auto'}),events=await response.text();expect(events).toContain('"type":"error"');expect(events).not.toContain('do-not-echo');expect(events).not.toContain('"type":"stage"');expect(postChat).toHaveBeenCalledOnce();
       expect(await quota.usage('alice')).toMatchObject({used:1});expect(await new PostgresAiUsageStore(db).report('alice')).toMatchObject({calls:1,reportedCalls:1});expect((await db.query('SELECT status FROM ai_runs')).rows).toEqual([{status:'failed'}]);
     });
     it('meters semantic memory with generation once and rejects oversized snapshots before admission',async()=>{
       const provider=makeMockProvider(),complete=vi.spyOn(provider,'complete');
-      const app=createApp({},provider,{rateLimit:()=>true,auth:{db,jwtSecret:secret,quota}});
+      const app=createApp({}, provider, { sandbox: passSandbox,rateLimit:()=>true,auth:{db,jwtSecret:secret,quota}});
       const conversation=Array.from({length:26},(_,i)=>({role:i%2?'assistant':'user',content:'Brand Acme, conversation '+i}));
       const body={...input,modelId:undefined,context:{files:[{path:'src/App.tsx',content:'//'.repeat(2200)+'\nexport const tailMarker=true;'}],history:[],conversation}};
       const response=await request(app,body);const events=await response.text();expect(events).toContain('"type":"context_update"');expect(events).toContain('"type":"done"');
@@ -129,14 +130,14 @@ export function providerResilienceContract(connect:()=>Promise<{db:DbLike;close:
       expect(await quota.usage('alice')).toMatchObject({used:1});expect(complete).toHaveBeenCalledTimes(3);
     });
     it('selects Claude directly and never sends the request to another provider without backup consent',async()=>{
-      const p=setup(),app=createApp({},p.primaryProvider,{providers:p.registry,resilience:{sleep:async()=>{}},rateLimit:()=>true,auth:{db,jwtSecret:secret,quota}});
+      const p=setup(),app=createApp({}, p.primaryProvider, { sandbox: passSandbox,providers:p.registry,resilience:{sleep:async()=>{}},rateLimit:()=>true,auth:{db,jwtSecret:secret,quota}});
       const response=await request(app,{...input,modelId:'anthropic'});expect(await response.text()).toContain('"type":"done"');
       expect(p.anthropic).toHaveBeenCalledTimes(2);expect(p.primary).not.toHaveBeenCalled();expect(p.openai).not.toHaveBeenCalled();
       expect((await db.query('SELECT DISTINCT provider FROM ai_calls')).rows).toEqual([{provider:'anthropic'}]);
       const failed=await request(app,input);expect(await failed.text()).toContain('"type":"error"');expect(p.primary).toHaveBeenCalledTimes(2);expect(p.openai).not.toHaveBeenCalled();expect(p.anthropic).toHaveBeenCalledTimes(2);
     });
     it('rejects unknown models and stale backup consent before changing quota or recording calls',async()=>{
-      const p=setup(),app=createApp({},p.primaryProvider,{providers:p.registry,rateLimit:()=>true,auth:{db,jwtSecret:secret,quota}});
+      const p=setup(),app=createApp({}, p.primaryProvider, { sandbox: passSandbox,providers:p.registry,rateLimit:()=>true,auth:{db,jwtSecret:secret,quota}});
       for(const bad of [{...input,modelId:'unknown'},{...input,allowFallback:true},{...input,allowFallback:true,fallbackIds:['openai']},{...input,allowFallback:true,fallbackIds:['anthropic','openai']}])expect((await request(app,bad)).status).toBe(400);
       expect(await quota.usage('alice')).toMatchObject({used:0});expect((await db.query('SELECT * FROM ai_runs')).rows).toEqual([]);expect(p.primary).not.toHaveBeenCalled();
       expect((await app.request('/api/ai-models')).status).toBe(401);
@@ -147,7 +148,7 @@ export function providerResilienceContract(connect:()=>Promise<{db:DbLike;close:
       const p=setup(),broken:DbLike={query:db.query,transaction:work=>db.transaction!(tx=>work({query:async(sql,params)=>{
         if(sql.includes('UPDATE ai_calls SET'))throw new Error('synthetic-private-db-error');return tx.query(sql,params);
       }}))};
-      const app=createApp({},p.primaryProvider,{providers:p.registry,resilience:{sleep:async()=>{}},rateLimit:()=>true,auth:{db:broken,jwtSecret:secret,quota:new PostgresQuotaStore(broken)}});
+      const app=createApp({}, p.primaryProvider, { sandbox: passSandbox,providers:p.registry,resilience:{sleep:async()=>{}},rateLimit:()=>true,auth:{db:broken,jwtSecret:secret,quota:new PostgresQuotaStore(broken)}});
       const response=await request(app,{...input,allowFallback:true,fallbackIds:['openai','anthropic']});const events=await response.text();expect(events).toContain('"type":"error"');expect(events).not.toContain('synthetic-private-db-error');
       expect(p.primary).toHaveBeenCalledOnce();expect(p.openai).not.toHaveBeenCalled();expect(p.anthropic).not.toHaveBeenCalled();
       expect((await db.query('SELECT status FROM ai_runs')).rows).toEqual([{status:'incomplete'}]);expect((await db.query('SELECT status FROM ai_calls')).rows).toEqual([{status:'prepared'}]);
@@ -155,7 +156,7 @@ export function providerResilienceContract(connect:()=>Promise<{db:DbLike;close:
     it('cancels during backoff without sending a retry or backup request',async()=>{
       const p=setup(),abort=new AbortController();
       const sleep=vi.fn(async(_ms:number,signal?:AbortSignal)=>new Promise<void>((_resolve,reject)=>signal!.addEventListener('abort',()=>reject(signal!.reason),{once:true})));
-      const app=createApp({},p.primaryProvider,{providers:p.registry,resilience:{sleep},rateLimit:()=>true,auth:{db,jwtSecret:secret,quota}});
+      const app=createApp({}, p.primaryProvider, { sandbox: passSandbox,providers:p.registry,resilience:{sleep},rateLimit:()=>true,auth:{db,jwtSecret:secret,quota}});
       const response=await request(app,{...input,allowFallback:true,fallbackIds:['openai','anthropic']},abort.signal);
       await vi.waitFor(()=>expect(sleep).toHaveBeenCalledOnce());abort.abort();expect(await response.text()).toContain('"type":"cancelled"');
       expect(p.primary).toHaveBeenCalledOnce();expect(p.openai).not.toHaveBeenCalled();expect(p.anthropic).not.toHaveBeenCalled();
