@@ -6,6 +6,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import 'fake-indexeddb/auto';
 import { createApp } from '../../server/index';
+
+/* Test double pre build krok brány (izolovaný sandbox v testoch nie je dostupný); typová kontrola zostáva reálna. */
+const passSandbox = { execute: async () => ({ ok: true, html: '<html></html>', errors: [] }), ready: async () => ({ ready: true, mode: 'host' as const }) };
 import { applyMigrations } from '../../server/db/migrate';
 import type { DbLike } from '../../server/db/pool';
 import { signToken } from '../../server/auth/tokens';
@@ -79,7 +82,7 @@ export function projectSyncContract(name:string,connect:()=>Promise<{db:DbLike;c
   it('generates one colour patch through Hono, previews no source mutation, then preserves it through owner save/reopen',async()=>{
    useStore.getState().newProject();const files=PATCH_PROJECT_FILES.map(f=>({name:f.path,content:f.content,modified:false})),snapshot=useStore.getState().createSnapshot('ai','Colour fixture','<main>Colour fixture</main>');
    useStore.setState({liveId:snapshot.id,snapshots:[{...snapshot,sourceFiles:JSON.stringify(files)}],vfs:{[snapshot.id]:files},projectTitle:'Colour fixture'});
-   app=createApp({},patchFixtureProvider(),{rateLimit:()=>true,auth:{db,jwtSecret:secret,quota:nativePostgres?new PostgresQuotaStore(db):new InMemoryQuotaStore(),...(nativePostgres?{}:{usage:new InMemoryAiUsageStore()})}});
+   app=createApp({},patchFixtureProvider(),{rateLimit:()=>true,sandbox:passSandbox as never,auth:{db,jwtSecret:secret,quota:nativePostgres?new PostgresQuotaStore(db):new InMemoryQuotaStore(),...(nativePostgres?{}:{usage:new InMemoryAiUsageStore()})}});
    const saved=await saveRemoteWorkspace(signal());const original=await remoteProjects.read(saved.id,signal());
    await useStore.getState().generateWithAi('Zmeň farbu hlavného tlačidla na červenú.','auto');
    expect(useStore.getState().pendingReview).toMatchObject({source:'patch',files:[{path:'src/index.css',action:'modify'}]});expect(useStore.getState().snapshots).toHaveLength(1);expect(useStore.getState().vfs[snapshot.id]).toEqual(files);
