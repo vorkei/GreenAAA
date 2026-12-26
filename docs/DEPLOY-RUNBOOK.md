@@ -1,30 +1,34 @@
 # Runbook: nasadenie na produkčný VPS
 
-Stav k 25. 12. 2026. Postup pre `deploy/vps-redeploy.sh`. Hodnoty tajomstiev sem nepatria.
+Stav k 26. 12. 2026. Postup pre `deploy/vps-redeploy.sh`. Hodnoty tajomstiev sem nepatria. Nasadenie sa nespúšťa bez výslovného ÁNO vlastníka.
 
 ## 1. Pred nasadením
 
 Pokračuj, iba ak platí všetko:
 
-- CI na nasadzovanom commite je zelené (`test`, `postgres`, `sandbox-docker`, `deploy-rehearsal`).
-- Na disku servera sú voľné aspoň 3 GB: `df -h /`.
-- Posledná záloha je z dnešného dňa a `latest.json` obsahuje `"restore_verified": true`.
-- Kópia zálohy je aj mimo servera: `deploy/ops/fetch-backup.py`.
+- CI na nasadzovanom commite je zelené (`test`, `postgres`, `sandbox-docker`, `deploy-rehearsal`). Na `main` ich spúšťa ručný `workflow_dispatch`.
+- Na disku servera sú voľné aspoň 3 GB: `df -h /`. Overené 26. 12.: 4,3 GB voľných. Build nového obrazu pridá približne 0,5 GB (predošlý obraz `lov-devil-api` má 522 MB), preto ostáva rezerva iba približne 3,5 GB.
+- Posledná záloha je z dnešného dňa a `latest.json` obsahuje `"restore_verified": true`. Overené 26. 12.: snapshot `20261226T030040Z`.
+- Kópia zálohy je aj mimo servera: `deploy/ops/fetch-backup.py`. Skript volá SSH alias `hetzner-vps`, ktorý na Macu nie je nastavený. Pred spustením ho doplň do `~/.ssh/config` na `root@2.29.52.59`, alebo spusti kópiu skriptu s priamou adresou. Overené 26. 12. cez kópiu: snapshot `20261226T030040Z`, SHA-256 sedí.
 - `lov-devil-api` je `healthy`.
 
-Nasadzuj z čistého checkoutu, nie z pracovného priečinka. Rsync kopíruje aj necommitnuté súbory.
+Nasadzuj z čistého checkoutu, nie z pracovného priečinka. Skript `vps-redeploy.sh` synchronizuje obsah `REPO_ROOT` a rsync kopíruje aj necommitnuté súbory.
 
 ```bash
-git worktree add --detach ../lov-release <commit>
+cd /Users/vorkei/GreenAAA/GreenAAA
+git fetch origin
+git worktree add --detach ../lov-release <commit-na-nasadenie>   # napr. bd0bd3d alebo novší main
 cd ../lov-release && npm ci
 ```
 
 ## 2. Zmeny `.env` na serveri
 
-Najprv kópia: `cp -p /opt/lov-devil/.env /root/lov-env-pred-deployom`.
+Najprv kópia: `cp -p /opt/lov-devil/.env /root/lov-env-pred-deployom`. Hodnoty sa nevypisujú, iba názvy a to, či sú nastavené.
 
 | Premenná | Hodnota | Prečo |
 |---|---|---|
+| `MISTRAL_MODEL` | `mistral-large-latest` | Stav 26. 12.: `codestral-latest`, vypne sa 31. 12. 2026 |
+| `MISTRAL_REASONING_EFFORT` | `low` | Stav 26. 12.: nie je nastavené |
 | `TRUSTED_PROXIES` | brána siete `lov-net` (zisti príkazom nižšie) | bez nej majú všetci návštevníci spoločný limit prihlásení |
 | `RESEND_API_KEY`, `EMAIL_FROM` | dodá vlastník; adresa musí byť na doméne overenej v Resende (`noreply@lov.vorkei.com`) | bez nej sa neposiela overenie e-mailu ani obnova hesla |
 | `SHARE_ENABLED` | nenastavovať | zdieľanie zostáva vypnuté |
@@ -33,9 +37,13 @@ Najprv kópia: `cp -p /opt/lov-devil/.env /root/lov-env-pred-deployom`.
 docker network inspect lov-net -f '{{range .IPAM.Config}}{{.Gateway}}{{end}}'
 ```
 
+Časové limity: `REQUEST_TIMEOUT_MS=600000` a `PROVIDER_TIMEOUT_MS=120000` (overené 26. 12.). `REQUEST_TIMEOUT_MS` je viac než 300000, preto sa nemení. Pozor na Nginx: `proxy_read_timeout 300s` je kratší než 600 s. Dlhší beh preruší Nginx, pokiaľ SSE keep-alive pingy (každých 15 s) nevynulujú čítací časovač. Ide o známe riziko, nie o chybu nasadenia.
+
 `NODE_ENV=production` nateraz nepridávaj. Produkčná kontrola vyžaduje vypnutý `BILLING_ENABLED` a nastavený `DATABASE_SCHEMA_SHA256`, inak server nenaštartuje. Je to samostatný krok.
 
 Ak sa API používa z frontendu na Lovable, jeho presná adresa musí byť v `GITHUB_ALLOWED_ORIGINS`. Domény `*.lovable.app` už nie sú povolené automaticky.
+
+Zmena modelu na serveri: `sed -i "s/^MISTRAL_MODEL=.*/MISTRAL_MODEL=mistral-large-latest/" /opt/lov-devil/.env` a pre `MISTRAL_REASONING_EFFORT=low` pridaj riadok alebo uprav existujúci. Vykonať až po ÁNO.
 
 ## 3. Nasadenie
 
@@ -43,18 +51,20 @@ Skript mení frontend skôr než API a pri návrate ho neobnoví. Najprv ho pret
 
 ```bash
 ssh root@2.29.52.59 'cp -a /opt/lov-devil/dist /root/lov-dist-pred-deployom && cp -p /etc/nginx/sites-available/lov-devil /root/lov-nginx-pred-deployom'
-./deploy/vps-redeploy.sh root@2.29.52.59
+cd ../lov-release && ./deploy/vps-redeploy.sh root@2.29.52.59
 ```
 
-Skript odloží starý obraz, zostaví nový, urobí zálohu s overením obnovy, spustí migrácie a až potom vymení API. **Odhad výpadku API je 10 až 60 sekúnd.** Pri neúspešnej kontrole čaká nová verzia najmenej minútu, potom sa vráti predošlá.
+Skript odloží starý obraz ako `lov-devil-api:previous`, zostaví nový obraz na serveri, urobí zálohu DB s overením obnovy, spustí migrácie a až potom vymení API s limitom `--memory 700m`. **Odhad výpadku API je 10 až 60 sekúnd.** Bežiace generácie (až 600 s) sa pri výmene prerušia. Pri neúspešnej kontrole sa predošlá verzia spustí sama.
+
+Pamäť: limit 700 MB je v skripte nastavený. Meranie pamäte API s kontrolou typov v kontajneri nie je vykonané, lokálne nie je Docker. Lokálne sme namerali worker kontroly typov cca 192 MiB RSS a API v kľude 79 MiB. Pred nasadením sa treba pozrieť na `docker stats` počas prvého reálneho zostavenia.
 
 ## 4. Kontrola
 
 1. `https://lov.vorkei.com/api/health` vráti 200 a `ok: true`.
 2. Registrácia, prihlásenie, odhlásenie a obnova hesla s testovacím účtom.
-3. Uloženie projektu, jedno vygenerovanie cez AI a zostavenie náhľadu.
+3. Uloženie projektu, jedno vygenerovanie cez AI a jedna úprava, zostavenie náhľadu.
 4. Hlavičky `X-Frame-Options`, `Strict-Transport-Security`, `X-Content-Type-Options` a `Referrer-Policy` na hlavnej stránke.
-5. Pätnásť minút sleduj `docker logs -f lov-devil-api`.
+5. Pätnásť minút sleduj `docker logs -f lov-devil-api` a `docker stats lov-devil-api`.
 
 ## 5. Návrat späť
 
@@ -64,6 +74,23 @@ Skript odloží starý obraz, zostaví nový, urobí zálohu s overením obnovy,
 rsync -a --delete /root/lov-dist-pred-deployom/ /opt/lov-devil/dist/
 ```
 
-**Chyba sa ukáže až neskôr:** starý obraz zostáva ako `lov-devil-api:previous`. Zastav a premenuj nový kontajner a spusti starý obraz s parametrami `start_api` zo skriptu, ale **bez** prepínačov `--cap-drop` a `--security-opt`, ak starý obraz beží ako root. Použi pôvodné `.env`. Vráť aj frontend a prípadne nginx (`nginx -t` pred reloadom).
+**Chyba sa ukáže až neskôr:** starý obraz zostáva ako `lov-devil-api:previous`. Návrat na neho:
+
+```bash
+ssh root@2.29.52.59 '
+  docker stop lov-devil-api && docker rename lov-devil-api lov-devil-api-failed
+  docker rename lov-devil-api-previous lov-devil-api 2>/dev/null || true
+  docker start lov-devil-api || docker run -d --name lov-devil-api --restart unless-stopped --network lov-net \
+    -e AGENT_JOBS_WORKER=1 -v lov-devil-sessions:/data/sessions -p 127.0.0.1:8788:8787 \
+    --memory 700m --pids-limit 256 --env-file /opt/lov-devil/.env lov-devil-api:previous
+  cp -p /root/lov-env-pred-deployom /opt/lov-devil/.env
+  rsync -a --delete /root/lov-dist-pred-deployom/ /opt/lov-devil/dist/
+  cp -p /root/lov-nginx-pred-deployom /etc/nginx/sites-available/lov-devil && nginx -t && systemctl reload nginx
+  curl -sf http://127.0.0.1:8788/api/health'
+```
+
+Pozor na dva body: starý obraz beží ako root a bez capabilities, takže prepínače `--cap-drop` a `--security-opt` pri ňom vynechaj. Ak `DATABASE_SCHEMA_SHA256` v zálohe `.env` nesedí so starou schémou, použi odtlačok z predošlej verzie (skript ho počíta príkazom `migrate.ts --schema-fingerprint`). Starý obraz bez tohto kroku nemusí naštartovať.
 
 **Nevracia sa automaticky:** migrácie 029–031. Iba pridávajú stĺpce, tabuľku a väzbu, stará verzia s nimi funguje. Obnova databázy zo zálohy by zahodila všetko zapísané po zálohe, preto je až poslednou možnosťou.
+
+**Codestral:** `codestral-latest` sa vypne 31. 12. 2026. Návrat na staršiu verziu s týmto modelom po tomto dátume nebude fungovať. Platným cieľom návratu zostáva `mistral-large-latest`.
