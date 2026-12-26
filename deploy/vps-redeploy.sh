@@ -12,7 +12,13 @@ REMOTE_DIR="/opt/lov-devil"
 HOST_PORT="8788"          # Nginx proxy_pass smeruje na 127.0.0.1:8788
 CONTAINER_PORT="8787"     # API počúva na internom porte 8787
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd -P)"
+# Premenné gitu (napr. GIT_DIR) by podstrčili iný commit, než je v tomto checkoute.
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_NAMESPACE GIT_CEILING_DIRECTORIES
+if [ "$(git -C "$REPO_ROOT" rev-parse --show-toplevel)" != "$REPO_ROOT" ]; then
+  echo "STOP: $REPO_ROOT nie je koreň git repozitára." >&2
+  exit 1
+fi
 # accept-new: prvý kľúč sa uloží, zmenený kľúč (možný MITM) spojenie odmietne.
 SSH_OPTS=(-o StrictHostKeyChecking=accept-new)
 remote() { ssh "${SSH_OPTS[@]}" "$SSH_HOST" "$@"; }
@@ -32,16 +38,23 @@ if [ "$RUNNER_REV" != "$EXPECTED_REV" ] || [ "$WORKER_REV" != "$EXPECTED_REV" ];
 fi
 [ "${PARITY_ONLY:-0}" = 1 ] && { echo "Iba kontrola zhody (PARITY_ONLY=1), nasadenie sa nespúšťa."; exit 0; }
 
-echo "==> 1/7 Lokálny build produkčného frontendu (Vite)"
-(cd "$REPO_ROOT" && VITE_AGENT_JOBS_CLIENT="${VITE_AGENT_JOBS_CLIENT:-1}" npm run build)
+# Nasadzuje sa presný obsah overeného commitu. Neuložené zmeny ani prepnutie vetvy počas behu sa na server nedostanú.
+EXPORT_DIR="$(mktemp -d)"
+trap 'rm -rf "$EXPORT_DIR"' EXIT
+RELEASE_DIR="$EXPORT_DIR/release"
+mkdir -m 755 "$RELEASE_DIR"
+git -C "$REPO_ROOT" archive --format=tar "$EXPECTED_REV" | tar -xf - -C "$RELEASE_DIR"
 
-echo "==> 2/7 Rsync kódu ${REPO_ROOT} → ${SSH_HOST}:${REMOTE_DIR}"
+echo "==> 1/7 Lokálny build produkčného frontendu (Vite) z commitu ${EXPECTED_REV:0:12}"
+(cd "$RELEASE_DIR" && npm ci --include=dev --no-audit --no-fund && VITE_AGENT_JOBS_CLIENT="${VITE_AGENT_JOBS_CLIENT:-1}" npm run build)
+
+echo "==> 2/7 Rsync commitu ${EXPECTED_REV:0:12} → ${SSH_HOST}:${REMOTE_DIR}"
 # Tajomstvá a lokálne session súbory sa nikdy nekopírujú (vylúčené súbory --delete na VPS nemaže).
 rsync -az --delete -e "ssh ${SSH_OPTS[*]}" \
   --exclude node_modules --exclude .git --exclude '/apps' \
   --include '.env.example' --exclude '.env' --exclude '.env.*' \
   --exclude '.sessions' --exclude '.github-sessions' \
-  "$REPO_ROOT/" "$SSH_HOST:$REMOTE_DIR/"
+  "$RELEASE_DIR/" "$SSH_HOST:$REMOTE_DIR/"
 
 echo "==> 3/7 Nastavenie práv a ochrana .env na VPS"
 remote "[ -f $REMOTE_DIR/.env ] || { echo 'CHYBA: $REMOTE_DIR/.env neexistuje na VPS!'; exit 1; }

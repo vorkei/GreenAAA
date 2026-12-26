@@ -12,13 +12,13 @@ Pokračuj, iba ak platí všetko:
 - Kópia zálohy je aj mimo servera: `deploy/ops/fetch-backup.py`. Skript volá SSH alias `hetzner-vps`, ktorý na Macu nie je nastavený. Pred spustením ho doplň do `~/.ssh/config` na `root@2.29.52.59`, alebo spusti kópiu skriptu s priamou adresou. Overené 26. 12. cez kópiu: snapshot `20261226T030040Z`, SHA-256 sedí.
 - `lov-devil-api` je `healthy`.
 
-Nasadzuj z čistého checkoutu, nie z pracovného priečinka. Skript `vps-redeploy.sh` synchronizuje obsah `REPO_ROOT` a rsync kopíruje aj necommitnuté súbory.
+Nasadzuj z nového checkoutu aktuálneho `main`. Skript `vps-redeploy.sh` posiela na server presný obsah commitu `HEAD` (dočasný export), nie pracovný priečinok, takže neuložené zmeny sa nenasadia. Staršie checkouty nepoužívaj: majú starší skript, ktorý kontrolu zhody nemá alebo sa dá vypnúť.
 
 ```bash
 cd /Users/vorkei/GreenAAA/GreenAAA
 git fetch origin
 git worktree add --detach ../lov-release <commit-na-nasadenie>   # napr. bd0bd3d alebo novší main
-cd ../lov-release && npm ci
+cd ../lov-release
 ```
 
 ## 2. Zmeny `.env` na serveri
