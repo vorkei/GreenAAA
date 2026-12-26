@@ -60,7 +60,6 @@ export async function verifyBeforeDone(args: {
       if (args.signal?.aborted) throw error;
       return { ok: false, reason: 'Overenie typov alebo buildu zlyhalo; výstup nebol uložený.' };
     }
-    if (problems.length) console.error('[verify-gate TEMP-DIAG]', JSON.stringify(problems.slice(0, 5)).slice(0, 1500)); // TEMP-DIAG
     if (!problems.length) return { ok: true, files, repairs };
     if (repairs >= maxRepairs) {
       return { ok: false, reason: `Overenie zlyhalo po ${repairs} opravách: ${problems.slice(0, 3).map(p => `${p.file}: ${p.message}`).join('; ')}`.slice(0, 400) };

@@ -142,7 +142,8 @@ export function aiCostContract(connect:()=>Promise<{db:DbLike;close:()=>Promise<
     });
     it('wires configured pricing through signed HTTP generation without exposing costs in customer API',async()=>{
       const mock=makeMockProvider(),provider=new MistralProvider({apiKey:'synthetic-unused',model:'requested-alias'}, {postChat:async body=>{
-        const result=await mock.complete((body as {messages:ChatMessage[]}).messages);
+        const req=body as {messages:ChatMessage[];stream?:boolean};const result=await mock.complete(req.messages);
+        if(req.stream){const frames=[{model:'actual-2026',choices:[{delta:{content:result.text}}]},{choices:[{delta:{},finish_reason:'stop'}],usage:{prompt_tokens:1200,completion_tokens:200}}];return new Response(frames.map(f=>'data: '+JSON.stringify(f)+'\n\n').join('')+'data: [DONE]\n\n',{headers:{'content-type':'text/event-stream'}});}
         return Response.json({model:'actual-2026',choices:[{message:{content:result.text},finish_reason:'stop'}],usage:{prompt_tokens:1200,completion_tokens:200}});
       }});
       const pricing=parsePricePolicy(JSON.stringify({...document,rates:[{...document.rates[0],validFrom:'2000-01-01T00:00:00Z',validUntil:'9998-01-01T00:00:00Z'}]}));
