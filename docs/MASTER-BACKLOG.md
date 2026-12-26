@@ -365,35 +365,12 @@ VÝSTUP: docs/release/LAUNCH-AUDIT.md s verdiktom GO alebo NO-GO, tabuľkou bod 
 
 ---
 
-## 8. Čo teraz vedome nerobíme
-
-Spoločná úprava viacerých ľudí naraz, trhovisko šablón, SSO a SOC 2, vlastný hosting databáz, generovanie natívnych mobilných appiek a ďalšie frameworky. Lovable niektoré z nich má. Ty ich potrebuješ, až keď ti ľudia platia za základ. Nový projekt popri tomto backlogu je najväčšie riziko celého plánu.
-
-## 9. Týždenný panel: päť čísel
-
-| Číslo | Dnes | Prečo |
-|---|---|---|
-| Appky funkčné na prvý pokus | nemerané, doplní P05 | hlavná kvalita |
-| Čas do prvého náhľadu (medián) | nemerané, doplní P08 | dojem |
-| Cena jednej funkčnej appky | nemerané, doplní P05 | marža |
-| Úspešnosť cielených úprav | nemerané, doplní P05 | dôvera |
-| Zverejnené appky za týždeň | nezistené | skutočná hodnota pre zákazníka |
-
-## 10. Zdroje
-
-- [Mistral: modely a dátumy vypnutia](https://docs.mistral.ai/models)
-- [Lovable: zoznam zmien](https://docs.lovable.dev/changelog), [testovanie](https://docs.lovable.dev/features/testing), [testovanie v prehliadači](https://docs.lovable.dev/features/browser-testing), [prechod na TanStack Start](https://lovable.dev/blog/building-apps-using-tanstack-start), [technologický základ](https://lovable.dev/faq/capabilities/tech-stack/lovable-nextjs-support)
-- [Supabase: OAuth integrácia](https://supabase.com/docs/guides/integrations/build-a-supabase-oauth-integration), [Supabase for Platforms](https://supabase.com/docs/guides/integrations/supabase-for-platforms)
-- [Google Play: AI obsah](https://support.google.com/googleplay/android-developer/answer/14094294), [voľba platobného systému](https://support.google.com/googleplay/android-developer/answer/17161464)
-- Stav projektu: `docs/BACKLOG.md`, `docs/DEPLOY-RUNBOOK.md`, `docs/todoerik.md` v repe enginu
-
-## 11. Rozhodnutia vlastníka (26. 12. 2026)
-
-1. **Kontrola starých vetiev upstream sa odkladá po nasadení.** Z 12 vetiev zo zoznamu v `docs/sync-upstream-branches-2026-12-25.md` som overil iba zoznam súborov a jeden platobný commit (`fix/stripe-checkout-recovery`, prekrytý novším kódom). Nič som neprenieslo. Vykonať po nasadení, s testami každej vetvy, nie iba porovnaním súborov.
-2. **Prekrytý nadpis v jednej vygenerovanej appke neblokuje nasadenie.** Pomodoro v tmavom režime pri 390 px (`DM-1-390-dark.png`) prekrýva prepínač nadpis. Pravidlo pre nové generovanie je v `server/agent/prompts.ts` (hlavička sa pri 390 px zalomí, nie prekrýva). Uložený výstup sa neopravuje.
-
-## 12. Odložené po nasadení (26. 12. 2026)
-
-- Kontrola starých vetiev upstream (sekcia 11, bod 1).
-- Prekrytý nadpis v už vygenerovanej tmavej appke pri 390 px (sekcia 11, bod 2).
-- Zrušenie zastaraného nasadenia LOV-DEVIL-BUILDER-2026: archivácia a mazanie vetiev až po nasadení.
+## Kontrola odovzdania
+- GitHub main opätovne načítaný pred backlogom aj po blueprintoch: f9319c57ee46729fd4a47b17caf997c1a8938cca, bez zmeny oproti základu vetvy; merge novšieho main nebol potrebný.
+- Rozsah PR cez GitHub pulls/13/files: iba tento backlog, štyri blueprinty a tri nové eval súbory.
+- 32 odkazov na kód/plán skontrolovaných proti stromu aktuálneho main: 0 chýbajúcich ciest. Nie je to potvrdenie browser testov.
+- Validátor opakovane spustený aj zo súborov načítaných späť z publikovanej vetvy: PASS, 80 prípadov, 3 negatívne kontroly odmietnuté, exit 0.
+- npm run typecheck, npm test a npm run build celej aplikácie: NOT TESTED, podľa obmedzenia zadania sa celá sada nespúšťala.
+- P03/P06 merania, offline/CSP render, produkčné SSH/TLS, live AI a migrácia servera: NOT TESTED. Balíky nebolo možné stiahnuť (ENOTFOUND). Pokyny na meranie sú v blueprintoch; browser test harness ešte nie je implementovaný.
+- Dočasné meracie/validačné priečinky boli odstránené; uložené eval dáta majú 61 412 bajtov. Nebol stiahnutý browser ani node_modules.
+- Staršie rozhodnutia a diagnostika v3 zostávajú v histórii; neprezentujú sa ako nový audit.
