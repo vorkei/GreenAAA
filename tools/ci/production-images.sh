@@ -87,7 +87,7 @@ rm -f "$OUT/env"
 SAMPLER=$!
 
 API_URL=http://127.0.0.1:18787
-JAR="$OUT/jar.txt"; rm -f "$JAR"
+JAR="$(mktemp)"   # cookie testovacej inštancie nesmie skončiť v artefakte ($OUT)
 creds=$(printf '{"email":"rehearsal@example.test","password":"%s"}' "$apw")
 curl -s -o /dev/null -c "$JAR" -X POST -H 'Content-Type: application/json' -d "$creds" "$API_URL/api/auth/register"
 curl -s -o /dev/null -c "$JAR" -b "$JAR" -X POST -H 'Content-Type: application/json' -d "$creds" "$API_URL/api/auth/login"

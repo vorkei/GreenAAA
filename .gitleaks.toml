@@ -1,0 +1,8 @@
+# Predvolené pravidlá gitleaks. Názov nášho Docker obrazu s hashom commitu nie je tajný kľúč.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Tagy obrazov lov-devil-*"
+regexTarget = "match"
+regexes = ['''lov-devil-[a-z0-9-]+:[0-9a-f]{7,40}''']

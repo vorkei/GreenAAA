@@ -9,7 +9,32 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+# Nový push do toho istého PR zruší starý beh. Behy na main a ručné behy sa nerušia.
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
+  secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+      - name: Scan the whole history for secrets (gitleaks)
+        env:
+          VERSION: "8.24.3"
+          SHA256: "9991e0b2903da4c8f6122b5c3186448b927a5da4deef1fe45271c3793f4ee29c"
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/gitleaks.tar.gz" "https://github.com/gitleaks/gitleaks/releases/download/v${VERSION}/gitleaks_${VERSION}_linux_x64.tar.gz"
+          echo "${SHA256}  $RUNNER_TEMP/gitleaks.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP" gitleaks
+          "$RUNNER_TEMP/gitleaks" git --redact --no-banner .
+
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -31,11 +56,14 @@ jobs:
         run: |
           npx playwright install --with-deps chromium
           cd tools/ci
-          npm install
+          npm ci
           npx playwright install chromium
 
       - name: Typecheck (React)
         run: npx tsc --noEmit
+
+      - name: Lint
+        run: npm run lint
 
       - name: "Unit tests (Vitest — utils, VFS, store)"
         run: npx vitest run
@@ -62,7 +90,7 @@ jobs:
           path: |
             tools/ci/playwright-report/
             tools/ci/test-results/
-          retention-days: 14
+          retention-days: 3
           if-no-files-found: warn
 
       - name: Upload screenshots (legacy + React)
@@ -73,7 +101,7 @@ jobs:
           path: |
             tools/ci/screenshots/
             screenshots-react/
-          retention-days: 30
+          retention-days: 3
           if-no-files-found: warn
 
       - name: Upload React E2E artifacts
@@ -82,7 +110,7 @@ jobs:
         with:
           name: react-e2e-artifacts
           path: tests/e2e/test-results/
-          retention-days: 14
+          retention-days: 3
           if-no-files-found: warn
 
   # Náročnejšie overenia pred releasom: spúšťajú sa iba ručne (Run workflow), nie pri push ani PR.
@@ -165,10 +193,9 @@ jobs:
       - name: "Spolu: API, runner a worker (build, generovania, pamäť)"
         run: ./tools/ci/production-images.sh rehearse
       - name: Nahraj obrazy a kontrolné súčty
-        if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: production-images-${{ github.sha }}
           path: ${{ runner.temp }}/prod-images/
-          retention-days: 14
+          retention-days: 2
           if-no-files-found: warn
