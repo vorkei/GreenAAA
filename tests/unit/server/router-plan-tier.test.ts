@@ -1,6 +1,12 @@
+vi.mock('../../../server/agent/verify', async (orig) => {
+  const actual = await orig<typeof import('../../../server/agent/verify')>();
+  // Rýchla náhrada kontroly typov: generovanie tu testuje smerovanie plánu, nie typy (tie sú v verify-typecheck-real.test.ts).
+  return { ...actual, verifyTypes: async () => ({ ok: true, fatal: [], warnings: [], reads: [] }) };
+});
+import { passingSandbox } from '../../helpers/passingSandbox';
 import { passingBuild } from '../../helpers/passingBuild';
 // @vitest-environment node
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { newDb } from 'pg-mem';
 import { createApp, makeMockProvider } from '../../../server/index';
 import { ProviderRegistry } from '../../../server/providers/registry';
@@ -97,14 +103,16 @@ describe('HTTP + worker: plan comes from the server-side user row', () => {
 
   it('free user: architecture prompt is clamped, mistral-large gets 0 calls; pro user gets mistral-large', async () => {
     const db = await mkdb(); const r = prodRegistry();
-    const app = createApp({}, null, { providers: r.registry, rateLimit: () => true, smartRouter: true,
+    const app = createApp({}, null, { providers: r.registry, rateLimit: () => true, smartRouter: true, sandbox: passingSandbox,
       auth: { db, jwtSecret: secret, quota: new InMemoryQuotaStore(), usage: new InMemoryAiUsageStore() }, agentJobs: { workerEnabled: false, startWorker: false } });
     const call = async (sub: string, plan: 'free' | 'pro') => {
       // The token claims 'pro' for alice too: the server must trust the DB row, not the claim.
       const tok = await signToken({ sub, email: `${sub}@example.test`, plan }, secret);
-      return sse(await app.request(new Request('http://localhost/api/agent/generate', { method: 'POST',
+      const events = await sse(await app.request(new Request('http://localhost/api/agent/generate', { method: 'POST',
         headers: { 'Content-Type': 'application/json', Cookie: `lov_token=${tok}; lov_csrf=t`, 'X-CSRF-Token': 't' },
         body: JSON.stringify({ projectId: 'p1', prompt: ARCH, mode: 'create' }) })));
+      expect(events.some(e => e.type === 'done')).toBe(true);
+      return events;
     };
     const free = await call('alice', 'pro');
     expect(free.find(e => e.type === 'run_started')?.route).toEqual({ model: 'mistral-small', reason: 'plan_tier_clamp' });

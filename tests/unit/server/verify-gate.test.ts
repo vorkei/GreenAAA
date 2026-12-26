@@ -1,4 +1,17 @@
 import { passingBuild } from '../../helpers/passingBuild';
+import { vi } from 'vitest';
+vi.mock('../../../server/agent/verify', async (orig) => {
+  const actual = await orig<typeof import('../../../server/agent/verify')>();
+  // Rýchla náhrada skutočnej kontroly typov (jeden proces TypeScriptu na pokus je pri záťaži pomalý).
+  // Chyba je len v súboroch, ktoré obsahujú 'missingName'; skutočná kontrola je v verify-typecheck-real.test.ts.
+  return {
+    ...actual,
+    verifyTypes: async (files: Array<{ path: string; content: string }>) => {
+      const fatal = files.filter(f => f.content.includes('missingName')).map(f => ({ file: f.path, code: 2304, message: "Cannot find name 'missingName'.", line: null }));
+      return { ok: fatal.length === 0, fatal, warnings: [], reads: [] };
+    },
+  };
+});
 // @vitest-environment node
 import { createHash } from 'node:crypto';
 import { describe, it, expect } from 'vitest';

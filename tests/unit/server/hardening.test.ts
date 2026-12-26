@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { passingSandbox } from '../../helpers/passingSandbox';
 import { describe, expect, it, vi } from 'vitest';
 import { LocalBudgetGuard } from '../../../server/security/budget';
 import { containsPotentialSecret, redactSecrets } from '../../../server/security/secrets';
@@ -161,11 +162,11 @@ describe('P0 local cost and security guards', () => {
   });
 
   it('daily budget blocks the next AI request after one admitted run', async () => {
-    const app = createApp({ maxRunsPerDay: 1 }, makeMockProvider());
+    const app = createApp({ maxRunsPerDay: 1 }, makeMockProvider(), { sandbox: passingSandbox });
     const options = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) };
     const first = await app.request('/api/agent/generate', options);
     expect(first.status).toBe(200);
-    await first.text();
+    expect(await first.text()).toContain('"type":"done"');
     const second = await app.request('/api/agent/generate', options);
     expect(second.status).toBe(429);
     expect((await second.json()).error).toBe('BUDGET_EXCEEDED');

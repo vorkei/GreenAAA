@@ -5,7 +5,8 @@ import { describe, it, expect } from 'vitest';
    Mock testy (agent.test.ts) nedokazujú reálnu inferenciu; tento áno.
    V CI bez kľúča sa preskočí (describe.skipIf). */
 
-const hasKey = !!process.env.MISTRAL_API_KEY;
+/* Platené volanie: beží iba s MISTRAL_API_KEY AJ výslovným LOV_LIVE_AI=1. Bežný vitest ho nikdy nespúšťa. */
+const hasKey = !!process.env.MISTRAL_API_KEY && process.env.LOV_LIVE_AI === '1';
 
 describe.skipIf(!hasKey)('LIVE Mistral smoke (vyžaduje MISTRAL_API_KEY)', () => {
   it('reálna inference: plán aj súbory pre CRM dashboard', async () => {

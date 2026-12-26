@@ -1,3 +1,4 @@
+import { redactSecrets } from '../security/secrets';
 import { verifyTypes } from './verify';
 import { requestBuildPatch, PatchError } from './patches';
 import { validateFiles as validateProjectFiles } from '../sandbox/policy';
@@ -30,6 +31,12 @@ function diffProject(base: ProjectFile[], project: ProjectFile[]): GateFile[] {
   }
   for (const path of before.keys()) if (!after.has(path)) out.push({ path, content: '', action: 'delete' });
   return out;
+}
+
+/* Interný záznam bez obsahu projektu: krok, pokus, trieda chyby a skrátená redigovaná správa. */
+function logGateError(step: string, error: unknown, attempt: number): void {
+  const e = error instanceof Error ? error : new Error(String(error));
+  console.error(JSON.stringify({ ev: 'agent_gate_error', step, attempt, error: e.name, message: redactSecrets(e.message).slice(0, 120) }));
 }
 
 /* Jediné texty, ktoré vidí používateľ pri zlyhaní overenia. SSE aj úlohy (jobs) používajú tie isté. */
@@ -65,6 +72,7 @@ export async function verifyBeforeDone(args: {
       }
     } catch (error) {
       if (args.signal?.aborted) throw error;
+      logGateError('types_or_build', error, repairs);
       return { ok: false, reason: VERIFY_UNAVAILABLE_REASON };
     }
     if (!problems.length) return { ok: true, files, repairs };
@@ -88,6 +96,7 @@ export async function verifyBeforeDone(args: {
       if (args.signal?.aborted) throw error;
       /* Neplatný návrh AI: ďalší pokus dostane presný dôvod. Chyba enginu alebo tajomstvo: ďalší platený pokus sa nespúšťa. */
       if (error instanceof PatchError && error.hint) { hint = error.hint; continue; }
+      logGateError('repair_engine', error, repairs);
       return { ok: false, reason: VERIFY_UNAVAILABLE_REASON };
     }
   }
