@@ -152,3 +152,21 @@ jobs:
       - run: npm ci
       - name: Upgrade, failed deploy with rollback, successful deploy
         run: ./tools/ci/deploy-smoke.sh
+
+  # Skúška pamäte pred nasadením: API kontajner s limitom 700 MB, 3 generovania po sebe s kontrolou typov pri 14 súboroch.
+  memory-rehearsal:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Meranie pamäte API kontajnera (700 MB, 3 generovania)
+        run: ./tools/ci/memory-rehearsal.sh
+      - name: Upload memory rehearsal report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: memory-rehearsal
+          path: ${{ runner.temp }}/memory-rehearsal/
+          retention-days: 14
+          if-no-files-found: warn
