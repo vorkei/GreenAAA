@@ -68,14 +68,16 @@ for _ in $(seq 1 60); do curl -sf "$API/api/health" >/dev/null && { healthy=1; b
 rm -f "$OUT/env"   # náhodné tajomstvá nesmú skončiť v nahranom artefakte
 report "API healthy, limit pamäte: $(docker inspect -f '{{.HostConfig.Memory}}' "$NAME") bajtov"
 
-# Vzorkovanie pamäte každú sekundu počas celého behu (krátke špičky kratšie než 1 s sa môžu minúť).
-docker stats --format '{{.MemUsage}}' "$NAME" > "$OUT/mem.log" 2>/dev/null &
-SAMPLER=$!
-
 creds=$(printf '{"email":"rehearsal@example.test","password":"%s"}' "$apw")
 reg=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d "$creds" "$API/api/auth/register")
 cookie=$(curl -si -X POST -H 'Content-Type: application/json' -d "$creds" "$API/api/auth/login" | tr -d '\r' | sed -n 's/^[Ss]et-[Cc]ookie: \([^;]*\).*/\1/p' | paste -sd ';' -)
-report "registrácia HTTP $reg, prihlásenie: $([ -n "$cookie" ] && echo ano || echo nie)"
+# Zápisy vyžadujú dvojité odoslanie CSRF: cookie lov_csrf a rovnaká hodnota v hlavičke X-CSRF-Token.
+csrf=$(printf '%s' "$cookie" | tr ';' '\n' | sed -n 's/^ *lov_csrf=//p')
+report "registrácia HTTP $reg, prihlásenie: $([ -n "$cookie" ] && echo ano || echo nie), csrf: $([ -n "$csrf" ] && echo ano || echo nie)"
+
+# Vzorkovanie pamäte každú sekundu počas celého behu (krátke špičky kratšie než 1 s sa môžu minúť).
+( while true; do docker stats --no-stream --format '{{.MemUsage}}' "$NAME" >> "$OUT/mem.log" 2>/dev/null; sleep 1; done ) &
+SAMPLER=$!
 
 # Projekt so 14 súbormi: 13 modulov s typmi a App.tsx, ktorý ich používa.
 node > "$OUT/body.json" <<'JS'
@@ -91,7 +93,7 @@ JS
 for i in $(seq 1 "$RUNS"); do
   start=$(date +%s)
   code=$(curl -s -o "$OUT/gen-$i.txt" -w '%{http_code}' -m 300 -X POST -H 'Content-Type: application/json' \
-    -H "Cookie: $cookie" --data-binary @"$OUT/body.json" "$API/api/agent/generate")
+    -H "Cookie: $cookie" -H "X-CSRF-Token: $csrf" --data-binary @"$OUT/body.json" "$API/api/agent/generate")
   secs=$(( $(date +%s) - start ))
   echo "$code" >> "$OUT/codes.txt"
   events=$(grep -o '"type":"[a-z_]*"' "$OUT/gen-$i.txt" 2>/dev/null | sort | uniq -c | tr -s ' ' | paste -sd ' ' -)
