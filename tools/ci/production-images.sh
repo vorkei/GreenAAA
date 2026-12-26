@@ -84,10 +84,13 @@ rm -f "$OUT/env"
 SAMPLER=$!
 
 API_URL=http://127.0.0.1:18787
+JAR="$OUT/jar.txt"; rm -f "$JAR"
 creds=$(printf '{"email":"rehearsal@example.test","password":"%s"}' "$apw")
-curl -s -o /dev/null -X POST -H 'Content-Type: application/json' -d "$creds" "$API_URL/api/auth/register"
-cookie=$(curl -si -X POST -H 'Content-Type: application/json' -d "$creds" "$API_URL/api/auth/login" | tr -d '\r' | sed -n 's/^[Ss]et-[Cc]ookie: \([^;]*\).*/\1/p' | paste -sd ';' -)
-csrf=$(printf '%s' "$cookie" | tr ';' '\n' | sed -n 's/^ *lov_csrf=//p')
+curl -s -o /dev/null -c "$JAR" -X POST -H 'Content-Type: application/json' -d "$creds" "$API_URL/api/auth/register"
+curl -s -o /dev/null -c "$JAR" -b "$JAR" -X POST -H 'Content-Type: application/json' -d "$creds" "$API_URL/api/auth/login"
+csrf=$(awk '$6=="lov_csrf"{print $7}' "$JAR")
+[ -n "$csrf" ] || { report 'PRIHLÁSENIE ZLYHALO'; exit 1; }
+AUTH=(-b "$JAR" -H "X-CSRF-Token: $csrf")
 
 # Projekt A: hooks/index.ts musí prejsť build. Projekt B: chýbajúci modul musí zlyhať.
 node > "$OUT/projects.json" <<'JS'
@@ -102,19 +105,19 @@ JS
 node -e 'const p=require(process.argv[1]); require("fs").writeFileSync(process.argv[2], JSON.stringify({files:p.ok}))' "$OUT/projects.json" "$OUT/build-ok.json"
 node -e 'const p=require(process.argv[1]); require("fs").writeFileSync(process.argv[2], JSON.stringify({files:p.broken}))' "$OUT/projects.json" "$OUT/build-broken.json"
 
-b_ok=$(curl -s -o "$OUT/b_ok.txt" -w '%{http_code}' -X POST -H 'Content-Type: application/json' -H "Cookie: $cookie" -H "X-CSRF-Token: $csrf" --data-binary @"$OUT/build-ok.json" "$API_URL/api/sandbox/build")
+b_ok=$(curl -s -o "$OUT/b_ok.txt" -w '%{http_code}' -X POST -H 'Content-Type: application/json' "${AUTH[@]}" --data-binary @"$OUT/build-ok.json" "$API_URL/api/sandbox/build")
 b_ok_ok=$(grep -o '"ok":[a-z]*' "$OUT/b_ok.txt" | head -1)
 report "build projektu s hooks/index.ts: HTTP $b_ok_ok ($b_ok)"
-b_bad=$(curl -s -o "$OUT/b_bad.txt" -w '%{http_code}' -X POST -H 'Content-Type: application/json' -H "Cookie: $cookie" -H "X-CSRF-Token: $csrf" --data-binary @"$OUT/build-broken.json" "$API_URL/api/sandbox/build")
+b_bad=$(curl -s -o "$OUT/b_bad.txt" -w '%{http_code}' -X POST -H 'Content-Type: application/json' "${AUTH[@]}" --data-binary @"$OUT/build-broken.json" "$API_URL/api/sandbox/build")
 report "build projektu s chýbajúcim modulom: $(grep -o '"ok":[a-z]*' "$OUT/b_bad.txt" | head -1) ($b_bad), správa modul nenájdený: $(grep -c 'modul nenájdený' "$OUT/b_bad.txt")"
 [ "$b_ok_ok" = '"ok":true' ] || fail=1
 grep -q 'modul nenájdený' "$OUT/b_bad.txt" || fail=1
 
 # Tri generovania (mock AI, režim create) — každé musí skončiť done.
 for i in 1 2 3; do
-  body=$(printf '{"projectId":"prod-rehearsal","prompt":"Vytvor jednoduchý CRM dashboard","mode":"create","context":{"files":[]}}')
+  body='{"projectId":"prod-rehearsal","prompt":"Pridaj tlačidlo","mode":"create"}'
   start=$(date +%s)
-  code=$(curl -s -o "$OUT/gen-$i.txt" -w '%{http_code}' -m 300 -X POST -H 'Content-Type: application/json' -H "Cookie: $cookie" -H "X-CSRF-Token: $csrf" -d "$body" "$API_URL/api/agent/generate")
+  code=$(curl -s -o "$OUT/gen-$i.txt" -w '%{http_code}' -m 300 -X POST -H 'Content-Type: application/json' "${AUTH[@]}" -d "$body" "$API_URL/api/agent/generate")
   secs=$(( $(date +%s) - start ))
   done_n=$(grep -c '"type":"done"' "$OUT/gen-$i.txt" || true)
   report "generovanie $i: HTTP $code, ${secs} s, done=$done_n, verification_failed=$(grep -c verification_failed "$OUT/gen-$i.txt" || true)"
