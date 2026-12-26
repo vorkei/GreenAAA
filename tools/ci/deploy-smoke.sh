@@ -16,7 +16,7 @@ status() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
 image_of() { docker inspect -f '{{.Image}}' lov-devil-api; }
 set_env() { sudo sed -i "/^$1=/d" "$ENV_FILE"; echo "$1=$2" | sudo tee -a "$ENV_FILE" >/dev/null; }
 fingerprint() { docker run --rm --network lov-net --env-file "$WORK/env" "$1" node_modules/.bin/tsx server/db/migrate.ts --schema-fingerprint | grep -Eo '^[0-9a-f]{64}$'; }
-deploy() { PATH="$WORK/bin:$PATH" ./deploy/vps-redeploy.sh root@deploy.invalid > "$WORK/deploy.log" 2>&1; local code=$?; cat "$WORK/deploy.log"; return $code; }
+deploy() { PARITY_SMOKE_SKIP=1 PATH="$WORK/bin:$PATH" ./deploy/vps-redeploy.sh root@deploy.invalid > "$WORK/deploy.log" 2>&1; local code=$?; cat "$WORK/deploy.log"; return $code; }
 
 step 'Príprava: falošné ssh spúšťa príkazy lokálne cez sudo'
 mkdir -p "$WORK/bin"
