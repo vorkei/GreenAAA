@@ -531,14 +531,18 @@ export function createApp(
       }
       jobActive = true;
     }
+    let generationUnitCharged = false;
     try {
       if (opts?.auth && authUser) await consumeGenerationQuota(opts.auth.quota, authUser.id, () => usageStore!.admit(run, opts.auth!.quota));
+      generationUnitCharged = Boolean(opts?.auth && authUser);
     } catch (error) {
       if (jobActive) await jobStore!.finish(runId, 'failed', 'quota_admission_failed').catch(() => {});
       admission.discard();
       if (error instanceof QuotaAdmissionError) return c.json({ error: error.code, message: error.message, ...(error.quota && authUser ? { quota: error.quota, userId: authUser.id } : {}) }, error.status);
       return c.json({ error: 'quota_unavailable' }, 503);
     }
+    // Unit charged at admission above; refunded once if the run ends in verification_failed (the user pays nothing for a failed gate).
+    let verificationFailed = false;
     const abortController = new AbortController();
     if (jobActive) agentRunAbort.set(runId, abortController);
     const clientSignal = c.req.raw.signal;
@@ -602,6 +606,7 @@ export function createApp(
               const built = await sandbox.execute(files as never, signal);
               return { ok: built.ok, errors: built.errors.map(e => ({ file: e.file, message: e.message })) };
             } })) {
+            if (event.type === 'error' && event.code === 'verification_failed') verificationFailed = true;
             if (['done', 'error', 'cancelled'].includes(event.type) && meter) {
               const status: RunStatus = event.type === 'done' ? 'succeeded' : event.type === 'cancelled' ? 'cancelled' : 'failed';
               await meter.finish(status); finished = true;
@@ -613,6 +618,9 @@ export function createApp(
           send({ type: 'error', code: 'stream_error', message: error instanceof UsageLedgerError ? error.message : 'Generovanie sa prerušilo. Projekt zostal zachovaný.', retriable: true });
         } finally {
           if (meter && !finished) { try { await meter.finish('incomplete'); } catch { /* unknown remains visible */ } }
+          if (verificationFailed && generationUnitCharged && opts?.auth && authUser) {
+            await opts.auth.quota.refund?.(authUser.id, 1).catch(() => {});
+          }
           if (jobActive && !jobFinished) {
             await flushJob();
             if (terminalEvent) await finishJob(terminalEvent);
