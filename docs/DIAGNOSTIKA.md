@@ -54,3 +54,5 @@ npm run test:e2e:chaos
 ```
 
 Pre úplný obraz: `npm run diagnose && npm run test:e2e`.
+
+Aktuálne výsledky a nálezy z plnej bránky: [FORENZNA-DIAGNOSTIKA-2026-12-26.md](FORENZNA-DIAGNOSTIKA-2026-12-26.md).

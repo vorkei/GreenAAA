@@ -6,6 +6,14 @@
 - **Opravy generovania:** agent sa za neúspešnú kontrolu nevyúčtuje (`verification_failed` vráti kredit), exportované ZIP projekty sa zostavia aj s nepoužitými premennými (TS6133), generátor pravidlo na hlavičku pri 390 px.
 - **Nástroj na kontrolu modelov:** `npm run ai:models-check` porovná nastavené modely s oficiálnym katalógom Mistral. Negeneruje a kľúč nevypisuje.
 
+## Výsledky bránky (forenzná diagnostika 26. 12. 2026)
+Detail a nálezy: `docs/FORENZNA-DIAGNOSTIKA-2026-12-26.md`.
+- `npm run typecheck`: **PASS**. `npm run build`: **PASS**.
+- `npm test`: **FAIL**, 1936 prešlo, 1 zlyhal (`zipCleanBuild`, timeout 300 s), 237 preskočených.
+- `npm run lint`: **FAIL**, 4 chyby (`verify-worker.mjs` globály, `require-yield` v teste), CI lint nespúšťa.
+- `npm audit --omit=dev`: **PASS**. Celý strom: 2 high + 1 moderate iba vo vývojových závislostiach (`parse5`, `semver`).
+- Playwright 390/1280 px, mobil, produkcia: **NOT TESTED**.
+
 ## Čo beží v produkcii
 - `https://lov.vorkei.com` beží na staršej verzii. Na serveri je stále `MISTRAL_MODEL=codestral-latest`. Codestral sa vypne 31. 12. 2026.
 - Nová verzia **zatiaľ nie je nasadená**. Čaká na schválenie vlastníkom (postup v `docs/DEPLOY-RUNBOOK.md`).

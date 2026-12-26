@@ -1,6 +1,6 @@
-# 🔥 LOV-DEVIL BUILDER 2026
+# 🔥 VORKEI (GreenAAA)
 
-> Súkromný zdrojový repozitár pre AI builder: React/Vite UI, Hono backend nasadený
+> Jediné pracovné repo projektu VORKEI (interné názvy `forge` a `lov-devil` ostávajú). AI builder: React/Vite UI, Hono backend nasadený
 > na VPS za Nginx, Mistral/OpenAI/Anthropic providery a GitHub OAuth integrácia. **Nie je to
 > produkčne izolovaná multi-user platforma ani hotová predplatiteľská služba.**
 
@@ -10,7 +10,7 @@
 
 ## 📖 O projekte
 
-LOV-DEVIL BUILDER 2026 vyvíja AI editor aplikácií v štýle Lovable.
+VORKEI vyvíja AI editor aplikácií v štýle Lovable.
 `src/` obsahuje React/Vite/TypeScript UI, `server/` lokálny Hono backend,
 `tests/` Vitest/Playwright overenia a `demo/index.html` historickú single-file
 referenciu. Niektoré UI flows sú ukážky alebo používajú mock dáta; produkčné
@@ -217,15 +217,27 @@ neodoslal AI prompt ani AI Build a nepotvrdzuje zachovanie historickej rezervy 3
 ## 📁 Štruktúra repa
 
 ```text
-LOV-DEVIL-BUILDER-2026/
+GreenAAA/
 ├── README.md            # táto dokumentácia
-├── docs/                 # backlog, migračný kontrakt, dôkazová mapa
-├── demo/index.html       # historická HTML referencia
-├── src/                  # React aplikácia
-├── server/               # lokálny backend a build adapter
-├── tests/                # Vitest a Playwright
+├── AGENTS.md            # pravidlá práce v repe
+├── docs/                # stav, diagnostika, backlog, runbooky, WS dokumenty
+├── src/                 # web (React/Vite)
+├── apps/mobile/         # mobil (Expo)
+├── server/              # engine: server, AI, sandbox, publikovanie, migrácie
+├── shared/              # kód zdieľaný webom a serverom
+├── scripts/             # prevádzkové a diagnostické skripty (npm run …)
+├── deploy/              # Docker, Caddy, compose, VPS skripty
+├── tests/               # Vitest a Playwright
+├── demo/index.html      # historická HTML referencia
 └── package.json
 ```
+
+## 🩺 Aktuálny stav a diagnostika
+
+- Stav, čo beží v produkcii a ďalší krok: [docs/STAV.md](docs/STAV.md).
+- Forenzná diagnostika celého projektu (26. 12. 2026, výsledky bránky a nálezy): [docs/FORENZNA-DIAGNOSTIKA-2026-12-26.md](docs/FORENZNA-DIAGNOSTIKA-2026-12-26.md).
+- Nástroj `npm run diagnose`: [docs/DIAGNOSTIKA.md](docs/DIAGNOSTIKA.md).
+- Čísla testov a merania uvedené vyššie v texte (1 076/181, 91 % disku VPS a pod.) sú **historické** a nepopisujú aktuálny `HEAD`.
 
 ## 📄 Licencia & kontakt
 
