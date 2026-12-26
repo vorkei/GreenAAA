@@ -1,7 +1,7 @@
 vi.mock('../../../server/agent/verify', async (orig) => {
   const actual = await orig<typeof import('../../../server/agent/verify')>();
   // Rýchla náhrada kontroly typov: generovanie tu testuje smerovanie plánu, nie typy (tie sú v verify-typecheck-real.test.ts).
-  return { ...actual, verifyTypes: async () => ({ ok: true, fatal: [], warnings: [], reads: [] }) };
+  return { ...actual, verifyTypes: async () => ({ ok: true, fatal: [], warnings: [], reads: [], dialogs: [] }) };
 });
 import { passingSandbox } from '../../helpers/passingSandbox';
 import { passingBuild } from '../../helpers/passingBuild';

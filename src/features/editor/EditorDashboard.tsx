@@ -4,6 +4,7 @@ import { filesFor, VfsFile } from '../../lib/vfs/filesFor';
 import { hl } from '../../lib/utils';
 import { PROMPT_LIB } from '../../lib/templates/editorData';
 import { withoutExternalScripts } from '../../lib/vfs';
+import { usePreviewStorage } from '../workspace/usePreviewStorage';
 import {BuildRepairAction} from '../workspace/BuildRepairAction';
 import { ExportDialog } from '../export/ExportDialog';
 const TemplateGallery = lazy(() => import('../templates/TemplateGallery').then(module => ({ default: module.TemplateGallery })));
@@ -38,6 +39,11 @@ export function EditorDashboard() {
   const html = st.currentHtml();
 
   const files: VfsFile[] = snap ? (st.vfs[snap.id] || filesFor(snap)) : [];
+  const previewDocument = usePreviewStorage(
+    st.sandboxHtml ?? '<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0">' + withoutExternalScripts(html ?? '') + '</body></html>',
+    st.sandboxHtml ? 'sandboxFrame' : 'editorFrame',
+    snap?.kind === 'git-import' ? localTab : 0,
+  );
   const needsCompile = files.some(file => file.name === 'src/main.tsx') && !st.sandboxHtml;
 
   useEffect(() => {
@@ -60,9 +66,8 @@ export function EditorDashboard() {
   useEffect(() => {
     const frame = frameRef.current;
     if (!frame || !html) return;
-    const doc = '<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0">' + withoutExternalScripts(html) + '</body></html>';
-    if (frame.getAttribute('srcdoc') !== doc) frame.setAttribute('srcdoc', doc);
-  }, [html, localTab]);
+    if (frame.getAttribute('srcdoc') !== previewDocument) frame.setAttribute('srcdoc', previewDocument);
+  }, [html, localTab, previewDocument]);
 
   useEffect(() => {
     if (process.env.NODE_ENV === 'test') return;
@@ -166,8 +171,8 @@ export function EditorDashboard() {
               </div>
               <div className="ed-frame-wrap">
                 {st.sandboxHtml ? (
-                  <iframe id="sandboxFrame" sandbox="allow-scripts allow-forms" title="M3 Sandbox — bežiaci vygenerovaný React projekt"
-                    srcDoc={st.sandboxHtml} style={{ width: '100%', height: '100%', border: 'none', background: '#fff' }} />
+                  <iframe id="sandboxFrame" key={st.projectId} sandbox="allow-scripts allow-forms" title="M3 Sandbox — bežiaci vygenerovaný React projekt"
+                    srcDoc={previewDocument} style={{ width: '100%', height: '100%', border: 'none', background: '#fff' }} />
                 ) : st.sandboxErrors.length > 0 ? (
                   <div style={{ padding: 16, overflow: 'auto', width: '100%' }}>
                     <b style={{ color: 'var(--err)' }}>Sandbox build chyby:</b>
@@ -176,7 +181,7 @@ export function EditorDashboard() {
                     ))}
                     <BuildRepairAction/>
                   </div>
-                ) : needsCompile ? <div className="product-empty"><h3>Projekt je pripravený na náhľad.</h3><p>Spusti kompiláciu React súborov a vyskúšaj výsledok.</p><button className="btn-primary" disabled={st.sandboxBuilding} onClick={() => void st.runSandbox()}>{st.sandboxBuilding ? 'Kompilujem…' : 'Spustiť náhľad'}</button></div> : html && (snap?.kind !== 'git-import' || localTab === 'preview') ? <iframe id="editorFrame" ref={frameRef} sandbox="allow-scripts" title="Editor live preview" /> : (
+                ) : needsCompile ? <div className="product-empty"><h3>Projekt je pripravený na náhľad.</h3><p>Spusti kompiláciu React súborov a vyskúšaj výsledok.</p><button className="btn-primary" disabled={st.sandboxBuilding} onClick={() => void st.runSandbox()}>{st.sandboxBuilding ? 'Kompilujem…' : 'Spustiť náhľad'}</button></div> : html && (snap?.kind !== 'git-import' || localTab === 'preview') ? <iframe id="editorFrame" key={st.projectId} ref={frameRef} sandbox="allow-scripts" title="Editor live preview" /> : (
                   <div className="ed-empty" id="edEmpty">
                     <div className="ed-empty-ic">▦</div>
                     <b>Zatiaľ žiadny projekt</b>

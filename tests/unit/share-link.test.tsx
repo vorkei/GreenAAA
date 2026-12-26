@@ -141,7 +141,7 @@ describe('🔗 1-Click Instant Shareable Link (Verejný náhľad pre klientov)',
       const html = await pageRes.text();
       expect(html).toContain('E-Shop Nábytok · VORKEI Client Preview');
       expect(html).toContain('client-preview-frame');
-      expect(html).toContain('sandbox="allow-scripts"');
+      expect(html).toContain('sandbox="allow-scripts allow-forms"');
       expect(html).not.toContain('allow-same-origin');
       expect(html).toContain('Built with <strong>VORKEI AI</strong>');
       expect(html).toContain('Postav si vlastnú appku →');

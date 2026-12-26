@@ -192,10 +192,13 @@ describe("real static publication from owned saved snapshot", () => {
     expect(served.headers.get("content-type")).toContain("text/html");
     expect(served.headers.get("set-cookie")).toBeNull();
     expect(served.headers.get("content-security-policy")).toContain(
-      "sandbox allow-scripts",
+      "sandbox allow-scripts allow-forms;",
     );
-    expect(served.headers.get("content-security-policy")).not.toContain(
-      "allow-same-origin",
+    expect(served.headers.get("content-security-policy")).not.toMatch(
+      /allow-same-origin|allow-modals|allow-top-navigation|allow-popups/,
+    );
+    expect(served.headers.get("content-security-policy")).toContain(
+      "form-action 'none'",
     );
     expect(await served.text()).toContain('<div id="root">');
     const head = await publicApp.request(published.url!, {
@@ -208,7 +211,7 @@ describe("real static publication from owned saved snapshot", () => {
     );
     expect(head.headers.get("set-cookie")).toBeNull();
     expect(head.headers.get("content-security-policy")).toContain(
-      "sandbox allow-scripts",
+      "sandbox allow-scripts allow-forms;",
     );
     expect(await head.text()).toBe("");
     const row = (

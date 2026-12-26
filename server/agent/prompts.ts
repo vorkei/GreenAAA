@@ -61,6 +61,10 @@ Pravidlá:
 - Kompaktnosť: bez zbytočných komentárov, CSS bez duplicít; každý súbor max ~150 riadkov, ale kompletný a funkčný.
 - Procesy a stavy: každý proces (časovač, odpočet, cyklus, úloha, relácia) má jasné koncové stavy (napr. idle, running, paused, completed) viditeľné v UI. Po dokončení sa nové spustenie začne ODZNOVA: čas, počítadlá aj zobrazenie sa resetujú, nepokračuje sa z predchádzajúceho stavu.
 - Stav po obnovení stránky: všetko, čo má používateľ vidieť po reloade (zostávajúci čas, dokončené cykly, nastavenia, rozpracovaná úloha), sa ukladá do localStorage pri KAŽDEJ zmene počas behu, nie až na konci. Pri načítaní over uložené hodnoty (typ, rozsah, verzia kľúča) a bežiaci proces obnov z uloženého koncového času alebo štartu, nie z počiatočného stavu.
+- Obmedzenia: každé obmedzenie zobrazené v UI (otváracie hodiny, kapacita, obsadený termín, minimum) sa vynucuje aj v logike pri uložení. Pri termíne over aj koniec termínu (začiatok + trvanie), nie iba začiatok.
+- Vstupy: neplatný alebo prázdny vstup ukáže zrozumiteľnú chybu priamo pri poli a nič neuloží; spracovanie dátumu, čísla ani JSON nikdy nevyhodí výnimku.
+- Potvrdenie: nevratnú akciu (zmazanie, zrušenie) potvrď vlastným dialógom v appke. window.confirm, alert ani prompt nepoužívaj, sú zablokované.
+- Dátumy: dnešný deň a porovnanie dní určuj podľa miestneho času (getFullYear, getMonth, getDate), nie cez toISOString ani UTC.
 - Konfiguračné súbory tsconfig.json a vite.config.ts systém doplní sám; negeneruj ich.
 - Žiadne secrets/API kľúče v kóde. Obsah generuj podľa plánu a používateľského promptu.`;
 

@@ -1,11 +1,12 @@
 import { redactSecrets } from '../security/secrets';
-import { verifyTypes } from './verify';
+import { verifyTypes, type BlockedDialog } from './verify';
 import { requestBuildPatch, PatchError } from './patches';
 import { validateFiles as validateProjectFiles } from '../sandbox/policy';
 import type { AIProvider } from '../providers/types';
 
 /* Brána pred stage/done: typová kontrola, potom sandbox build. Pri chybe najviac `maxRepairs`
-   cielených opráv cez requestBuildPatch. Pri úprave (editing) blokujú iba NOVÉ chyby oproti
+   cielených opráv cez requestBuildPatch. Rovnako sa opravia natívne dialógy (alert/confirm/prompt),
+   ktoré izolované okno blokuje. Pri úprave (editing) blokujú iba NOVÉ chyby a dialógy oproti
    pôvodnému projektu. Ak sa nepodarí, vráti reason a volajúci nevydá stage ani done. */
 
 export type ProjectFile = { path: string; content: string };
@@ -14,6 +15,26 @@ export type GateFile = { path: string; content: string; action: 'create' | 'modi
 export type GateResult = { ok: true; files: GateFile[]; repairs: number } | { ok: false; reason: string };
 
 const key = (d: { file: string; code: number; message: string }) => `${d.file}|${d.code}|${d.message}`;
+
+const DIALOG_REPLACEMENT: Record<BlockedDialog['kind'], string> = {
+  confirm: 'Nahraď ho vlastným dialógom v appke (React stav, role="dialog", tlačidlá na potvrdenie a zrušenie, Escape zruší) a akciu vykonaj až po potvrdení.',
+  alert: 'Nahraď ho správou priamo v stránke (role="status" alebo role="alert") alebo vlastným dialógom v appke.',
+  prompt: 'Nahraď ho vlastným dialógom v appke s textovým poľom, tlačidlami na potvrdenie a zrušenie; hodnotu použi až po potvrdení.',
+};
+const dialogProblem = (d: BlockedDialog) => ({ file: d.file, message: `Riadok ${d.line}: natívny ${d.kind}() je v izolovanom okne appky zablokovaný a nič neurobí. ${DIALOG_REPLACEMENT[d.kind]}` });
+
+/** Dialógy, ktoré v pôvodnom projekte neboli. Presunuté volanie alebo zmenený text starého volania v tom istom súbore nie je nové. */
+function newDialogs(before: BlockedDialog[], after: BlockedDialog[]): BlockedDialog[] {
+  const old = [...before];
+  const unmatched = (list: BlockedDialog[], same: (a: BlockedDialog, b: BlockedDialog) => boolean) => list.filter(d => {
+    const at = old.findIndex(o => o.kind === d.kind && same(o, d));
+    if (at >= 0) old.splice(at, 1);
+    return at < 0;
+  });
+  let rest = unmatched(after, (a, b) => a.file === b.file && a.text === b.text);
+  rest = unmatched(rest, (a, b) => a.text === b.text);
+  return unmatched(rest, (a, b) => a.file === b.file);
+}
 
 function mergeProject(base: ProjectFile[], changes: GateFile[]): ProjectFile[] {
   const map = new Map(base.map(f => [f.path, f.content] as const));
@@ -55,7 +76,8 @@ export async function verifyBeforeDone(args: {
   const editing = args.base.length > 0;
   /* Bez úspešného buildu nikdy stage ani done: chýbajúca kontrola buildu znamená zlyhanie, nie úspech. */
   if (!args.buildCheck) return { ok: false, reason: VERIFY_UNAVAILABLE_REASON };
-  const baseline = editing ? new Set((await verifyTypes(args.base)).fatal.map(key)) : new Set<string>();
+  const before = editing ? await verifyTypes(args.base) : null;
+  const baseline = new Set((before?.fatal ?? []).map(key));
   let files = args.files;
   let repairs = 0;
   let hint: string | undefined;
@@ -66,6 +88,7 @@ export async function verifyBeforeDone(args: {
     try {
       const types = await verifyTypes(project);
       problems = types.fatal.filter(d => !baseline.has(key(d))).map(d => ({ file: d.file, message: `TS${d.code} ${d.message}` }));
+      problems.push(...newDialogs(before?.dialogs ?? [], types.dialogs).map(dialogProblem));
       if (!problems.length) {
         const build = await args.buildCheck(project, args.signal);
         if (!build.ok) problems = build.errors.length ? build.errors : [{ file: '-', message: 'build zlyhal' }];

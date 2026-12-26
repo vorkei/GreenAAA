@@ -73,4 +73,47 @@ const diagnostics = all
       line: pos ? pos.line + 1 : null,
     };
   });
-process.stdout.write(JSON.stringify({ diagnostics, reads: [...reads] }));
+
+/* Natívne dialógy (alert/confirm/prompt). Rozhoduje symbol z knižnice DOM, nie meno: vlastná funkcia confirm sa nehlási. */
+const DIALOGS = new Set(['alert', 'confirm', 'prompt']);
+const GLOBAL_OBJECTS = new Set(['window', 'self', 'globalThis', 'parent', 'top']);
+// Zdrojové .js/.jsx súbory hlavný program nečíta (bez allowJs); pre túto kontrolu ich treba pridať.
+const dialogProgram = rootNames.some(k => /\.jsx?$/.test(k)) ? ts.createProgram({ rootNames, options: { ...options, allowJs: true }, host }) : program;
+const checker = dialogProgram.getTypeChecker();
+const isLibSymbol = symbol => !!symbol?.declarations?.length && symbol.declarations.every(d => d.getSourceFile().fileName.startsWith(libDir + path.sep));
+
+function isGlobalObject(node) {
+  while (ts.isParenthesizedExpression(node) || ts.isAsExpression(node) || ts.isNonNullExpression(node) || ts.isSatisfiesExpression(node) || ts.isTypeAssertionExpression(node)) node = node.expression;
+  if (!ts.isIdentifier(node) || !GLOBAL_OBJECTS.has(node.text)) return false;
+  const symbol = checker.getSymbolAtLocation(node);
+  return !symbol?.declarations?.length || isLibSymbol(symbol);
+}
+function isNativeDialog(node) {
+  const parent = node.parent;
+  if (ts.isStringLiteralLike(node)) return ts.isElementAccessExpression(parent) && parent.argumentExpression === node && isGlobalObject(parent.expression);
+  if (ts.isPropertyAccessExpression(parent) && parent.name === node) return isGlobalObject(parent.expression);
+  if (ts.isBindingElement(parent) && ts.isObjectBindingPattern(parent.parent) && (parent.propertyName ?? parent.name) === node) {
+    const source = parent.parent.parent.initializer;
+    return !!source && isGlobalObject(source);
+  }
+  return isLibSymbol(ts.isShorthandPropertyAssignment(parent) ? checker.getShorthandAssignmentValueSymbol(parent) : checker.getSymbolAtLocation(node));
+}
+const dialogs = [];
+for (const sf of dialogProgram.getSourceFiles()) {
+  if (!sf.fileName.startsWith(VROOT + '/') || sf.fileName === AMBIENT) continue;
+  const visit = node => {
+    if (ts.isTypeNode(node) || ts.isTypeOfExpression(node)) return;
+    if ((ts.isIdentifier(node) || ts.isStringLiteralLike(node)) && DIALOGS.has(node.text) && isNativeDialog(node)) {
+      let shown = node.parent;
+      while (shown.parent && (ts.isParenthesizedExpression(shown.parent) || (ts.isCallExpression(shown.parent) && shown.parent.expression === shown))) shown = shown.parent;
+      dialogs.push({
+        file: sf.fileName.slice(VROOT.length + 1), kind: node.text,
+        text: shown.getText(sf).replace(/\s+/g, ' ').slice(0, 200),
+        line: sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1,
+      });
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sf);
+}
+process.stdout.write(JSON.stringify({ diagnostics, reads: [...reads], dialogs }));

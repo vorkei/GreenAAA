@@ -111,7 +111,8 @@ describe('P0 share router hardening', () => {
     expect(csp).toContain('connect-src https://esm.sh');
 
     const text = await page.text();
-    expect(text).toContain('sandbox="allow-scripts"');
+    expect(text).toContain('sandbox="allow-scripts allow-forms"');
+    expect(csp).toContain("form-action 'none'");
     expect(text).not.toContain('allow-same-origin');
     // Embed riadok nesmie obsahovať surový </script> z payloadu.
     const embedLine = text.split('\n').find(l => l.includes('var rawHtml')) ?? '';
