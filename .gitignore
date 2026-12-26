@@ -11,6 +11,7 @@ tools/ci/playwright-report/
 tools/ci/screenshots/
 
 # Test outputs
+test-results/
 tests/e2e/test-results/
 tests/e2e/playwright-report/
 # Screenshots

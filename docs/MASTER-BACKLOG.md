@@ -110,7 +110,7 @@ Príkaz nevypíše žiadny kľúč. Ak ukáže `codestral`, P02 nasaď do 29. 12
 
 ### FÁZA 0: ZÁCHRANA
 
-#### P01 · Jedno repo, jedny pravidlá · 26. 12.
+#### P01 · Jedno repo, jedny pravidlá · 26. 12. — HOTOVO (PR #2, merge `89e3024`)
 
 > **Poznámka v3:** Bod 6: vetva `feat/fix-plan-json-stability` už je na origin s prácou z 25. 12. Iba over, že obsahuje opravy generovania, a nezakladaj novú vetvu.
 
@@ -140,7 +140,7 @@ UROB
 HOTOVO KEĎ: celá brána prešla, CI aj Mobile CI sú zelené na poslednom commite PR, git log obsahuje commity oboch repozitárov. Otvor PR a nezlučuj ho.
 ```
 
-#### P02 · Odchod od Codestralu · 27. – 28. 12., nasadiť do 29. 12.
+#### P02 · Odchod od Codestralu · 27. – 28. 12., nasadiť do 29. 12. — HOTOVO v kóde (PR #3, merge `bd0bd3d`); nasadenie čaká na ÁNO
 
 > **Poznámka v3:** Produkcia má `MISTRAL_MODEL=codestral-latest` bez zálohy. Víťaz z merania zatiaľ nie je: `mistral-large-latest` s `MISTRAL_REASONING_EFFORT=low` prešiel 1 z 2 behov, medium 0 z 2, small 0 z 2 (`docs/evals/live-2026-12.md`). Opravy generovania a nový model nasadiť naraz, iba po tvojom ÁNO. Pridaj do lifecycle tabuľky Mistral Medium 3.5 a Large 3 s vypnutím 30. 4. 2027 (overiť voči `/v1/models`, nie z pamäte).
 
@@ -551,3 +551,9 @@ Spoločná úprava viacerých ľudí naraz, trhovisko šablón, SSO a SOC 2, vla
 
 1. **Kontrola starých vetiev upstream sa odkladá po nasadení.** Z 12 vetiev zo zoznamu v `docs/sync-upstream-branches-2026-12-25.md` som overil iba zoznam súborov a jeden platobný commit (`fix/stripe-checkout-recovery`, prekrytý novším kódom). Nič som neprenieslo. Vykonať po nasadení, s testami každej vetvy, nie iba porovnaním súborov.
 2. **Prekrytý nadpis v jednej vygenerovanej appke neblokuje nasadenie.** Pomodoro v tmavom režime pri 390 px (`DM-1-390-dark.png`) prekrýva prepínač nadpis. Pravidlo pre nové generovanie je v `server/agent/prompts.ts` (hlavička sa pri 390 px zalomí, nie prekrýva). Uložený výstup sa neopravuje.
+
+## 12. Odložené po nasadení (26. 12. 2026)
+
+- Kontrola starých vetiev upstream (sekcia 11, bod 1).
+- Prekrytý nadpis v už vygenerovanej tmavej appke pri 390 px (sekcia 11, bod 2).
+- Zrušenie zastaraného nasadenia LOV-DEVIL-BUILDER-2026: archivácia a mazanie vetiev až po nasadení.
