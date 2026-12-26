@@ -38,7 +38,7 @@ describe('AI quota admission and cancellation through HTTP',()=>{
   });
   it('leaves monthly usage untouched when concurrency admission is full',async()=>{
     const budget=new LocalBudgetGuard({maxConcurrent:1,maxRunsPerDay:3}),held=budget.acquire();
-    const response=await request(createApp({},makeMockProvider(),{auth:wiring(),rateLimit:()=>true,budget}));
+    const response=await request(createApp({},makeMockProvider(),{auth:wiring(),rateLimit:()=>true,budget,sandbox:sandbox(async()=>({ok:true,html:'<html></html>',errors:[]}) as never)}));
     expect(response.status).toBe(429);expect(await quota.usage('alice')).toMatchObject({used:0});
     if(held.ok)held.release();
   });
@@ -61,7 +61,7 @@ describe('AI quota admission and cancellation through HTTP',()=>{
   });
   it('charges a successful multi-call generation only once',async()=>{
     const provider=makeMockProvider(),complete=vi.spyOn(provider,'complete');
-    const response=await request(createApp({},provider,{auth:wiring(),rateLimit:()=>true}));
+    const response=await request(createApp({},provider,{auth:wiring(),rateLimit:()=>true,sandbox:sandbox(async()=>({ok:true,html:'<html></html>',errors:[]}) as never)}));
     expect(response.status).toBe(200);expect(await response.text()).toContain('"type":"done"');expect(complete.mock.calls.length).toBeGreaterThan(1);
     expect(await quota.usage('alice')).toMatchObject({used:1});
   });

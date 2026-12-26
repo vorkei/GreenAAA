@@ -14,6 +14,8 @@ const card = (id: string, aliases: string[] = []) => ({
 });
 const okCompletion = { choices: [{ message: { content: 'OK' }, finish_reason: 'stop' }], usage: { prompt_tokens: 3, completion_tokens: 2 } };
 
+// Brána pred done (typy + build) sa tu nemení: test sleduje iba keep-alive pingy pri falošných časovačoch.
+vi.mock('../../../server/agent/verifyGate', () => ({ verifyBeforeDone: async (a: { files: unknown[] }) => ({ ok: true, files: a.files, repairs: 0 }) }));
 describe('MISTRAL_AGENT_ID pattern', () => {
   it('prijíma ag:<uuid> tvary a odmieta ostatné', () => {
     expect(MISTRAL_AGENT_ID_PATTERN.test(agentId)).toBe(true);

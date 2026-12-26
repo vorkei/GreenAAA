@@ -11,6 +11,7 @@ import { requestPlan, requestFilesBatched } from './prompts';
 import { isSafePath, withinSizeLimits } from '../security/pathGuard';
 import { containsPotentialSecret, redactSecrets } from '../security/secrets';
 import { SecretInModelOutputError } from './safety';
+import { verifyBeforeDone, type BuildCheck } from './verifyGate';
 
 /* Agent run: orchestruje lifecycle a vydáva reálne SSE eventy.
    Žiadne timery — každý event zodpovedá skutočnému kroku (plan call, file call, validácia). */
@@ -21,6 +22,8 @@ export interface RunOptions {
   signal?: AbortSignal;
   maxFiles: number;
   intentPromptVersion?: IntentPromptVersion;
+  /* Build v sandboxe pred done (voliteľné; bez neho beží iba typová kontrola). */
+  verifyBuild?: BuildCheck;
 }
 
 /* Only inspect schema-validated, bounded JSON data. Keep the original strings
@@ -127,6 +130,15 @@ export async function* runAgent(req: unknown, opts: RunOptions): AsyncGenerator<
       yield { type: 'error', code: 'validation_failed', message: validation.errors.map(e => `${e.path}: ${e.message}`).join('; ').slice(0, 400), retriable: true };
       return;
     }
+
+    /* VERIFY — typy a build pred stage/done. Zlyhanie = žiadny stage ani done; projekt ostane funkčný. */
+    const gate = await verifyBeforeDone({
+      files: rawFiles.map(f => ({ path: f.path, content: f.content, action: f.action })),
+      base: editing ? request.context.files.map(f => ({ path: f.path, content: f.content })) : [],
+      provider, signal: opts.signal, buildCheck: opts.verifyBuild,
+    });
+    if (!gate.ok) { yield { type: 'error', code: 'verification_failed', message: gate.reason.slice(0, 400), retriable: true }; return; }
+    if (gate.repairs > 0) rawFiles = gate.files as GeneratedFile[];
 
     /* STAGE — súbory pripravené na review/apply (klient ich aplikuje cez VFS) */
     const safeFiles = rawFiles.filter(f => editing?isPatchPath(f.path):isSafePath(f.path)).slice(0, opts.maxFiles);

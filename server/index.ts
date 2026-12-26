@@ -597,7 +597,11 @@ export function createApp(
           const intentPromptVersion = cfg.intentPolicyFile && authUser && input.request.mode === 'auto'
             ? await selectIntentPrompt(cfg.intentPolicyFile, authUser.id)
             : undefined;
-          for await (const event of runAgent(input.request, { runId, provider: meter.provider, signal: abortController.signal, maxFiles: 40, intentPromptVersion })) {
+          for await (const event of runAgent(input.request, { runId, provider: meter.provider, signal: abortController.signal, maxFiles: 40, intentPromptVersion,
+            verifyBuild: async (files, signal) => {
+              const built = await sandbox.execute(files as never, signal);
+              return { ok: built.ok, errors: built.errors.map(e => ({ file: e.file, message: e.message })) };
+            } })) {
             if (['done', 'error', 'cancelled'].includes(event.type) && meter) {
               const status: RunStatus = event.type === 'done' ? 'succeeded' : event.type === 'cancelled' ? 'cancelled' : 'failed';
               await meter.finish(status); finished = true;

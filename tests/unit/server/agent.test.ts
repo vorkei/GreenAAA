@@ -45,6 +45,9 @@ const planJson = JSON.stringify({
   steps: [{ id: 'scaffold', title: 'Vytvor štruktúru', detail: 'package.json + entry' }],
   filesPlanned: ['package.json', 'index.html', 'src/main.tsx', 'src/App.tsx', 'src/index.css'],
 });
+
+/* Test double pre build krok: typová kontrola zostáva reálna; izolovaný sandbox v testoch nie je dostupný. */
+const passSandbox = { execute: async () => ({ ok: true, html: '<html></html>', errors: [] }), ready: async () => ({ ready: true, mode: 'host' as const }) } as never;
 const filesJson = JSON.stringify({
   files: [
     { path: 'package.json', content: '{ "name": "crm" }', action: 'create' },
@@ -150,7 +153,7 @@ describe('Hono app (Workstream A/D)', () => {
       { status: 200, body: { choices: [{ message: { content: filesJson } }] } },
     ]);
     const provider = new MistralProvider({ apiKey: 'k', model: 'mock' }, t);
-    const app = createApp(cfg, provider);
+    const app = createApp(cfg, provider, { sandbox: passSandbox });
     const res = await app.request('/api/agent/generate', {
       method: 'POST',
       body: JSON.stringify({ projectId: 'p1', prompt: 'Create a modern CRM dashboard', mode: 'create' }),
@@ -180,7 +183,7 @@ describe('Hono app (Workstream A/D)', () => {
   it('invalid request body → bad_request event', async () => {
     const t = mockTransport([{ status: 200, body: {} }]);
     const provider = new MistralProvider({ apiKey: 'k', model: 'm' }, t);
-    const app = createApp(cfg, provider);
+    const app = createApp(cfg, provider, { sandbox: passSandbox });
     const res = await app.request('/api/agent/generate', {
       method: 'POST',
       body: JSON.stringify({ prompt: '' }),
@@ -192,7 +195,7 @@ describe('Hono app (Workstream A/D)', () => {
   it('rate limit: nad limit → 429', async () => {
     const t = mockTransport([{ status: 200, body: { choices: [{ message: { content: planJson } }] } }]);
     const provider = new MistralProvider({ apiKey: 'k', model: 'm' }, t);
-    const app = createApp(cfg, provider, { rateLimit: () => false });
+    const app = createApp(cfg, provider, { rateLimit: () => false, sandbox: passSandbox });
     const res = await app.request('/api/agent/generate', {
       method: 'POST',
       body: JSON.stringify({ projectId: 'p', prompt: 'x', mode: 'create' }),
@@ -203,7 +206,7 @@ describe('Hono app (Workstream A/D)', () => {
   it('provider HTTP 500 → retriable error event', async () => {
     const t = mockTransport([{ status: 500, body: { error: 'upstream' } }]);
     const provider = new MistralProvider({ apiKey: 'k', model: 'm' }, t);
-    const app = createApp(cfg, provider);
+    const app = createApp(cfg, provider, { sandbox: passSandbox });
     const res = await app.request('/api/agent/generate', {
       method: 'POST',
       body: JSON.stringify({ projectId: 'p', prompt: 'x', mode: 'create' }),
