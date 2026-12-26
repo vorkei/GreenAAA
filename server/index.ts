@@ -641,6 +641,23 @@ export function createApp(
 /* ---------- MOCK provider (CI E2E: deterministický, ale cez reálne HTTP/SSE) ---------- */
 import type { CompletionChunk } from './providers/types';
 
+/* Oneskorenie mock AI: platí iba pri MOCK_AI=1; MOCK_AI_DELAY_MS (predvolene 30 ms) a rešpektuje zrušenie. */
+export function mockAiDelayMs(env: NodeJS.ProcessEnv = process.env): number {
+  if (env.MOCK_AI !== '1') return 0;
+  const raw = env.MOCK_AI_DELAY_MS === undefined ? 30 : Number(env.MOCK_AI_DELAY_MS);
+  return Number.isFinite(raw) && raw >= 0 ? Math.min(raw, 60_000) : 30;
+}
+export function waitMockDelay(ms: number, signal?: AbortSignal): Promise<void> {
+  const abortError = () => signal?.reason ?? new DOMException('Aborted', 'AbortError');
+  if (ms <= 0) return Promise.resolve();
+  if (signal?.aborted) return Promise.reject(abortError());
+  return new Promise((resolve, reject) => {
+    const onAbort = () => { clearTimeout(timer); reject(abortError()); };
+    const timer = setTimeout(() => { signal?.removeEventListener('abort', onAbort); resolve(); }, ms);
+    signal?.addEventListener('abort', onAbort, { once: true });
+  });
+}
+
 export function makeMockProvider(): AIProvider {
   const planJson = JSON.stringify({
     summary: 'CRM dashboard so sidebar, zákazníkmi a úlohami',
@@ -701,7 +718,8 @@ export function makeMockProvider(): AIProvider {
   return {
     name: 'mock-mistral',
     model: 'mock-large',
-    async complete(messages) {
+    async complete(messages, opts) {
+      await waitMockDelay(mockAiDelayMs(), opts?.signal);
       // Detect the explicit plan response contract, not an obsolete prompt phrase.
       if(messages[0]?.content.includes('Forge Intent Router')){
         // Deterministic development fixture only, not a model-quality evaluator.
