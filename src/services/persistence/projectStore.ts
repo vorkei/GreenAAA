@@ -79,7 +79,8 @@ export async function restoreWorkspace(requestedId?: string): Promise<RestoredWo
   if (projects.length === 0) {
     return { project: null, snapshots: [], files: [], runs: [] };
   }
-  const project = projects.find(p => p.id === lastId) ?? projects[projects.length - 1];
+  const project = projects.find(p => p.id === lastId) ?? (requestedId ? null : projects[projects.length - 1]);
+  if (!project) throw new Error('Projekt už nie je dostupný.');
   const [snapshots, files, runs] = await Promise.all([
     loadSnapshots(project.id, scope.databaseName),
     loadFiles(project.id, scope.databaseName),

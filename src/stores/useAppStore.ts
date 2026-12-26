@@ -1,4 +1,4 @@
-import { checkpoint, findRecovery, forget, type Recovery } from '../services/persistence/recovery';
+import { checkpoint, discardOwnJournal, findRecovery, forget, type Recovery } from '../services/persistence/recovery';
 import {applyFileOperations} from '../lib/projectChanges';
 import { countFiles } from '../../shared/plural';
 import {requestBuildRepair,resetRepairProgress} from '../services/ai/buildRepair';
@@ -1046,7 +1046,12 @@ export const useStore = create<AppState>((set, get) => ({
     try {
       const restored = await restoreWorkspace(requestedId);
       if (persistenceScope().epoch !== epoch || get().projectId !== projectId) return;
-      if (!restored.project) return;
+      if (!restored.project) {
+        set({ recovery: findRecovery() });
+        return;
+      }
+      if (requestedId) discardOwnJournal(requestedId);
+      const recovery = requestedId ? null : findRecovery(restored.project.id) ?? findRecovery();
       const snaps: Snapshot[] = restored.snapshots.map(s => ({ ...s }));
       const live = snaps.find(s => s.id === restored.project?.liveSnapshotId) ?? snaps[snaps.length - 1];
       const restoredVfs: Record<string, VfsFile[]> = {};
@@ -1063,7 +1068,7 @@ export const useStore = create<AppState>((set, get) => ({
       const restoredMessages=transcript.success?transcript.data.map(turn=>({id:uid(),role:turn.role,text:turn.content,done:true})):[];
       set({
         localVersion: restored.project.updatedAt, saveStatus: 'local',
-        recovery: findRecovery(restored.project.id), promptDraft: '',
+        recovery, promptDraft: '',
         messages: restoredMessages,
         workspaceEpoch: epoch,
         codeDraftDirty: false,
@@ -1082,6 +1087,7 @@ export const useStore = create<AppState>((set, get) => ({
       if(live)get().setMode('work');
       dbg('restore: projekt obnovený z IndexedDB', 'snapshotov=' + snaps.length);
     } catch (e) {
+      if (persistenceScope().epoch === epoch && get().projectId === projectId) set({ recovery: findRecovery() });
       dbg('restore: zlyhal (prvý spustenie?)', String(e));
     }
   },
@@ -1176,7 +1182,11 @@ export const useStore = create<AppState>((set, get) => ({
   recoverDraft: () => {
     const draft = get().recovery;
     if (!draft) return;
-    if (draft.changes) set({ ...draft.changes, projectTitle: draft.projectTitle, saveStatus: 'dirty' });
+    if (draft.changes) {
+      set({ ...draft.changes, projectId: draft.projectId, projectTitle: draft.projectTitle,
+        saveStatus: 'dirty', viewing: null });
+      if (draft.changes.liveId) get().setMode('work');
+    }
     set({ promptDraft: draft.promptDraft, recovery: null });
     if (checkpoint(get(), !!draft.changes)) forget(draft.key, get().projectId);
     if (draft.changes) void get().persistNow();
@@ -1192,7 +1202,7 @@ export const useStore = create<AppState>((set, get) => ({
       liveId: s.liveId ? ids.get(s.liveId) ?? null : null, viewing: null,
       localVersion: null, remoteRevision: 0, remoteSnapshotIds: {}, publishedUrl: null, isPublic: false });
     const ok = await get().persistNow();
-    if (ok) checkpoint({ ...s, promptDraft: '' });
+    if (ok) discardOwnJournal(s.projectId);
     return ok;
   },
   persistNow: async () => {

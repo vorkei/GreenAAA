@@ -60,3 +60,33 @@ it('keeps manual edits offline and does not replay a prompt on reconnect', async
   expect(state().messages).toHaveLength(0);
   expect((await db.loadProjects()).find(p=>p.id===state().projectId)?.title).toBe('Offline');
 });
+it('offers a failed first write even without an existing IndexedDB project', async () => {
+  db.selectDatabaseScope({kind:'account', userId:'empty-db'});
+  try {
+    state().newProject();
+    const first = state().createSnapshot('ai','First','<p>First</p>');
+    useStore.setState({liveId:first.id,liveHtml:first.html});
+    state().setPromptDraft('prvý koncept');
+    vi.spyOn(db,'saveProjectState').mockRejectedValueOnce(new Error('failed'));
+    expect(await state().persistNow()).toBe(false);
+    state().newProject();
+    await state().restoreFromDb();
+    expect(state().recovery).toBeTruthy();
+    state().recoverDraft();
+    expect(state().liveHtml).toBe(first.html);
+    expect(state().promptDraft).toBe('prvý koncept');
+    await vi.waitFor(() => expect(state().saveStatus).toBe('local'));
+  } finally { db.selectDatabaseScope({kind:'pilot'}); }
+});
+it('does not reoffer discarded edits after explicitly loading the newer version', async () => {
+  await state().persistNow();
+  const old = state();
+  state().setTitle('Newer');
+  await state().persistNow();
+  useStore.setState(old);
+  state().setTitle('Older');
+  expect(await state().persistNow()).toBe(false);
+  await state().restoreFromDb(old.projectId);
+  expect(state().projectTitle).toBe('Newer');
+  expect(state().recovery).toBeNull();
+});
