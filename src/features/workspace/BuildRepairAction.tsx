@@ -8,5 +8,5 @@ export function BuildRepairAction(){
  const errors=useStore(s=>s.sandboxErrors);
  const repair=useStore(s=>s.repairSandbox);
  if(historical)return null;
- return <div className="build-repair-action"><button className="btn-primary" disabled={busy} onClick={()=>{markRepairContext(errors);void repair();}}>Navrhnúť AI opravu</button><p>Overím opravu buildom (najviac 3 pokusy). Zmeny schváliš ty. Čerpá AI limit raz za celú opravu.</p><RepairStatus context={errors}/></div>;
+ return <div className="build-repair-action"><button className="btn-primary" disabled={busy} onClick={()=>{markRepairContext(errors);void repair();}}>Navrhnúť AI opravu</button><p>AI oprava môže použiť najviac 3 pokusy. Každý platený pokus odpočíta 1 jednotku z tvojho AI limitu. Zmeny schváliš ty.</p><RepairStatus context={errors}/></div>;
 }

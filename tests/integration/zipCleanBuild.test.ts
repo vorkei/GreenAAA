@@ -1,3 +1,4 @@
+// @vitest-environment node
 /** M4.G Phase 4: REAL ZIP clean-room build proof
  *
  * This test proves that exported ZIP archives contain valid, buildable React projects.
@@ -9,6 +10,11 @@
  */
 
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { execFile } from 'child_process';
+import { promisify } from 'util';
+import JSZip from 'jszip';
+
+const execFileAsync = promisify(execFile);
 import fs from 'fs';
 import path from 'path';
 import os from 'os';
@@ -53,7 +59,7 @@ const CRM_FILES: VfsFile[] = [
   },
   {
     name: 'src/main.tsx',
-    content: 'import React from "react";\nimport { createRoot } from "react-dom/client";\nimport App from "./App";\nimport "./index.css";\ncreateRoot(document.getElementById("root")!).render(<App />);',
+    content: 'import { createRoot } from "react-dom/client";\nimport App from "./App";\nimport "./index.css";\ncreateRoot(document.getElementById("root")!).render(<App />);',
     modified: false
   },
   {
@@ -228,35 +234,30 @@ describe('ZIP Clean-Room Build Proof', () => {
 describe('ZIP Clean-Room NPM Build', () => {
   // Skip by default - requires actual npm execution
   // Can be enabled with: npm run test -- --run tests/integration/zipCleanBuild.test.ts
-  it.skip('should run npm install and npm run build in clean directory', async () => {
-    const { files } = prepareVfsForExport(
-      { 'snap-1': CRM_FILES },
-      'snap-1'
-    );
-
+  it('should run npm install and npm run build in clean directory', async () => {
+    const { files } = prepareVfsForExport({ 'snap-1': CRM_FILES }, 'snap-1');
     const result = await createZipBlob(files, 'CRM Test Project', 'mock-mistral');
     expect(result.ok).toBe(true);
+    const bytes = Buffer.from(await result.blob!.arrayBuffer());
 
-    // Extract ZIP to temp directory
+    // Rozbalenie ZIP do čistého priečinka (JSZip, rovnaká knižnica ako v exporte).
     const extractDir = path.join(TEMP_DIR, 'crm-project');
     fs.mkdirSync(extractDir, { recursive: true });
+    const zip = await JSZip.loadAsync(bytes);
+    for (const [name, entry] of Object.entries(zip.files)) {
+      if (entry.dir) continue;
+      const target = path.join(extractDir, name);
+      if (!target.startsWith(extractDir + path.sep)) throw new Error('zip path escape: ' + name);
+      fs.mkdirSync(path.dirname(target), { recursive: true });
+      fs.writeFileSync(target, Buffer.from(await entry.async('uint8array')));
+    }
+    expect(fs.existsSync(path.join(extractDir, 'package.json'))).toBe(true);
 
-    // Note: Actual ZIP extraction and npm execution would happen here
-    // This is skipped by default as it requires:
-    // 1. Actual file system access
-    // 2. Node.js child_process execution
-    // 3. npm installation which may fail in CI
-    // 4. Cleanup of temporary files
+    // Skutočný npm install a npm run build v čistom priečinku (bez tajných premenných).
+    const env = { PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? '', npm_config_audit: 'false', npm_config_fund: 'false' };
+    await execFileAsync('npm', ['install', '--no-audit', '--no-fund'], { cwd: extractDir, env, maxBuffer: 20_000_000 });
+    await execFileAsync('npm', ['run', 'build'], { cwd: extractDir, env, maxBuffer: 20_000_000 });
 
-    // The implementation would be:
-    // 1. Write ZIP bytes to temp file
-    // 2. Extract using JSZip or similar
-    // 3. Run npm install in extractDir
-    // 4. Run npm run build in extractDir
-    // 5. Verify dist/ directory exists
-    // 6. Clean up
-
-    // For now, we verify the ZIP was created with correct content
-    expect(result.filename).toContain('.zip');
-  });
+    expect(fs.existsSync(path.join(extractDir, 'dist', 'index.html'))).toBe(true);
+  }, 300_000);
 });

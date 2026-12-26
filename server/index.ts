@@ -699,7 +699,7 @@ export function makeMockProvider(): AIProvider {
       {
         path: 'src/main.tsx',
         content:
-          'import React from "react";\nimport { createRoot } from "react-dom/client";\nimport App from "./App";\nimport "./index.css";\ncreateRoot(document.getElementById("root")!).render(<App />);',
+          'import { createRoot } from "react-dom/client";\nimport App from "./App";\nimport "./index.css";\ncreateRoot(document.getElementById("root")!).render(<App />);',
         action: 'create'
       },
       {
