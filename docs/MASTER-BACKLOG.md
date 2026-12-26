@@ -370,6 +370,6 @@ VÝSTUP: docs/release/LAUNCH-AUDIT.md s verdiktom GO alebo NO-GO, tabuľkou bod 
 ## Kontrola odovzdania po pripomienkach #15
 Vetva bola rezervovaná [zápisom CHATGPT](https://github.com/vorkei/GreenAAA/issues/15#issuecomment-8101998167). Aktuálny main ee6033b je zapracovaný merge commitom s dvoma rodičmi, bez rebase alebo force push. Zmenené sú iba pôvodné 8 súbory PR #13.
 Dáta v2: new 40 (SK16/CZ8/EN16), edit25 (SK9/CZ8/EN8), repair15 (SK5/CZ5/EN5). Každý edit má vlastný konkrétny baseline a kontrolu inej zachovanej funkcie. V repair je príčina iba v baseline, prompt opisuje príznak.
-Validátor: `python3 server/evals/generation/validate.py`, exit 0; 16 negatívnych kontrol. Jazyková brána je uzavretý ručne skontrolovaný korpus hashov v schéme. Nie je univerzálny klasifikátor jazykov; nový text musí prejsť ručnou kontrolou a aktualizáciou manifestu. Bránu si validátor sám neobnovuje.
+Validátor: `python3 server/evals/generation/validate.py`, exit 0; 16 negatívnych kontrol. Jazyková brána je uzavretý redakčne skontrolovaný korpus hashov v schéme. Nie je univerzálny klasifikátor jazykov; nový text musí prejsť ručnou kontrolou a aktualizáciou manifestu. Bránu si validátor sám neobnovuje.
 NOT TESTED: aplikácie, zdrojové baseline fixtures, browser assertions, platená AI, výkon, produkčný ZIP. Validátor testuje dáta, nie kvalitu vygenerovaných appiek.
 Plná testovacia sada sa podľa pôvodného obmedzenia nespúšťa; výsledky GitHub CI patria vždy konkrétnemu commitu, nie tomuto dokumentu všeobecne.

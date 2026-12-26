@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Offline validation of a frozen, human-reviewed multilingual evaluation corpus.
+"""Offline validation of a frozen, editorially reviewed multilingual evaluation corpus.
 Language gate is fail-closed corpus membership, not a general language classifier.
 After reviewing changed text in its declared language, update x-reviewed-language-texts
 in schema.json. The validator NEVER regenerates that approval manifest.
@@ -152,7 +152,11 @@ def main():
     schema = json.loads((root / "schema.json").read_text(encoding="utf-8"))
     validate(data, schema)
     count = negative_tests(data, schema)
-    print("PASS: schema; 80 unique cases; new=40 (SK=16 CZ=8 EN=16); edit=25 (SK=9 CZ=8 EN=8); repair=15 (SK=5 CZ=5 EN=5)")
+    parts = []
+    for kind in ("new", "edit", "repair"):
+        counts = Counter(c["locale"] for c in data["cases"] if c["kind"] == kind)
+        parts.append(kind + "=" + str(sum(counts.values())) + " (SK=" + str(counts["sk"]) + " CZ=" + str(counts["cs"]) + " EN=" + str(counts["en"]) + ")")
+    print("PASS: schema; 80 unique cases; " + "; ".join(parts))
     print("PASS: 3..6 checks/case; 8 process cases with reload/sleep; 6 ambiguous cases; 25 edit baseline IDs; regression checks in all edits/repairs")
     print("PASS: unique prompts/sentences/check suites; reviewed language corpus; concrete baselines; " + str(count) + " negative controls rejected by the expected rules")
     print("NOT TESTED: generated applications, source fixtures, browser assertions, live AI, production ZIP")
