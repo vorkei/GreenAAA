@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client';
 import { AppShell } from './app/AppShell';
 import { GitHubCallbackPage } from './components/GitHubCallbackPage';
 import './styles/forge.css';
+import './styles/dot-background.css';
 import { registerServiceWorker } from './pwa/registerServiceWorker';
 
 /* Bridge OAuth callback beží na samostatnej stránke /github/callback. */
