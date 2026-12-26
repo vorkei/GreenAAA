@@ -142,15 +142,15 @@ export async function buildProject(files: SandboxFile[]): Promise<BuildResult> {
           return build.resolve(args.path, { resolveDir: process.cwd(), kind: 'import-statement' });
         });
         /* Resolve ./, ../ and root-relative paths only inside the virtual project. */
-        build.onResolve({ filter: /^(?:\.{1,2}\/|\/)/, namespace: 'forge' }, args => {
+        build.onResolve({ filter: /^(?:\.{1,2}(?:\/|$)|\/)/, namespace: 'forge' }, args => {
           const importerPath = args.importer?.replace(/^[^:]+:/, '') ?? '';
           const baseDir = importerPath.includes('/')
             ? importerPath.slice(0, importerPath.lastIndexOf('/'))
             : '';
           const resolved = normalizeJoin(baseDir, args.path);
           if (resolved === null) return { errors: [{ text: 'import opúšťa koreň projektu' }] };
-          const candidates = [resolved, resolved + '.tsx', resolved + '.ts', resolved + '.jsx', resolved + '.js', resolved + '/index.tsx'];
-          for (const c of candidates) if (byPath.has(c)) return { path: c, namespace: 'forge' };
+          const found = resolveProjectModule(byPath, resolved);
+          if (found) return { path: found, namespace: 'forge' };
           return { errors: [{ text: redactSecrets(`modul nenájdený: ${args.path}`) }] };
         });
         build.onLoad({ filter: /.*/, namespace: 'forge' }, args => {
@@ -274,6 +274,24 @@ ${appCss ? `<style>${appCss}</style>\n` : ''}</head><body><div id="root"></div>
     errors.push({ file: fileMatch ? fileMatch[1] : '-', message: msg.slice(0, 800) });
     return failure(byPath.size);
   }
+}
+
+/* Pravidlá ako TypeScript moduleResolution "bundler" (kontrola typov v verify-worker.mjs):
+   1) presný súbor, 2) prípona (.ts, .tsx, .jsx, .js), 3) priečinok cez index.* — súbor má prednosť pred priečinkom.
+   Import s príponou .js/.jsx sa mapuje na zdrojový súbor .ts/.tsx/.jsx. */
+const MODULE_EXTENSIONS = ['.ts', '.tsx', '.jsx', '.js'] as const;
+const INDEX_FILES = ['/index.ts', '/index.tsx', '/index.jsx', '/index.js'] as const;
+export function resolveProjectModule(byPath: ReadonlyMap<string, string>, resolved: string): string | null {
+  const exact = [resolved, ...MODULE_EXTENSIONS.map(ext => resolved + ext)];
+  for (const c of exact) if (byPath.has(c)) return c;
+  const sourceAlias = resolved.match(/\.(jsx|js)$/);
+  if (sourceAlias) {
+    const stem = resolved.slice(0, -sourceAlias[0].length);
+    const alternatives = sourceAlias[1] === 'js' ? ['.ts', '.tsx'] : ['.tsx'];
+    for (const ext of alternatives) if (byPath.has(stem + ext)) return stem + ext;
+  }
+  for (const index of INDEX_FILES) if (byPath.has(resolved + index)) return resolved + index;
+  return null;
 }
 
 function normalizeJoin(dir: string, p: string): string | null {

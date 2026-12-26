@@ -1,3 +1,4 @@
+import { passingBuild } from '../../helpers/passingBuild';
 // @vitest-environment node
 import { afterEach, describe, expect, it } from 'vitest';
 import { newDb } from 'pg-mem';
@@ -40,7 +41,7 @@ const used = async (db: DbLike, user = 'alice') => Number((await db.query('SELEC
 const ledger = async (db: DbLike) => (await db.query('SELECT job_id FROM agent_job_ledger', [])).rows.length;
 const worker = (db: DbLike, over: Partial<ConstructorParameters<typeof AgentWorker>[0]> = {}) => {
   const store = new PostgresAgentJobStore(db);
-  return { store, w: new AgentWorker({ store, providers: registry(), resilience: noSleep, ...over }) };
+  return { store, w: new AgentWorker({ verifyBuild: passingBuild, store, providers: registry(), resilience: noSleep, ...over }) };
 };
 async function waitFor(check: () => Promise<boolean>, what: string) {
   for (let i = 0; i < 200; i++) { if (await check()) return; await new Promise(r => setTimeout(r, 10)); }
@@ -153,7 +154,7 @@ describe('POST /api/agent/jobs over HTTP', () => {
     const store = new PostgresAgentJobStore(db);
     const { app, alice, bob } = await makeApp(store, db);
     const { job } = AgentJobCreatedSchema.parse(await (await post(app, alice, 'key-1')).json());
-    await new AgentWorker({ store, providers: registry(), resilience: noSleep }).drain();
+    await new AgentWorker({ verifyBuild: passingBuild, store, providers: registry(), resilience: noSleep }).drain();
 
     const a = await (await app.request(new Request('http://localhost/api/agent/jobs/' + job.id, { headers: { Cookie: 'lov_token=' + alice } }))).json();
     expect(AgentJobViewSchema.parse(a).state).toBe('succeeded'); // strict A shape: no extra keys
@@ -282,16 +283,16 @@ describe('worker + quota ledger', () => {
     const db = await makeDb();
     const store = new PostgresAgentJobStore(db);
     await enqueue(store, 'off');
-    await new AgentWorker({ store, providers: registry(), aiAllowed: () => false }).drain();
+    await new AgentWorker({ verifyBuild: passingBuild, store, providers: registry(), aiAllowed: () => false }).drain();
     expect((await store.get('alice', 'off'))!.errorPayload).toMatchObject({ code: 'ai_disabled', retriable: false });
 
     await enqueue(store, 'nocfg');
-    await new AgentWorker({ store, providers: new ProviderRegistry([]) }).drain();
+    await new AgentWorker({ verifyBuild: passingBuild, store, providers: new ProviderRegistry([]) }).drain();
     expect((await store.get('alice', 'nocfg'))!.errorPayload?.code).toBe('ai_not_configured');
 
     await db.query(`INSERT INTO user_quotas (user_id, period_start, generations) VALUES ('alice', $1, 10)`, [new Date().toISOString().slice(0, 8) + '01']);
     await enqueue(store, 'full');
-    await new AgentWorker({ store, providers: registry(), quota: new PostgresQuotaStore(db), resilience: noSleep }).drain();
+    await new AgentWorker({ verifyBuild: passingBuild, store, providers: registry(), quota: new PostgresQuotaStore(db), resilience: noSleep }).drain();
     expect((await store.get('alice', 'full'))!).toMatchObject({ state: 'failed', errorPayload: { code: 'quota_exceeded' } });
     expect(await used(db)).toBe(10);
     expect(await ledger(db)).toBe(0);
@@ -358,7 +359,7 @@ describe('restart recovery (new store + worker over the same pg-mem DB)', () => 
     const after = new PostgresAgentJobStore(db);
     expect(await after.recoverInterrupted(2)).toEqual({ requeued: 1, failed: 0 });
     expect((await after.get('alice', 'job-1'))!.state).toBe('queued');
-    await new AgentWorker({ store: after, providers: registry(), resilience: noSleep }).drain();
+    await new AgentWorker({ verifyBuild: passingBuild, store: after, providers: registry(), resilience: noSleep }).drain();
     const job = (await after.get('alice', 'job-1'))!;
     expect(job).toMatchObject({ state: 'succeeded', attempts: 2 });
     expect(await used(db)).toBe(1);
@@ -414,7 +415,7 @@ describe('restart recovery (new store + worker over the same pg-mem DB)', () => 
     explode = false; // process restarts, DB is healthy again
     const fresh = new PostgresAgentJobStore(db);
     await fresh.recoverInterrupted(3);
-    await new AgentWorker({ store: fresh, providers: registry(), resilience: noSleep }).drain();
+    await new AgentWorker({ verifyBuild: passingBuild, store: fresh, providers: registry(), resilience: noSleep }).drain();
     expect((await fresh.get('alice', 'job-1'))!.state).toBe('succeeded');
     expect(await used(db)).toBe(1);
     expect(await ledger(db)).toBe(1);

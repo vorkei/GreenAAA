@@ -1,3 +1,5 @@
+import { logAgentFailure } from './failureLog';
+import type { BuildCheck } from './verifyGate';
 import { AgentEventSchema, type AgentEvent } from './schemas';
 import { parseAgentRequest, runAgent } from './run';
 import { agentRunAbort, type AgentJobRecord, type DurableAgentJobStore } from './jobs';
@@ -42,6 +44,8 @@ export interface AgentWorkerOptions {
   planFor?: (ownerId: string) => Promise<'free' | 'pro'>;
   /** FORGE_INTENT_POLICY_FILE: same intent prompt selection as /api/agent/generate (task C). */
   intentPolicyFile?: string;
+  /** Build check before stage/done (same as /api/agent/generate). Without it the gate fails closed. */
+  verifyBuild?: BuildCheck;
   /** test seam: events are flushed to the row in batches of this size. */
   flushEvery?: number;
 }
@@ -174,7 +178,7 @@ export class AgentWorker {
     }).provider);
     try {
       try {
-        for await (const raw of runAgent(input.request, { runId: id, provider: counter.provider, signal: abort.signal, maxFiles: this.o.maxFiles ?? 40, intentPromptVersion })) {
+        for await (const raw of runAgent(input.request, { runId: id, provider: counter.provider, signal: abort.signal, maxFiles: this.o.maxFiles ?? 40, intentPromptVersion, verifyBuild: this.o.verifyBuild })) {
           const event = AgentEventSchema.safeParse(withRouteDecision(raw, selected.decision));
           if (!event.success) continue;
           pending.push(event.data);
@@ -211,7 +215,7 @@ export class AgentWorker {
           catch (error) { if (attempt >= 3) throw error; }
         }
       }
-      if (terminal && terminal.type === 'error') return await failed(terminal.code, terminal.message, terminal.retriable);
+      if (terminal && terminal.type === 'error') { logAgentFailure('worker', terminal.code, id); return await failed(terminal.code, terminal.message, terminal.retriable); }
       if (terminal && terminal.type === 'cancelled') { await store.finish(id, 'cancelled', 'cancelled'); return; }
       return await failed('worker_error', thrown instanceof Error ? thrown.message : 'The run ended without a result.', true);
     } finally {

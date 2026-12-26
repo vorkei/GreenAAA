@@ -52,7 +52,7 @@ describe('durable jobs path with AGENT_JOBS_WORKER=1 and VITE_AGENT_JOBS_CLIENT=
     const store = new PostgresAgentJobStore(db);
     const app = createApp({}, provider, { rateLimit: () => true, jobs: store, agentJobs: { workerEnabled: true, startWorker: false },
       auth: { db, jwtSecret: secret, quota: new InMemoryQuotaStore(), usage: new InMemoryAiUsageStore() } });
-    const worker = new AgentWorker({ store, providers: new ProviderRegistry([{ id: 'default', label: 'test', provider }]), resilience: { sleep: async () => {} } });
+    const worker = new AgentWorker({ store, providers: new ProviderRegistry([{ id: 'default', label: 'test', provider }]), resilience: { sleep: async () => {} }, verifyBuild: async () => ({ ok: true, errors: [] }) });
     timer = setInterval(() => { void worker.tick().catch(() => {}); }, 5);
     const token = await signToken({ sub: 'alice', email: 'alice@example.com', plan: 'free' }, secret);
     document.cookie = 'lov_csrf=sync-csrf; path=/';

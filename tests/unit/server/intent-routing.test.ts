@@ -1,3 +1,4 @@
+import { passingBuild } from '../../helpers/passingBuild';
 // @vitest-environment node
 import {describe,expect,it,vi} from 'vitest';
 import {resolveIntent,intentMessages} from '../../../server/agent/intent';
@@ -8,7 +9,7 @@ import {makeMockProvider} from '../../../server/index';
 import type {AIProvider} from '../../../server/providers/types';
 const request=(mode:'auto'|'explain'|'create'|'iterate'|'fix'='auto')=>GenerateRequestSchema.parse({projectId:'intent-fixture',prompt:'Prečo je tlačidlo sivé? Nič nemeň.',mode,context:{files:[{path:'src/App.tsx',content:'export const color="gray";'}],history:[]}});
 const usage={promptTokens:10,completionTokens:5};
-async function collect(req:unknown,p:AIProvider,signal?:AbortSignal){const events:AgentEvent[]=[];for await(const event of runAgent(req,{runId:'r',provider:p,maxFiles:40,signal}))events.push(event);return events;}
+async function collect(req:unknown,p:AIProvider,signal?:AbortSignal){const events:AgentEvent[]=[];for await(const event of runAgent(req,{ verifyBuild: passingBuild,runId:'r',provider:p,maxFiles:40,signal}))events.push(event);return events;}
 const provider=(intent='explain')=>{const p=makeMockProvider();return{...p,complete:vi.fn<AIProvider['complete']>(async messages=>messages[0].content.includes('Forge Intent Router')?{text:JSON.stringify({intent}),usage}:p.complete(messages)),stream:vi.fn<AIProvider['stream']>(p.stream)};};
 describe('intent routing and read-only answers',()=>{
  it('isolates current prompt as data and never classifies from file instructions',async()=>{
@@ -44,7 +45,7 @@ describe('intent routing and read-only answers',()=>{
  });
  it('honours cancellation during streamed explanation without starting planning',async()=>{
   const p=provider(),abort=new AbortController();p.stream.mockImplementation(async function*(_messages,opts){yield{delta:'Safe prefix. '.repeat(50)};opts?.signal?.throwIfAborted();await new Promise((_resolve,reject)=>opts?.signal?.addEventListener('abort',()=>reject(opts.signal?.reason),{once:true}));});
-  const iterator=runAgent(request('explain'),{runId:'r',provider:p,maxFiles:40,signal:abort.signal});let emitted=false;for await(const event of iterator){if(event.type==='text_delta'){abort.abort();emitted=true;}if(event.type==='cancelled')break;}
+  const iterator=runAgent(request('explain'),{ verifyBuild: passingBuild,runId:'r',provider:p,maxFiles:40,signal:abort.signal});let emitted=false;for await(const event of iterator){if(event.type==='text_delta'){abort.abort();emitted=true;}if(event.type==='cancelled')break;}
   expect(emitted).toBe(true);expect(p.complete).not.toHaveBeenCalled();
  });
  it('guides short atypical prompts in INTENT_SYSTEM and safely unwraps clean JSON fences without relaxing strict validation',async()=>{

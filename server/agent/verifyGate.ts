@@ -32,19 +32,26 @@ function diffProject(base: ProjectFile[], project: ProjectFile[]): GateFile[] {
   return out;
 }
 
+/* Jediné texty, ktoré vidí používateľ pri zlyhaní overenia. SSE aj úlohy (jobs) používajú tie isté. */
+export const VERIFY_UNAVAILABLE_REASON = 'Kontrola zostavenia sa nedokončila (sandbox neodpovedal alebo vypršal limit). Výstup nebol uložený a jednotka sa neúčtuje. Skús to znova.';
+
 export async function verifyBeforeDone(args: {
   files: GateFile[];
   base: ProjectFile[];
   provider: AIProvider;
   signal?: AbortSignal;
   buildCheck?: BuildCheck;
+  /** Najviac toľko pokusov o opravu (vrátane prvého). */
   maxRepairs?: number;
 }): Promise<GateResult> {
-  const maxRepairs = args.maxRepairs ?? 2;
+  const maxRepairs = args.maxRepairs ?? 3;
   const editing = args.base.length > 0;
+  /* Bez úspešného buildu nikdy stage ani done: chýbajúca kontrola buildu znamená zlyhanie, nie úspech. */
+  if (!args.buildCheck) return { ok: false, reason: VERIFY_UNAVAILABLE_REASON };
   const baseline = editing ? new Set((await verifyTypes(args.base)).fatal.map(key)) : new Set<string>();
   let files = args.files;
   let repairs = 0;
+  let hint: string | undefined;
   for (;;) {
     args.signal?.throwIfAborted();
     const project = mergeProject(args.base, files);
@@ -52,32 +59,36 @@ export async function verifyBeforeDone(args: {
     try {
       const types = await verifyTypes(project);
       problems = types.fatal.filter(d => !baseline.has(key(d))).map(d => ({ file: d.file, message: `TS${d.code} ${d.message}` }));
-      if (!problems.length && args.buildCheck) {
+      if (!problems.length) {
         const build = await args.buildCheck(project, args.signal);
         if (!build.ok) problems = build.errors.length ? build.errors : [{ file: '-', message: 'build zlyhal' }];
       }
     } catch (error) {
       if (args.signal?.aborted) throw error;
-      return { ok: false, reason: 'Overenie typov alebo buildu zlyhalo; výstup nebol uložený.' };
+      return { ok: false, reason: VERIFY_UNAVAILABLE_REASON };
     }
     if (!problems.length) return { ok: true, files, repairs };
     if (repairs >= maxRepairs) {
-      return { ok: false, reason: `Overenie zlyhalo po ${repairs} opravách: ${problems.slice(0, 3).map(p => `${p.file}: ${p.message}`).join('; ')}`.slice(0, 400) };
+      const why = hint ? ` Posledný pokus zlyhal: ${hint}` : '';
+      return { ok: false, reason: `Overenie zlyhalo po ${repairs} ${repairs === 1 ? 'pokuse' : 'pokusoch'}: ${problems.slice(0, 3).map(p => `${p.file}: ${p.message}`).join('; ')}.${why}`.slice(0, 400) };
     }
     repairs++;
     try {
-      const patch = await requestBuildPatch(args.provider, project, problems.slice(0, 20), { signal: args.signal });
+      const patch = await requestBuildPatch(args.provider, project, problems.slice(0, 20), { signal: args.signal, hint });
       const candidate = new Map(project.map(f => [f.path, f] as const));
       for (const f of patch.files) {
         if (f.action === 'delete') candidate.delete(f.path);
         else candidate.set(f.path, { path: f.path, content: f.content });
       }
       const next = [...candidate.values()];
-      if (validateProjectFiles(next as never).length) throw new PatchError();
+      if (validateProjectFiles(next as never).length) throw new PatchError('invalid_patch', 'návrh porušuje pravidlá projektu (cesty alebo veľkosti); oprav iba dotknuté súbory.');
       files = diffProject(args.base, next);
+      hint = undefined;
     } catch (error) {
       if (args.signal?.aborted) throw error;
-      return { ok: false, reason: 'Oprava zlyhala; výstup nebol uložený, projekt zostáva v poslednom funkčnom stave.' };
+      /* Neplatný návrh AI: ďalší pokus dostane presný dôvod. Chyba enginu alebo tajomstvo: ďalší platený pokus sa nespúšťa. */
+      if (error instanceof PatchError && error.hint) { hint = error.hint; continue; }
+      return { ok: false, reason: VERIFY_UNAVAILABLE_REASON };
     }
   }
 }

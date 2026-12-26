@@ -1,3 +1,4 @@
+import { passingBuild } from '../../helpers/passingBuild';
 // @vitest-environment node
 import { afterEach, describe, expect, it } from 'vitest';
 import { newDb } from 'pg-mem';
@@ -66,7 +67,7 @@ describe('premium model block for non-pro plans', () => {
     const t = await setup(); const store = new PostgresAgentJobStore(t.db);
     await store.create({ id: 'j1', ownerId: 'alice', idempotencyKey: 'k1', request: gen });
     await store.create({ id: 'j2', ownerId: 'paul', idempotencyKey: 'k2', request: gen });
-    await new AgentWorker({ store, providers: t.registry, planFor: planLookup(t.db), resilience: { sleep: async () => {} } }).drain();
+    await new AgentWorker({ verifyBuild: passingBuild, store, providers: t.registry, planFor: planLookup(t.db), resilience: { sleep: async () => {} } }).drain();
     const j1 = await store.get('alice', 'j1'), j2 = await store.get('paul', 'j2');
     expect(j1!.state).toBe('failed');
     expect(JSON.stringify(j1)).toContain('plan_upgrade_required');

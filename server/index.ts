@@ -58,6 +58,7 @@ import type { DbLike } from './db/pool';
 import type { QuotaStore, QuotaSnapshot } from './security/quotaStore';
 import { makeInMemoryRateLimiter, makeSyncRateLimiter, type AsyncRateLimiter } from './security/rateLimit';
 import { billingRouter, billingWebhook } from './billing/routes';
+import { logAgentFailure } from './agent/failureLog';
 import { BillingService, probeBillingSchema } from './billing/service';
 import { readBillingConfig, billingMode } from './billing/config';
 import { initializeBillingEnvironment } from './billing/service';
@@ -186,6 +187,11 @@ export function createApp(
   const aiAllowed = () => cfg.aiGenerationEnabled !== false && cfg.publicDeployment !== true;
   const sandbox = opts?.sandbox ?? (cfg.sandboxMode
     ? createSandboxExecutor({ ...process.env, SANDBOX_MODE: cfg.sandboxMode }) : getSandboxExecutor());
+  /* Build pred stage/done: ten istý check používa SSE aj úlohy (jobs). */
+  const verifyBuildCheck = async (files: Array<{ path: string; content: string }>, signal?: AbortSignal) => {
+    const built = await sandbox.execute(files as never, signal);
+    return { ok: built.ok, errors: built.errors.map(e => ({ file: e.file, message: e.message })) };
+  };
   const jobStore = opts?.jobs ?? (opts?.auth ? new PostgresAgentJobStore(opts.auth.db) : null);
   const jobsWorkerEnabled = opts?.agentJobs?.workerEnabled ?? process.env.AGENT_JOBS_WORKER === '1';
   const jobsMaxActive = opts?.agentJobs?.maxActivePerOwner
@@ -230,7 +236,7 @@ export function createApp(
     // Opt-in (AGENT_JOBS_WORKER=1): the queue worker runs queued POST /api/agent/jobs jobs and debits quota only at `succeeded`.
     if (jobStore && isDurableJobStore(jobStore) && jobsWorkerEnabled && opts?.agentJobs?.startWorker !== false) {
       startAgentWorker({ store: jobStore, providers, aiAllowed, quota: opts.auth.quota, admit: () => budget.acquire(), smartRouter,
-        planFor: planLookup(opts.auth.db),
+        planFor: planLookup(opts.auth.db), verifyBuild: verifyBuildCheck,
         resilience: opts.resilience, requestTimeoutMs: cfg.requestTimeoutMs, intentPolicyFile: cfg.intentPolicyFile });
     }
     // [/seam:agent-1]
@@ -602,11 +608,9 @@ export function createApp(
             ? await selectIntentPrompt(cfg.intentPolicyFile, authUser.id)
             : undefined;
           for await (const event of runAgent(input.request, { runId, provider: meter.provider, signal: abortController.signal, maxFiles: 40, intentPromptVersion,
-            verifyBuild: async (files, signal) => {
-              const built = await sandbox.execute(files as never, signal);
-              return { ok: built.ok, errors: built.errors.map(e => ({ file: e.file, message: e.message })) };
-            } })) {
+            verifyBuild: verifyBuildCheck })) {
             if (event.type === 'error' && event.code === 'verification_failed') verificationFailed = true;
+            if (event.type === 'error') logAgentFailure('sse', event.code, runId);
             if (['done', 'error', 'cancelled'].includes(event.type) && meter) {
               const status: RunStatus = event.type === 'done' ? 'succeeded' : event.type === 'cancelled' ? 'cancelled' : 'failed';
               await meter.finish(status); finished = true;

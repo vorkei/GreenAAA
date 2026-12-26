@@ -1,3 +1,4 @@
+import { passingBuild } from '../../helpers/passingBuild';
 import {sourceHash} from '../../../server/agent/patches';
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest';
@@ -49,7 +50,7 @@ function providerFixture(plan: Plan = planFixture(), files: GeneratedFile[] = sa
 
 async function collect(request: GenerateRequest, provider: AIProvider): Promise<AgentEvent[]> {
   const events: AgentEvent[] = [];
-  for await (const event of runAgent(request, { runId: 'run-fixture', provider, maxFiles: 40 })) {
+  for await (const event of runAgent(request, { verifyBuild: passingBuild, runId: 'run-fixture', provider, maxFiles: 40 })) {
     events.push(event);
   }
   return events;

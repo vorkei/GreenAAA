@@ -1,3 +1,4 @@
+import { passingBuild } from '../../helpers/passingBuild';
 // @vitest-environment node
 import { createHash } from 'node:crypto';
 import { describe, it, expect } from 'vitest';
@@ -33,7 +34,7 @@ const generated = (content: string): GateFile[] => [{ path: 'src/App.tsx', conte
 describe('verifyBeforeDone: brána pred hotovo', () => {
   it('čistý projekt prejde bez volania AI', async () => {
     const { provider, calls } = scripted(['']);
-    const r = await verifyBeforeDone({ files: generated(good), base: [], provider });
+    const r = await verifyBeforeDone({ buildCheck: passingBuild, files: generated(good), base: [], provider });
     expect(r.ok).toBe(true);
     if (r.ok) expect(r.repairs).toBe(0);
     expect(calls).toHaveLength(0);
@@ -41,21 +42,21 @@ describe('verifyBeforeDone: brána pred hotovo', () => {
 
   it('chybný projekt sa opraví jednou cielenou opravou', async () => {
     const { provider, calls } = scripted([fixPatch(broken, good)]);
-    const r = await verifyBeforeDone({ files: generated(broken), base: [], provider });
+    const r = await verifyBeforeDone({ buildCheck: passingBuild, files: generated(broken), base: [], provider });
     expect(r.ok).toBe(true);
     if (r.ok) { expect(r.repairs).toBe(1); expect(r.files[0].content).toContain('"x"'); }
     expect(calls).toHaveLength(1);
   });
 
-  it('neopraviteľný projekt skončí zlyhaním po najviac 2 opravách, bez stage', async () => {
+  it('neopraviteľný projekt skončí zlyhaním po najviac 3 pokusoch, bez stage', async () => {
     const noop = JSON.stringify({ version: 1, summary: "nič", changes: [{ path: "src/App.tsx", action: "modify", beforeSha256: sha(broken), edits: [{ search: "<div>", replace: "<div>" }] }] });
     const { provider, calls } = scripted([noop]);
-    const r = await verifyBeforeDone({ files: generated(broken), base: [], provider });
+    const r = await verifyBeforeDone({ buildCheck: passingBuild, files: generated(broken), base: [], provider });
     expect(r.ok).toBe(false);
     // Neúčinná oprava buď dôjde k limitu (2 pokusy), alebo sa odmietne ako nepoužiteľná; v oboch prípadoch bez stage.
-    if (!r.ok) expect(r.reason).toMatch(/Overenie zlyhalo po 2 opravách|Oprava zlyhala/);
+    if (!r.ok) expect(r.reason).toMatch(/Overenie zlyhalo po 3 pokusoch|Oprava zlyhala/);
     expect(calls.length).toBeGreaterThanOrEqual(1);
-    expect(calls.length).toBeLessThanOrEqual(2);
+    expect(calls.length).toBeLessThanOrEqual(3);
   });
 
   it('úprava: existujúca chyba v základe sa neblokuje (blokujú iba nové chyby)', async () => {
@@ -63,7 +64,7 @@ describe('verifyBeforeDone: brána pred hotovo', () => {
     const base = [{ path: 'src/App.tsx', content: broken }];
     const r = await verifyBeforeDone({
       files: [{ path: 'src/Other.tsx', content: 'export const n: number = 1;\n', action: 'create' }],
-      base, provider,
+      base, provider, buildCheck: passingBuild,
     });
     expect(r.ok).toBe(true);
     expect(calls).toHaveLength(0);
@@ -72,7 +73,7 @@ describe('verifyBeforeDone: brána pred hotovo', () => {
   it('zrušenie signálu sa propaguje a nespustí ďalšie AI volanie', async () => {
     const abort = new AbortController(); abort.abort();
     const { provider, calls } = scripted([fixPatch(broken, good)]);
-    await expect(verifyBeforeDone({ files: generated(broken), base: [], provider, signal: abort.signal })).rejects.toBeDefined();
+    await expect(verifyBeforeDone({ buildCheck: passingBuild, files: generated(broken), base: [], provider, signal: abort.signal })).rejects.toBeDefined();
     expect(calls).toHaveLength(0);
   });
 });

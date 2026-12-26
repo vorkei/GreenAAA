@@ -1,3 +1,4 @@
+import { passingBuild } from '../../helpers/passingBuild';
 // @vitest-environment node
 import { afterEach, describe, expect, it } from 'vitest';
 import { newDb } from 'pg-mem';
@@ -118,9 +119,9 @@ describe('HTTP + worker: plan comes from the server-side user row', () => {
   it('worker: free owner is clamped via planFor, a failing plan lookup is treated as free', async () => {
     const db = await mkdb(); const store = new PostgresAgentJobStore(db); const r = prodRegistry();
     await store.create({ id: 'j1', ownerId: 'alice', idempotencyKey: 'k1', request: { projectId: 'p1', prompt: ARCH, mode: 'create' } });
-    await new AgentWorker({ store, providers: r.registry, smartRouter: true, planFor: async () => 'free', resilience: { sleep: async () => {} } }).drain();
+    await new AgentWorker({ verifyBuild: passingBuild, store, providers: r.registry, smartRouter: true, planFor: async () => 'free', resilience: { sleep: async () => {} } }).drain();
     await store.create({ id: 'j2', ownerId: 'alice', idempotencyKey: 'k2', request: { projectId: 'p1', prompt: ARCH, mode: 'create' } });
-    await new AgentWorker({ store, providers: r.registry, smartRouter: true, planFor: async () => { throw new Error('db down'); }, resilience: { sleep: async () => {} } }).drain();
+    await new AgentWorker({ verifyBuild: passingBuild, store, providers: r.registry, smartRouter: true, planFor: async () => { throw new Error('db down'); }, resilience: { sleep: async () => {} } }).drain();
     for (const id of ['j1', 'j2']) {
       const job = await store.get('alice', id);
       expect(job!.state).toBe('succeeded');
@@ -128,7 +129,7 @@ describe('HTTP + worker: plan comes from the server-side user row', () => {
     }
     expect(r.large.calls.n).toBe(0);
     await store.create({ id: 'j3', ownerId: 'paul', idempotencyKey: 'k3', request: { projectId: 'p1', prompt: ARCH, mode: 'create' } });
-    await new AgentWorker({ store, providers: r.registry, smartRouter: true, planFor: async () => 'pro', resilience: { sleep: async () => {} } }).drain();
+    await new AgentWorker({ verifyBuild: passingBuild, store, providers: r.registry, smartRouter: true, planFor: async () => 'pro', resilience: { sleep: async () => {} } }).drain();
     expect(r.large.calls.n).toBeGreaterThan(0);
   });
 });

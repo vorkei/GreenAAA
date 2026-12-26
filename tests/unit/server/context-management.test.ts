@@ -1,3 +1,4 @@
+import { passingBuild } from '../../helpers/passingBuild';
 import {requestFilesBatched} from '../../../server/agent/prompts';
 // @vitest-environment node
 import {describe,expect,it,vi} from 'vitest';
@@ -13,7 +14,7 @@ const turns=(n=26)=>Array.from({length:n},(_,i)=>({role:i%2?'assistant' as const
 const input=(n=26)=>GenerateRequestSchema.parse({projectId:'context',prompt:'Pridaj filter',mode:'iterate',context:{files:[{path:'src/App.tsx',content:'//'.repeat(2400)+'\nexport const tailMarker="actual-current-code";'}],history:[],conversation:turns(n)}});
 const summary={summary:'Brand Acme; Slovenčina; bez newslettera.',decisions:['Zachovať aktuálny kód'],openQuestions:[]};
 function provider(window=65_536){const base=makeMockProvider();const complete=vi.fn<AIProvider['complete']>(async(messages,opts)=>messages[0].content.includes('Forge Conversation Memory')?{text:JSON.stringify(summary),usage:{promptTokens:10,completionTokens:20}}:base.complete(messages,opts));return{...base,contextWindowTokens:window,complete};}
-async function events(req:unknown,p:AIProvider,signal?:AbortSignal){const all:AgentEvent[]=[];for await(const e of runAgent(req,{runId:'fixture',provider:p,maxFiles:40,signal}))all.push(e);return all;}
+async function events(req:unknown,p:AIProvider,signal?:AbortSignal){const all:AgentEvent[]=[];for await(const e of runAgent(req,{ verifyBuild: passingBuild,runId:'fixture',provider:p,maxFiles:40,signal}))all.push(e);return all;}
 describe('conversation memory and full snapshot',()=>{
  it('summarizes 26 turns, preserves eight recent turns and code past the old 3000-character cut',async()=>{
   const p=provider(),req=input(),result=await events(req,p);expect(result.at(-1)?.type).toBe('done');expect(p.complete).toHaveBeenCalledTimes(3);
