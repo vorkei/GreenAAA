@@ -28,7 +28,7 @@
     "web": "expo start --web",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json",
     "test": "../../node_modules/.bin/tsx --test tests/*.test.ts",
-    "lint": "expo lint"
+    "lint": "eslint ."
   },
   "private": true
 }
