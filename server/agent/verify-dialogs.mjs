@@ -59,15 +59,22 @@ function htmlScripts(file, content) {
 /**
  * @param {{ files: Array<{path: string, content: string}>, ambientModules: string[], options: ts.CompilerOptions, host: ts.CompilerHost, vroot: string, libDir: string }} input
  */
-export function findDialogs({ files, ambientModules, options, host, vroot, libDir }) {
+export function findDialogs({ files, ...context }) {
+  const dialogs = dialogsIn(files.map(f => ({ path: f.path, text: f.content })), context);
+  // Každý HTML dokument je samostatná stránka: jeho skripty nevidia moduly appky a appka nevidí ich vlastné funkcie.
+  for (const f of files) if (/\.html?$/i.test(f.path)) {
+    const scripts = htmlScripts(f.path, f.content);
+    if (scripts.some(s => /alert|confirm|prompt/.test(s.text))) dialogs.push(...dialogsIn(scripts.map((script, i) => ({ path: `__html__/${i}.js`, text: script.text, script })), context));
+  }
+  return dialogs;
+}
+
+/** Dialógy v súboroch, ktoré spolu bežia na jednej stránke. */
+function dialogsIn(inputs, { ambientModules, options, host, vroot, libDir }) {
   const memory = new Map(), html = new Map();
-  for (const f of files) {
-    memory.set(`${vroot}/${f.path}`, f.content);
-    if (/\.html?$/i.test(f.path)) for (const script of htmlScripts(f.path, f.content)) {
-      const name = `${vroot}/__html__/${html.size}.js`;
-      html.set(name, script);
-      memory.set(name, script.text);
-    }
+  for (const f of inputs) {
+    memory.set(`${vroot}/${f.path}`, f.text);
+    if (f.script) html.set(`${vroot}/${f.path}`, f.script);
   }
   const ambient = `${vroot}/__dialogs__.d.ts`;
   memory.set(ambient, REACT_TYPES + ambientModules.filter(m => !TYPED_MODULES.has(m)).map(m => `declare module ${JSON.stringify(m)};`).join('\n'));
@@ -90,7 +97,7 @@ export function findDialogs({ files, ambientModules, options, host, vroot, libDi
   const sources = program.getSourceFiles().filter(sf => sf.fileName.startsWith(vroot + '/') && !sf.isDeclarationFile);
 
   const isLibSymbol = symbol => !!symbol?.declarations?.length && symbol.declarations.every(d => d.getSourceFile().fileName.startsWith(libDir + path.sep));
-  /** Klasický skript v HTML, ktorý si definuje vlastný globálny confirm, nahradí natívny na celej stránke. */
+  /** Klasický skript v HTML, ktorý si definuje vlastný globálny confirm, nahradí natívny v tom istom dokumente. */
   const replaced = new Set();
   for (const sf of sources) if (html.has(sf.fileName) && !html.get(sf.fileName).module) for (const st of sf.statements) {
     if (ts.isFunctionDeclaration(st) && st.name) replaced.add(st.name.text);

@@ -72,6 +72,15 @@ describe('vlastné dialógy sa nehlásia', () => {
     expect(await found(html(body), 'index.html')).toEqual([]);
   });
 
+  it('vlastný confirm v jednom HTML dokumente neskryje natívne volania v appke ani v inom dokumente', async () => {
+    const r = await verifyTypes([
+      { path: 'index.html', content: html("<script>function confirm(){ return true; } confirm('x');</script>") },
+      { path: 'iny.html', content: html("<button onclick=\"confirm('x')\">A</button>") },
+      { path: 'src/App.tsx', content: "confirm('x'); window.confirm('y');\nexport {};\n" },
+    ]);
+    expect(r.dialogs.map(d => `${d.file} ${d.text}`).sort()).toEqual(["iny.html confirm('x')", "src/App.tsx confirm('x')", "src/App.tsx window.confirm('y')"]);
+  });
+
   it('funkcia confirm v jednom module neskryje natívne volanie v inom', async () => {
     const r = await verifyTypes([
       { path: 'src/own.ts', content: "function confirm(s: string){ return s; }\nconfirm('x');\n" },
