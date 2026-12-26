@@ -28,6 +28,16 @@ The legacy tokens (`--bg`, `--panel`, `--text`, etc.) are aliases. Change the
 canonical tokens rather than maintaining a second palette. Decorative borders
 must not be used as the only way to identify input boundaries or active states.
 
+## Dot background
+
+`src/styles/dot-background.css` draws one fixed layer behind the whole app: a
+10 px grid, each dot 2 x 2 physical pixels, white at 26 % over `#171717` (17 %
+on 1x displays). The dots never move; depth comes from content scrolling over
+them, so there is no script, animation or `background-attachment: fixed`
+(broken on iOS). Large layout surfaces are transparent. Cards, messages, inputs,
+code and diffs must stay opaque. `prefers-contrast: more` removes the dots.
+`tests/e2e/dot-background.spec.ts` checks spacing, size and stillness from pixels.
+
 ## Contrast and interaction
 
 The unit suite computes unrounded sRGB contrast for explicit, opaque color pairs.
