@@ -26,10 +26,7 @@ RUNNER_REV="$(remote "docker inspect -f '{{index .Config.Labels \"org.opencontai
 WORKER_IMG="$(remote "docker exec $RUNNER_CONTAINER sh -c 'printf %s \"\$SANDBOX_WORKER_IMAGE\"' 2>/dev/null || true")"
 WORKER_REV="$(remote "DOCKER_HOST=unix:///run/user/987/docker.sock docker image inspect -f '{{index .Config.Labels \"org.opencontainers.image.revision\"}}' '$WORKER_IMG' 2>/dev/null || true")"
 echo "==> 0/7 Zhoda commitu: API=$EXPECTED_REV runner=${RUNNER_REV:-?} worker=${WORKER_REV:-?}"
-if [ "${PARITY_SMOKE_SKIP:-0}" = 1 ]; then
-  # Len CI rehearsal (tools/ci/deploy-smoke.sh): na CI stroji nie je runner ani worker. Produkcia túto premennú nemá.
-  echo "PARITY_SMOKE_SKIP=1: kontrola zhody preskočená (iba CI rehearsal)."
-elif [ "$RUNNER_REV" != "$EXPECTED_REV" ] || [ "$WORKER_REV" != "$EXPECTED_REV" ]; then
+if [ "$RUNNER_REV" != "$EXPECTED_REV" ] || [ "$WORKER_REV" != "$EXPECTED_REV" ]; then
   echo "STOP: runner alebo worker nie je z tohto commitu. Najprv nasaď runner a worker z rovnakého commitu (docs/DEPLOY-RUNBOOK.md, časť Sandbox)." >&2
   exit 1
 fi

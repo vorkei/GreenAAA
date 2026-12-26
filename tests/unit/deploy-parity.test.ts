@@ -10,7 +10,7 @@ import path from 'node:path';
 const repo = path.resolve(__dirname, '../..');
 const head = execFileSync('git', ['-C', repo, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
 
-function runParity(runnerRev: string, workerRev: string) {
+function runParity(runnerRev: string, workerRev: string, extraEnv: Record<string, string> = {}) {
   const bin = fs.mkdtempSync(path.join(os.tmpdir(), 'parity-ssh-'));
   // Falošný ssh: posledný argument je vzdialený príkaz; podľa neho vráti hodnotu.
   const fake = `#!/bin/sh
@@ -25,7 +25,7 @@ esac
   fs.writeFileSync(ssh, fake, { mode: 0o755 });
   const res = spawnSync('bash', [path.join(repo, 'deploy/vps-redeploy.sh'), 'test-host'], {
     cwd: repo, encoding: 'utf8',
-    env: { PATH: `${bin}:${process.env.PATH}`, HOME: process.env.HOME ?? '', PARITY_ONLY: '1' },
+    env: { PATH: `${bin}:${process.env.PATH}`, HOME: process.env.HOME ?? '', PARITY_ONLY: '1', ...extraEnv },
   });
   fs.rmSync(bin, { recursive: true, force: true });
   return res;
@@ -47,6 +47,12 @@ describe('deploy: zhoda commitu API, runnera a workera', () => {
 
   it('pri nezhode workera sa nasadenie zastaví', () => {
     const res = runParity(head, '1111111111111111111111111111111111111111');
+    expect(res.status).toBe(1);
+    expect(res.stderr).toContain('STOP');
+  });
+
+  it('kontrola sa nedá vypnúť premennou prostredia', () => {
+    const res = runParity('0000000000000000000000000000000000000000', head, { PARITY_SMOKE_SKIP: '1', GITHUB_ACTIONS: 'true', CI: 'true' });
     expect(res.status).toBe(1);
     expect(res.stderr).toContain('STOP');
   });
