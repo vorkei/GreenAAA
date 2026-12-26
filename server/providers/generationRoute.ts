@@ -78,7 +78,7 @@ export function selectGenerationRoute(providers: ProviderRegistry, input: Genera
 }
 
 function isExternalCatalogModel(id: string): boolean {
-  return /^(google|openai|anthropic|mistral)\//i.test(id) || /^(codestral|mistral)-/i.test(id);
+  return /^(google|openai|anthropic|mistral)\//i.test(id) || /^mistral-/i.test(id);
 }
 
 function selectUngated(providers: ProviderRegistry, input: GenerationRouteInput): GenerationRoute {
