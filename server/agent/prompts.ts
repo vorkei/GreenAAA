@@ -5,6 +5,7 @@ import { PlanSchema, GeneratedFileSchema } from './schemas';
 import type { Plan, GeneratedFile } from './schemas';
 import { assertSecretFreeModelText, PROJECT_CONTEXT_SAFETY } from './safety';
 import { ProviderError } from '../providers/errors';
+import { ensureAppDefaultExportAst, ensureStylesImportedAst } from './exportFix';
 
 /* Lifecycle: PROMPT → PLAN → GENERATE → VALIDATE → STAGE → REVIEW/APPLY.
    Eventy sú reálne — vydáva ich agent podľa skutočného priebehu, nie timery.
@@ -292,21 +293,14 @@ async function completeWithContinuation(
 
 /** main.tsx vzniká pred App.tsx, preto model občas exportuje App iba menom a build padne.
     Doplní chýbajúci default export; nič iné v súbore nemení. */
+/* Opravy exportov a CSS importu sú v exportFix.ts (TypeScript AST, nie regex). */
 export function ensureAppDefaultExport(files: GeneratedFile[]): GeneratedFile[] {
-  const main = files.find(f => f.path === 'src/main.tsx');
-  if (!main || !/import\s+App\b[^;'"]*from\s*['"]\.\/App(?:\.tsx)?['"]/.test(main.content)) return files;
-  return files.map(f => {
-    if (f.path !== 'src/App.tsx' || /\bexport\s+default\b|\bas\s+default\b/.test(f.content)) return f;
-    if (!/^(?:export\s+)?(?:const|function|class)\s+App\b/m.test(f.content)) return f;
-    return { ...f, content: `${f.content.trimEnd()}\n\nexport default App;\n` };
-  });
+  return ensureAppDefaultExportAst(files);
 }
 
 /** Bez importu by hotový index.css nemal žiadny účinok a stránka by ostala bez vzhľadu. */
 export function ensureStylesImported(files: GeneratedFile[]): GeneratedFile[] {
-  if (!files.some(f => f.path === 'src/index.css')) return files;
-  if (files.some(f => /\.(?:[jt]sx?|css)$/.test(f.path) && /(?:import|@import)\s*(?:url\()?['"][^'"]*index\.css['"]/.test(f.content))) return files;
-  return files.map(f => f.path === 'src/main.tsx' ? { ...f, content: `import './index.css';\n${f.content}` } : f);
+  return ensureStylesImportedAst(files);
 }
 
 function sleepUnlessAborted(ms: number, signal: AbortSignal): Promise<void> {
