@@ -1566,6 +1566,7 @@ button[aria-busy="true"]{cursor:progress}
 .conn-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .conn-actions .chip{height:28px;font-size:11.5px;border-radius:8px}
 .conn-actions .chip:disabled{opacity:.5;cursor:not-allowed}
+.settings-pop{max-height:calc(100dvh - 72px);overflow-y:auto;overscroll-behavior:contain}
 .settings-pop .conn-panel{margin:10px 0 0;padding:12px 0 0;border:0;border-top:1px solid var(--border-subtle);border-radius:0;background:none}
 .settings-pop .conn-repos .chip{height:44px}
 .settings-pop .conn-link{display:flex;align-items:center;min-height:44px;margin-top:4px}

@@ -96,3 +96,18 @@ for (const width of [390, 1280]) test.describe(`GitHub v Nastaveniach ${width}`,
     await draftKept(page);
   });
 });
+
+test('na telefóne naležato sa dá dorolovať na koniec Nastavení', async ({ page }, info) => {
+  const { panel } = await open(page, 390, { connected: true });
+  await panel.getByRole('button', { name: 'Exportovať na GitHub' }).click();
+  const link = panel.getByRole('link', { name: /Posledný export/ });
+  await expect(link).toBeVisible();
+  await page.setViewportSize({ width: 844, height: 390 });
+  const box = (await page.locator('#settingsPop').boundingBox())!;
+  expect(box.y + box.height).toBeLessThanOrEqual(390);
+  // mobile WebKit has no mouse wheel, so scroll the box itself and check that it may be scrolled by hand
+  expect(await page.locator('#settingsPop').evaluate(box => { box.scrollTop = 9999; return getComputedStyle(box).overflowY; })).toBe('auto');
+  await expect(link).toBeInViewport({ ratio: 1 });
+  await link.click({ trial: true });
+  await shot(page, info, 'nalezato');
+});
