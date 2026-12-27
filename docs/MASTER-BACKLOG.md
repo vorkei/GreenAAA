@@ -4,7 +4,7 @@ Predošlá verzia zostáva v histórii gitu. Existencia kódu nie je nový live 
 
 ## Aktuálny stav po nasadení a opravy v3
 Aktualizované podľa [docs/STAV.md:9–19](https://github.com/vorkei/GreenAAA/blob/ee6033b91fe030cb8175a61b5e2326c75f4f18f1/docs/STAV.md#L9), načítaného z main `ee6033b91fe030cb8175a61b5e2326c75f4f18f1`, a [prevádzkového zápisu na nástenke](https://github.com/vorkei/GreenAAA/issues/15#issuecomment-8101653599).
-**Nasadené je `1cb0dd8`**, API/runner/worker majú rovnaký commit; model `mistral-large-latest`, reasoning `low`. Main `ee6033b` obsahuje navyše zlúčené #23; nejde o tvrdenie, že tento novší main už beží na produkcii. Táto relácia produkciu netestovala.
+**Nasadené je `97c43c4`** (27. 12. 2026, aktuálny stav vždy v [STAV.md](STAV.md)), API/runner/worker majú rovnaký commit; model `mistral-large-latest`, reasoning `low`.
 ZIP konfigurácia je implementovaná v [PR #12](https://github.com/vorkei/GreenAAA/pull/12): spoločné doplnenie chýbajúcich konfigurácií je v [shared/projectConfig.ts:40–67](https://github.com/vorkei/GreenAAA/blob/ee6033b91fe030cb8175a61b5e2326c75f4f18f1/shared/projectConfig.ts#L40). **Čistý build ZIPu stiahnutého z produkcie zostáva NOT TESTED.**
 Kontrola commitov: [#11](https://github.com/vorkei/GreenAAA/pull/11) zaviedlo preflight, [#16](https://github.com/vorkei/GreenAAA/pull/16) odstránilo vypínač, [#17](https://github.com/vorkei/GreenAAA/pull/17) exportuje presný commit, [#23](https://github.com/vorkei/GreenAAA/pull/23) zakazuje git replace. Aktuálny [deploy/vps-redeploy.sh:17–47](https://github.com/vorkei/GreenAAA/blob/ee6033b91fe030cb8175a61b5e2326c75f4f18f1/deploy/vps-redeploy.sh#L17) tieto poistky obsahuje. Nové nasadenie ani serverové overenie v tejto relácii neprebehlo.
 Dva skoršie živé prípady (Pomodoro a jedna úprava) sú iba hlásené pozorovania, nie meranie kvality celého generátora.
@@ -16,7 +16,7 @@ P07/P08 už obsahujú kontrolnú bránu, opravy, dávky a priebežné udalosti; 
 |---|---|---|---|
 | P01 | HOTOVO | PR #2, [AGENTS.md:3](https://github.com/vorkei/GreenAAA/blob/f9319c57ee46729fd4a47b17caf997c1a8938cca/AGENTS.md#L3) | overovať deploy parity |
 | P02 | HOTOVO | PR #3, [docs/STAV.md:5](https://github.com/vorkei/GreenAAA/blob/f9319c57ee46729fd4a47b17caf997c1a8938cca/docs/STAV.md#L5); nasadené 1cb0dd8 podľa STAV.md | nové live generovanie touto reláciou NOT TESTED |
-| P03 | ČIASTOČNE | [server/sandbox/builder.ts:129](https://github.com/vorkei/GreenAAA/blob/f9319c57ee46729fd4a47b17caf997c1a8938cca/server/sandbox/builder.ts#L129) a blueprint P03 v tomto PR | lokálne bundlovanie a offline/CSP/browser; ZIP konfigurácia #12 hotová, produkčný ZIP NOT TESTED |
+| P03 | ČIASTOČNE | [server/sandbox/builder.ts:129](https://github.com/vorkei/GreenAAA/blob/f9319c57ee46729fd4a47b17caf997c1a8938cca/server/sandbox/builder.ts#L129) a blueprint P03 v tomto PR | PR #25 a #27 sú nasadené v `97c43c4`: dáta v náhľade, formuláre, natívne dialógy. Zostáva lokálne bundlovanie bez CDN a subdomény; produkčný ZIP NOT TESTED |
 | P04 | ČIASTOČNE | [deploy/compose.sandbox.yaml:19](https://github.com/vorkei/GreenAAA/blob/f9319c57ee46729fd4a47b17caf997c1a8938cca/deploy/compose.sandbox.yaml#L19) a blueprint P04 | nový server a rollback nácvik |
 | P05 | ČIASTOČNE | nové cases/schema/validate v tomto PR, PASS validátor | zdrojové baseline fixtures a eval runner |
 | P06 | ČIASTOČNE | blueprint P06; [server/agent/prompts.ts:50](https://github.com/vorkei/GreenAAA/blob/f9319c57ee46729fd4a47b17caf997c1a8938cca/server/agent/prompts.ts#L50) | implementácia a benchmark |
@@ -68,6 +68,12 @@ Nové odhady, nie potvrdenie výsledku; neúspešná brána posúva naviazané t
 | máj | P19, potom P20 | platba/refund a finálny audit |
 
 ## Nové úlohy
+Od 27. 12. 2026 sa samostatné úlohy vedú ako issues, stav platí tam:
+- Ukladanie projektu #33, ZIP s lockfile a manifestom #34, PWA Ready #35.
+- Okná cez netypované parametre #30, skutočná AI s rozpočtom #31, fyzický iPhone #32.
+- CI: cache Chromia #28, rýchlejšie testy dialógov #29, aktualizácia balíkov #36.
+- Prevádzka: runner po reštarte #37, rotácia kľúča GitHub mosta #38.
+
 - ZIP: konfigurácia/lockfile/README, čistý build a rovnaký snapshot ako GitHub. [src/services/export/projectZip.ts:85](https://github.com/vorkei/GreenAAA/blob/f9319c57ee46729fd4a47b17caf997c1a8938cca/src/services/export/projectZip.ts#L85) dokazuje balenie, nie čistý build.
 - Zavádzajúce tlačidlá: inventár CTA → výsledok; neimplementovanú funkciu označiť a deaktivovať. NOT TESTED.
 - Interný účet vlastníka: serverové oprávnenia, audit a explicitné účtovanie, žiadny klientsky bypass.
