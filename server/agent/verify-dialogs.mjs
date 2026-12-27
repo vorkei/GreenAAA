@@ -129,17 +129,46 @@ function dialogsIn(inputs, { ambientModules, options, host, vroot, libDir }) {
     if (type.isUnion()) return type.types.some(t => typeHasNative(t, name));
     return !(type.flags & (ts.TypeFlags.Any | ts.TypeFlags.Unknown)) && isLibSymbol(checker.getPropertyOfType(checker.getApparentType(type), name));
   };
+  /* Volania podľa funkcie, na ktorú ich TypeScript naviaže (aj cez import, metódu či useCallback). Zostavia sa až pri prvej otázke na parameter. */
+  let calls;
+  const callsOf = fn => {
+    if (!calls) {
+      calls = new Map();
+      const collect = node => {
+        if ((ts.isCallExpression(node) || ts.isNewExpression(node)) && node.arguments?.length) {
+          const target = checker.getResolvedSignature(node)?.declaration;
+          if (target && !calls.get(target)?.push(node)) calls.set(target, [node]);
+        }
+        ts.forEachChild(node, collect);
+      };
+      sources.forEach(collect);
+    }
+    return calls.get(fn) ?? [];
+  };
+  /** Dostane parameter pri niektorom volaní v projekte okno? Každý parameter sa v jednej otázke prejde raz, preto rekurzia skončí. */
+  const receivesWindow = (parameter, name, seen) => {
+    if (seen.has(parameter)) return false;
+    seen.add(parameter);
+    if (parameter.initializer && isWindow(parameter.initializer, name, 0, seen)) return true;
+    const list = parameter.parent.parameters;
+    // Typový parameter `this` sa pri volaní neodovzdáva.
+    const index = list.indexOf(parameter) - (list[0].name.getText() === 'this' ? 1 : 0);
+    return !parameter.dotDotDotToken && callsOf(parameter.parent).some(({ arguments: args }) =>
+      !!args[index] && !args.slice(0, index + 1).some(ts.isSpreadElement) && isWindow(args[index], name, 0, seen));
+  };
   /** Je výraz okno prehliadača? Najprv typ; pri `any` alebo pretypovaní pôvod hodnoty. */
-  function isWindow(node, name, depth = 0) {
+  function isWindow(node, name, depth = 0, seen = new Set()) {
     if (depth > 10) return false;
     if (typeHasNative(checker.getTypeAtLocation(node), name)) return true;
-    const from = next => isWindow(next, name, depth + 1);
+    const from = next => isWindow(next, name, depth + 1, seen);
     if (ts.isParenthesizedExpression(node) || ts.isAsExpression(node) || ts.isNonNullExpression(node) || ts.isSatisfiesExpression(node) || ts.isTypeAssertionExpression(node)) return from(node.expression);
     if (ts.isConditionalExpression(node)) return from(node.whenTrue) || from(node.whenFalse);
     if (ts.isBinaryExpression(node) && [ts.SyntaxKind.BarBarToken, ts.SyntaxKind.QuestionQuestionToken, ts.SyntaxKind.AmpersandAmpersandToken].includes(node.operatorToken.kind)) return from(node.left) || from(node.right);
     if (ts.isIdentifier(node)) {
       const declaration = checker.getSymbolAtLocation(node)?.valueDeclaration;
-      return !!declaration && ts.isVariableDeclaration(declaration) && ts.isIdentifier(declaration.name) && !!declaration.initializer && from(declaration.initializer);
+      if (!declaration || !ts.isIdentifier(declaration.name ?? node)) return false;
+      if (ts.isParameter(declaration)) return receivesWindow(declaration, name, seen);
+      return ts.isVariableDeclaration(declaration) && !!declaration.initializer && from(declaration.initializer);
     }
     if (ts.isPropertyAccessExpression(node) && (node.name.text === 'view' || node.name.text === 'defaultView')) {
       let root = node.expression;
@@ -148,6 +177,25 @@ function dialogsIn(inputs, { ambientModules, options, host, vroot, libDir }) {
       return isEvent(root);
     }
     return false;
+  }
+  /** Priraďovacie rozloženie `({ confirm } = zdroj)`: výraz alebo typ zdroja. Obyčajný objekt vráti null. */
+  function assignedFrom(literal) {
+    let node = literal;
+    while (ts.isParenthesizedExpression(node.parent)) node = node.parent;
+    const { parent } = node;
+    if (ts.isBinaryExpression(parent) && parent.operatorToken.kind === ts.SyntaxKind.EqualsToken && parent.left === node) {
+      // `{ a: { confirm } = {} }` je predvolená hodnota vnoreného vzoru, nie jeho zdroj.
+      const outer = ts.isPropertyAssignment(parent.parent) && parent.parent.initializer === parent ? nestedFrom(parent.parent) : null;
+      return outer ?? { source: parent.right, type: checker.getTypeAtLocation(parent.right) };
+    }
+    return ts.isPropertyAssignment(parent) && parent.initializer === node ? nestedFrom(parent) : null;
+  }
+  function nestedFrom(property) {
+    const outer = assignedFrom(property.parent);
+    if (!outer) return null;
+    const key = ts.isIdentifier(property.name) || ts.isStringLiteralLike(property.name) ? property.name.text : null;
+    const symbol = key === null || !outer.type ? undefined : checker.getPropertyOfType(checker.getApparentType(outer.type), key);
+    return { type: symbol && checker.getTypeOfSymbol(symbol) };
   }
   /** Druh natívneho dialógu, na ktorý uzol odkazuje, inak null. */
   function nativeDialog(node) {
@@ -162,7 +210,11 @@ function dialogsIn(inputs, { ambientModules, options, host, vroot, libDir }) {
     if (ts.isPropertyAccessExpression(parent) && parent.name === node) native = isWindow(parent.expression, node.text);
     else if (ts.isBindingElement(parent) && ts.isObjectBindingPattern(parent.parent) && (parent.propertyName ?? parent.name) === node) {
       const pattern = parent.parent, source = pattern.parent.initializer;
-      native = typeHasNative(checker.getTypeAtLocation(pattern), node.text) || (!!source && isWindow(source, node.text));
+      native = typeHasNative(checker.getTypeAtLocation(pattern), node.text)
+        || (ts.isParameter(pattern.parent) ? receivesWindow(pattern.parent, node.text, new Set()) : !!source && isWindow(source, node.text));
+    } else if ((ts.isShorthandPropertyAssignment(parent) || ts.isPropertyAssignment(parent)) && parent.name === node && assignedFrom(parent.parent)) {
+      const { source, type } = assignedFrom(parent.parent);
+      native = (!!type && typeHasNative(type, node.text)) || (!!source && isWindow(source, node.text));
     } else native = ts.isIdentifier(node) && isLibSymbol(ts.isShorthandPropertyAssignment(parent) ? checker.getShorthandAssignmentValueSymbol(parent) : checker.getSymbolAtLocation(node));
     return native ? node.text : null;
   }
