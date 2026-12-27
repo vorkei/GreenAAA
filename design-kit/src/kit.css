@@ -1,0 +1,52 @@
+@import 'tailwindcss';
+@import './tokens.css';
+
+@theme inline {
+  --color-*: initial;
+  --color-bg: var(--k-bg);
+  --color-surface: var(--k-surface);
+  --color-text: var(--k-text);
+  --color-muted: var(--k-muted);
+  --color-border: var(--k-border);
+  --color-accent: var(--k-accent);
+  --color-on-accent: var(--k-accent-text);
+  --color-danger: var(--k-danger);
+  --color-focus: var(--k-focus);
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --font-body: var(--k-font-body);
+  --font-heading: var(--k-font-heading);
+  --spacing: var(--k-space);
+  --radius-control: var(--k-radius-control);
+  --radius-card: var(--k-radius-card);
+  --radius-field: min(var(--k-radius-control), 16px);
+}
+
+@layer base {
+  [data-style] {
+    background: var(--k-bg);
+    color: var(--k-text);
+    font-family: var(--k-font-body);
+    font-size: var(--k-body);
+    line-height: 1.5;
+    min-height: 100dvh;
+  }
+  h1, h2, h3 { font-family: var(--k-font-heading); font-weight: var(--k-heading-weight); letter-spacing: var(--k-heading-spacing); text-wrap: balance; overflow-wrap: anywhere; }
+  h1 { font-size: var(--k-h1); line-height: 1.08; }
+  h2 { font-size: var(--k-h2); line-height: 1.25; }
+  h3 { font-size: 1.0625em; line-height: 1.35; }
+  button, select, summary, [role='tab'] { cursor: pointer; }
+  :disabled, [aria-disabled='true'] { cursor: not-allowed; }
+  :focus-visible { outline: 3px solid var(--k-focus); outline-offset: 2px; }
+  input[type='checkbox'], input[type='radio'], progress { accent-color: var(--k-accent); }
+}
+
+@layer utilities {
+  .spin { animation: spin 0.9s linear infinite; }
+  .pulse { animation: pulse 1.6s ease-in-out infinite; }
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes pulse { 50% { opacity: 0.55; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
