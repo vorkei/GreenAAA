@@ -646,4 +646,247 @@ export function App() {
 }
 `,
   },
+  {
+    id: 'edit-11',
+    kind: 'edit',
+    locale: 'cs',
+    title: 'Kapacita kurzu',
+    baselineId: 'B-course',
+    types: `export type Course = { id: string; name: string; capacity: number };\nexport type Registration = { name: string };\n`,
+    data: `import type { Course, Registration } from './types';\n\nexport const initialCourse: Course = { id: 'keramika', name: 'Keramika', capacity: 4 };\n\nexport const initialRegistrations: Registration[] = [\n  { name: 'TEST-1' },\n  { name: 'TEST-2' },\n];\n`,
+    app: `import { useState } from 'react';
+import type { FormEvent } from 'react';
+import { AppHeader } from './components/AppHeader';
+import { StatusMessage } from './components/StatusMessage';
+import { initialCourse, initialRegistrations } from './data';
+import type { Registration } from './types';
+import { usePersistentState } from './usePersistentState';
+
+const ERRORS = ['Zadej jméno.', 'Toto jméno je již přihlášené.', 'Kurz je plný.'];
+
+export function App() {
+  const [registrations, setRegistrations] = usePersistentState<Registration[]>('eval-edit-11-registrations', initialRegistrations);
+  const [name, setName] = useState('');
+  const [message, setMessage] = useState('');
+
+  function addRegistration(event: FormEvent) {
+    event.preventDefault();
+    const trimmed = name.trim();
+    if (trimmed === '') {
+      setMessage('Zadej jméno.');
+      return;
+    }
+    if (registrations.some(item => item.name === trimmed)) {
+      setMessage('Toto jméno je již přihlášené.');
+      return;
+    }
+    if (registrations.length >= initialCourse.capacity) {
+      setMessage('Kurz je plný.');
+      return;
+    }
+    setRegistrations([...registrations, { name: trimmed }]);
+    setMessage('Přihláška ' + trimmed + ' byla přidána.');
+    setName('');
+  }
+
+  function cancelRegistration(target: string) {
+    setRegistrations(registrations.filter(item => item.name !== target));
+    setMessage('Přihláška ' + target + ' byla zrušena.');
+  }
+
+  return (
+    <main className="app" data-testid="app-ready">
+      <AppHeader title="Kapacita kurzu" />
+      <section className="panel" aria-labelledby="course-title">
+        <h2 id="course-title" data-testid="course-name">{initialCourse.name}</h2>
+        <p data-testid="course-capacity">Kapacita: {initialCourse.capacity}</p>
+        <ul className="list" data-testid="registration-list">
+          {registrations.map(item => (
+            <li key={item.name} data-testid={'registration-' + item.name}>
+              <p>{item.name}</p>
+              <button data-testid={'cancel-' + item.name} className="secondary" type="button" onClick={() => cancelRegistration(item.name)}>Zrušit přihlášku</button>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <form className="panel" onSubmit={addRegistration}>
+        <h2>Nová přihláška</h2>
+        <div className="row">
+          <div className="field">
+            <label htmlFor="registration-name">Jméno</label>
+            <input id="registration-name" data-testid="registration-name" value={name} onChange={event => setName(event.target.value)} />
+          </div>
+          <button data-testid="add-registration" type="submit">Přihlásit</button>
+        </div>
+        <StatusMessage error={ERRORS.includes(message)}>{message}</StatusMessage>
+      </form>
+    </main>
+  );
+}
+`,
+  },
+  {
+    id: 'edit-12',
+    kind: 'edit',
+    locale: 'cs',
+    title: 'Poznámka u kytice',
+    baselineId: 'B-flowers',
+    types: `export type FlowerOrder = { id: string; day: string; time: string; bouquets: number; price: number };\n`,
+    data: `import type { FlowerOrder } from './types';\n\nexport const initialOrder: FlowerOrder = { id: 'K1', day: 'sobota', time: '10:00', bouquets: 2, price: 300 };\n`,
+    app: `import { useState } from 'react';
+import type { FormEvent } from 'react';
+import { AppHeader } from './components/AppHeader';
+import { StatusMessage } from './components/StatusMessage';
+import { initialOrder } from './data';
+import type { FlowerOrder } from './types';
+import { usePersistentState } from './usePersistentState';
+
+export function App() {
+  const [order, setOrder] = usePersistentState<FlowerOrder>('eval-edit-12-order', initialOrder);
+  const [time, setTime] = useState(order.time);
+  const [message, setMessage] = useState('');
+
+  function savePickup(event: FormEvent) {
+    event.preventDefault();
+    setOrder({ ...order, time });
+    setMessage('Čas vyzvednutí byl uložen.');
+  }
+
+  return (
+    <main className="app" data-testid="app-ready">
+      <AppHeader title="Květinové objednávky" />
+      <section className="panel" aria-labelledby="order-title">
+        <h2 id="order-title">Objednávka {order.id}</h2>
+        <div data-testid={'order-' + order.id}>
+          <p data-testid="order-day">Den: {order.day}</p>
+          <p data-testid="order-time">Vyzvednutí: {order.time}</p>
+          <p data-testid="order-bouquets">Počet kytic: {order.bouquets}</p>
+          <p data-testid="order-price">Cena: {order.price} Kč</p>
+        </div>
+        <form onSubmit={savePickup}>
+          <div className="row">
+            <div className="field">
+              <label htmlFor="pickup-time">Čas vyzvednutí</label>
+              <input id="pickup-time" data-testid="pickup-time" type="time" value={time} onChange={event => setTime(event.target.value)} />
+            </div>
+            <button data-testid="save-pickup" type="submit">Uložit čas</button>
+          </div>
+          <StatusMessage>{message}</StatusMessage>
+        </form>
+      </section>
+    </main>
+  );
+}
+`,
+  },
+  {
+    id: 'edit-13',
+    kind: 'edit',
+    locale: 'cs',
+    title: 'Doručené objednávky',
+    baselineId: 'B-delivery-cz',
+    types: `export type Delivery = { id: string; lunches: number; status: string };\n`,
+    data: `import type { Delivery } from './types';\n\nexport const initialDeliveries: Delivery[] = [\n  { id: 'D1', lunches: 3, status: 'Doručený' },\n  { id: 'D2', lunches: 5, status: 'Čeká' },\n];\n`,
+    app: `import { AppHeader } from './components/AppHeader';
+import { initialDeliveries } from './data';
+
+function lunchText(count: number): string {
+  if (count === 1) return '1 oběd';
+  if (count >= 2 && count <= 4) return count + ' obědy';
+  return count + ' obědů';
+}
+
+export function App() {
+  const total = initialDeliveries.reduce((sum, item) => sum + item.lunches, 0);
+
+  return (
+    <main className="app" data-testid="app-ready">
+      <AppHeader title="Rozvoz obědů" />
+      <section className="panel" aria-labelledby="deliveries-title">
+        <h2 id="deliveries-title">Rozvozy</h2>
+        <ul className="list" data-testid="delivery-list">
+          {initialDeliveries.map(item => (
+            <li key={item.id} data-testid={'delivery-' + item.id}>
+              {item.id} — {lunchText(item.lunches)} — {item.status}
+            </li>
+          ))}
+        </ul>
+        <p className="metric" data-testid="delivery-total">Celkem: {lunchText(total)}</p>
+      </section>
+    </main>
+  );
+}
+`,
+  },
+  {
+    id: 'edit-14',
+    kind: 'edit',
+    locale: 'cs',
+    title: 'Přestávka zvuk',
+    baselineId: 'B-break',
+    types: `export type BreakState = { remaining: number; running: boolean; deadline: number | null; notifications: string[] };\n`,
+    data: `import type { BreakState } from './types';\n\nexport const breakSeconds = 10 * 60;\n\nexport const initialBreak: BreakState = { remaining: breakSeconds, running: false, deadline: null, notifications: [] };\n`,
+    app: `import { useEffect } from 'react';
+import { AppHeader } from './components/AppHeader';
+import { breakSeconds, initialBreak } from './data';
+import type { BreakState } from './types';
+import { usePersistentState } from './usePersistentState';
+
+function minuteText(value: number): string {
+  if (value === 1) return 'minuta';
+  if (value >= 2 && value <= 4) return 'minuty';
+  return 'minut';
+}
+
+export function App() {
+  const [state, setState] = usePersistentState<BreakState>('eval-edit-14-break', initialBreak);
+
+  useEffect(() => {
+    if (!state.running || state.deadline === null) return;
+    const tick = () => {
+      setState(current => {
+        if (!current.running || current.deadline === null) return current;
+        const remaining = Math.max(0, Math.ceil((current.deadline - Date.now()) / 1000));
+        if (remaining === 0) {
+          return { ...current, remaining: 0, running: false, deadline: null, notifications: [...current.notifications, 'Přestávka skončila.'] };
+        }
+        return remaining === current.remaining ? current : { ...current, remaining };
+      });
+    };
+    const id = window.setInterval(tick, 250);
+    tick();
+    return () => window.clearInterval(id);
+  }, [state.running, state.deadline]);
+
+  function start() {
+    setState(current => {
+      if (current.running) return current;
+      const remaining = current.remaining === 0 ? breakSeconds : current.remaining;
+      return { ...current, remaining, running: true, deadline: Date.now() + remaining * 1000 };
+    });
+  }
+
+  const minutes = Math.ceil(state.remaining / 60);
+
+  return (
+    <main className="app" data-testid="app-ready">
+      <AppHeader title="Přestávka" />
+      <section className="panel" aria-label="Časovač přestávky">
+        <p className="metric" data-testid="break-remaining">Zbývá {minutes} {minuteText(minutes)}</p>
+        <p className="muted" data-testid="break-state">{state.running ? 'Probíhá' : state.remaining === 0 ? 'Dokončená' : 'Připravená'}</p>
+        <div className="row">
+          <button data-testid="break-start" type="button" onClick={start}>Spustit přestávku</button>
+        </div>
+      </section>
+      <section className="panel" aria-labelledby="notifications-title">
+        <h2 id="notifications-title">Oznámení</h2>
+        <ul className="list" data-testid="break-notifications">
+          {state.notifications.map((entry, index) => <li key={index} data-testid="break-notification">{entry}</li>)}
+        </ul>
+      </section>
+    </main>
+  );
+}
+`,
+  },
 ];
