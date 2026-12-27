@@ -10,7 +10,7 @@ interface GitHubRepoItem {
   htmlUrl: string;
 }
 
-/* ConnectionPanel — stav a akcie GitHub konektora priamo vo Workspace (chat panel). */
+/* ConnectionPanel — stav a akcie GitHub konektora v Nastaveniach, aby chat zostal voľný. */
 
 export function GitHubIcon({ size = 14 }: { size?: number }) {
   return (

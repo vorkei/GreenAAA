@@ -9,7 +9,6 @@ import { ReviewPanel } from './ReviewPanel';
 import { JobTransportStatus } from './JobTransportStatus';
 import { ProjectDiff } from './ProjectDiff';
 import { BuildRepairAction } from './BuildRepairAction';
-import { ConnectionPanel } from '../../components/ConnectionPanel';
 import { LiveGenerationInspector } from './LiveGenerationInspector';
 import {
   injectInspectorBridge,
@@ -335,7 +334,6 @@ export function Workspace() {
             Nový projekt
           </button>
         </div>
-        <ConnectionPanel />
         <div className="chat-scroll" id="chatScroll" ref={scrollRef}>
           {st.messages.length === 0 && (
             <div className="empty-chat">

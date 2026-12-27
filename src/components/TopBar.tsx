@@ -1,5 +1,6 @@
 import { useOnline } from '../services/useOnline';
 import { AiModelMenu } from './AiModelMenu';
+import { ConnectionPanel } from './ConnectionPanel';
 import { useRef, useEffect } from 'react';
 import { useStore } from '../stores/useAppStore';
 import type { QuotaInfo } from '../services/auth';
@@ -163,6 +164,7 @@ export function TopBar({ onOpenProjects, quota }: { onOpenProjects?: () => void;
             </div>
             <div className="set-row">Auto-save <div className="switch on"></div></div>
             <div className="set-row">Skeleton pri generovaní <div className="switch on"></div></div>
+            {st.settingsOpen && <ConnectionPanel />}
           </div>
         </div>
         <div className="avatar-chip hide-m">YH</div>
