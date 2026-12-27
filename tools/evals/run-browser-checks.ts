@@ -5,7 +5,8 @@ import { pathToFileURL } from 'node:url';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { createServer } from 'node:net';
 import { once } from 'node:events';
-import { chromium, type Browser, type BrowserContext, type Page } from '@playwright/test';
+import type { Browser, BrowserContext, Page } from '@playwright/test';
+import { launchBrowser } from './browser';
 import type { BrowserCase, BrowserCheck, BrowserCheckContext, BrowserMode } from './browser-checks/types';
 import { AmbiguousCheckError, visibleText } from './browser-checks/helpers';
 import {
@@ -55,7 +56,6 @@ type LoadedCase = {
 const root = resolve(import.meta.dirname, '../..');
 const fixturesRoot = join(root, 'tests/fixtures/evals');
 const cases = (JSON.parse(readFileSync(join(root, 'server/evals/generation/cases.json'), 'utf8')) as { cases: Case[] }).cases;
-const systemChrome = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 
 function modulesPath(): string {
   const candidates = [join(root, 'node_modules'), process.env.GREENAAA_NODE_MODULES].filter((value): value is string => Boolean(value));
@@ -112,11 +112,6 @@ async function startVite(project: string, modules: string): Promise<{ baseURL: s
   }
   child.kill('SIGTERM');
   throw new Error(`Vite did not start.\n${logs}`);
-}
-
-async function launchBrowser(): Promise<Browser> {
-  const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ?? (existsSync(systemChrome) ? systemChrome : undefined);
-  return chromium.launch({ headless: true, executablePath, args: ['--no-sandbox'] });
 }
 
 async function startFixtureServer(id: string, mode: BrowserMode, modules: string) {

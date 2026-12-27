@@ -37,4 +37,10 @@ Vzor edit-1/9/14 musí akceptovať aj predtým nepodporované správne podoby:
 
 ## 4. Rozsah a zastavenie
 
-Najprv iba 24 existujúcich appiek, po štyroch, cez spoločnú knižnicu. Nové appky až potom; P06 nezačinať. Je lepšie 24 spoľahlivých než 40 pochybných. Max 3 pokusy na prípad; potom NOT TESTED s dôvodom a choď ďalej. Testy neoslabuj. Po vzore commit, push a krátky zápis na #15. Priebežný report aktualizuj po každej dávke.
+Prvých 24 appiek je nameraných (PR #50). Zvyšných 16 (`edit-23` až `edit-25`, `repair-3` až `repair-15`) povolil Erik 27. 12. 2026 vo vetve `feat/p05-new-apps`, po štyroch, cez spoločnú knižnicu. Dizajnový základ P06 je samostatná vetva `feat/p06-design-kit`. Je lepšie menej spoľahlivých prípadov než veľa pochybných. Max 3 pokusy na prípad; potom NOT TESTED s dôvodom a choď ďalej. Testy neoslabuj. Po každej štvorici commit, push a krátky zápis na #15.
+
+**REPAIR:** pôvodná appka musí chybu naozaj ukázať, dve rôzne správne opravy musia prejsť a aspoň jedna nesprávna oprava musí zlyhať.
+
+## 5. Prehliadač
+
+Používa sa prehliadač z Playwrightu (`npx playwright install chromium`), aby výsledok nezávisel od počítača. Iný sa dá zadať iba výslovne cez `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`. Cesty konkrétneho počítača do kódu nepatria.

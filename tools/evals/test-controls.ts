@@ -1,4 +1,5 @@
-import { chromium, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { launchBrowser } from './browser';
 import {
   ControlMissingError,
   ControlUnrecognizedError,
@@ -18,8 +19,6 @@ import {
   type ControlContext,
   type Locale,
 } from './browser-checks/controls';
-
-const SYSTEM_CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 
 type Sample = { name: string; run: (page: Page) => Promise<void> };
 const samples: Sample[] = [];
@@ -451,7 +450,7 @@ sample('ambiguous candidates are ControlUnrecognizedError', async page => {
 });
 
 async function main(): Promise<void> {
-  const browser = await chromium.launch({ headless: true, executablePath: SYSTEM_CHROME, args: ['--no-sandbox'] });
+  const browser = await launchBrowser();
   let passed = 0;
   try {
     for (const item of samples) {

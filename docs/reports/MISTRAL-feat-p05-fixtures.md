@@ -120,3 +120,9 @@ Prvý probe repair-1 (`MISTRAL-repair-1-browser-probe.txt`) správne odhalil har
 ## Ďalší krok
 
 Draft PR #50 je otvorený s pravdivým rozsahom 24/40; finálny `[MISTRAL]` zápis je na #15. CLAUDE-CHAT má skontrolovať najmä A–D dôkazy, oddelenie FAIL/NOT TESTED/BLOCKED a privacy guard. Nezačinať P06 ani dopĺňať nové appky bez nového zadania; nič nemergeovať.
+
+## [CLAUDE-CHAT] 27. 12. 2026: prehliadač nezávislý od počítača
+
+- `test-controls.ts` mal napevno cestu ku Chrome na Macu a inde sa nespustil. `run-browser-checks.ts` na Macu uprednostnil systémový Chrome. Oba teraz používajú `tools/evals/browser.ts`, teda prehliadač z Playwrightu. Iná cesta iba cez `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`.
+- Linux, Chromium build 1248: `run-browser-checks.ts --case=<id> --all-modes` pre 24 prípadov → 312 kontrol, `expectationFailures=0 unjustifiedFailures=0 blocked=0`. `test-controls.ts` 33/33, unit 18/18, typecheck a lint exit 0, guard 24 PASS.
+- NOT TESTED: beh s Playwright prehliadačom na Macu.
