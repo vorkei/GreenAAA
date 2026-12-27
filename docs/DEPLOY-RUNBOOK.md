@@ -58,8 +58,12 @@ ssh root@2.29.52.59 "
   cp -a /opt/lov-devil/dist /root/lov-dist-pred-$NOVY
   cp -p /etc/nginx/sites-available/lov-devil /root/lov-nginx-pred-$NOVY
   diff -r /opt/lov-devil/dist /root/lov-dist-pred-$NOVY"
-cd ../lov-release && ./deploy/vps-redeploy.sh root@2.29.52.59
+cd ../lov-release && ./deploy/vps-redeploy.sh --env production --host root@2.29.52.59
 ```
+
+Skript nemá predvolený cieľ. Prostredie aj server treba uviesť a musia sedieť s `deploy/env/production.conf`, inak skončí s kódom 2 a nič nezmení. Kľúč servera je pripnutý v `deploy/env/production.known_hosts`. Ak ssh ohlási iný kľúč, zastav a over odtlačok v konzole poskytovateľa (`ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`). Pripnutý kľúč sa mení iba cez PR.
+
+**Staging zatiaľ neexistuje.** `--env staging` sa preto odmietne. Služba `lov-devil-staging` je historické meno na produkčnom serveri, nie izolovaný staging. Budúci staging potrebuje vlastný server, `deploy/env/staging.conf`, `deploy/env/staging.known_hosts` a na serveri súbor `/etc/vorkei/environment` s textom `staging`.
 
 Názov zálohy obsahuje commit, ktorý sa **práve nasadzuje**. V priečinku je teda predošlá verzia. Pevný názov nepoužívaj: ak priečinok už existuje, `cp -a` vloží novú zálohu dovnútra a návrat by obnovil starý frontend. Ak kontrola `test ! -e` zlyhá, zastav a over, čo v priečinku je.
 
@@ -179,6 +183,6 @@ API, sandbox runner a sandbox worker musia byť z **rovnakého commitu**. `deplo
 2. Artefakt sa stiahne do prázdneho adresára, overí sa `shasum -a 256 -c SHA256SUMS`.
 3. Worker sa nahrá do rootless daemonu (`DOCKER_HOST=unix:///run/user/<uid>/docker.sock`), ktorý runner používa; runner do hlavného daemonu.
 4. Runner sa vymení za zastavený kontajner so sieťou, socketom, tokenom a limitmi ako pred ním; starý ponechaj zastavený pre návrat. Naraz beží iba jeden runner. Potom over `/ready` 200.
-5. Až potom `deploy/vps-redeploy.sh root@2.29.52.59`.
+5. Až potom `deploy/vps-redeploy.sh --env production --host root@2.29.52.59`.
 
-Kontrolu zhody bez nasadenia spustíš s `PARITY_ONLY=1 ./deploy/vps-redeploy.sh root@2.29.52.59`.
+Kontrolu zhody bez nasadenia spustíš s `PARITY_ONLY=1 ./deploy/vps-redeploy.sh --env production --host root@2.29.52.59`.

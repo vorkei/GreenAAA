@@ -103,6 +103,9 @@ build je v `/root/lov-devil-frontend-rollback/20261105-public-export/dist/`.
 
 ## Obnova staging API a runnera
 
+> Názov je historický. `lov-devil-staging` obsluhuje port 8788 na produkčnom serveri a **nie je izolovaný staging**.
+> `deploy/vps-redeploy.sh --env staging` odmietne server, na ktorom táto služba existuje.
+
 `lov-devil-staging.timer` skúsi obnovu po štarte hosta a následne každých
 30 sekúnd od skončenia poslednej kontroly. Docker restart politika oboch
 staging kontajnerov ostáva `no`. Helper pred štartom kontroluje obraz, rolu,
