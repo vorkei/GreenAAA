@@ -17,6 +17,7 @@ import type { BuildCheck } from '../../server/agent/verifyGate';
 import { ProviderRegistry } from '../../server/providers/registry';
 import { useStore } from '../../src/stores/useAppStore';
 import { selectPersistenceScope } from '../../src/services/persistence/projectStore';
+import { loadJobCaches } from '../../src/services/persistence/db';
 import { jobClientConfig, resetJobClientForTests } from '../../src/services/ai/jobClient';
 import { changedFiles } from '../../src/lib/projectDiff';
 
@@ -27,13 +28,16 @@ describe('durable jobs path with AGENT_JOBS_WORKER=1 and VITE_AGENT_JOBS_CLIENT=
   const secret = 'durable-review-local-test-secret-01234567';
   let db: DbLike, pool: { end(): Promise<void> }, timer: ReturnType<typeof setInterval> | undefined;
   const client = { ...jobClientConfig };
+  /** Poll faster, but wait for the job as long as the app does. Shortening only the interval made the
+   *  client give up after 600 × 10 ms instead of 20 minutes, so a slow machine lost the proposal (#57). */
+  const pollEvery = (ms: number) => Object.assign(jobClientConfig, { pollIntervalMs: ms, maxPolls: client.maxPolls * client.pollIntervalMs / ms });
   const requests: string[] = [];
   beforeEach(async () => {
     vi.stubGlobal('Uint8Array', new NodeTextEncoder().encode('').constructor);
     vi.stubGlobal('crypto', webcrypto);
     vi.stubEnv('VITE_AGENT_JOBS_CLIENT', '1');
     resetJobClientForTests();
-    jobClientConfig.pollIntervalMs = 10;
+    pollEvery(10);
     const mem = newDb(); registerProjectByteLength(mem);
     const Pool = mem.adapters.createPg().Pool; pool = new Pool();
     db = dbFromPool(pool as never); await applyMigrations(db);
@@ -73,6 +77,13 @@ describe('durable jobs path with AGENT_JOBS_WORKER=1 and VITE_AGENT_JOBS_CLIENT=
     return { snapshot, files };
   }
 
+  async function expectSentAndChargedOnce() {
+    expect(requests.filter(r => r.startsWith('POST '))).toEqual(['POST /api/agent/jobs']);
+    expect((await db.query('SELECT state FROM agent_jobs', [])).rows).toEqual([{ state: 'succeeded' }]);
+    expect((await db.query('SELECT units FROM agent_job_ledger', [])).rows).toEqual([{ units: 1 }]);
+    expect((await db.query('SELECT generations FROM user_quotas WHERE user_id=$1', ['alice'])).rows).toEqual([{ generations: 1 }]);
+  }
+
   it('applies the worker result as pendingReview (same review flow as SSE), nothing is applied before approval', async () => {
     const { snapshot, files } = await generate();
 
@@ -88,7 +99,7 @@ describe('durable jobs path with AGENT_JOBS_WORKER=1 and VITE_AGENT_JOBS_CLIENT=
 
   /* #57: the delay is controlled by the number of polls, not by the load of the machine. */
   it('a job that outlasts the default number of polls is still offered for review, sent once and charged once', async () => {
-    jobClientConfig.pollIntervalMs = 1;
+    pollEvery(1);
     const { snapshot, files } = await generate(async () => {
       while (jobPolls() < client.maxPolls) await new Promise(resolve => setTimeout(resolve, 1));
       return { ok: true, errors: [] };
@@ -98,9 +109,31 @@ describe('durable jobs path with AGENT_JOBS_WORKER=1 and VITE_AGENT_JOBS_CLIENT=
     expect(useStore.getState().pendingReview).toMatchObject({ source: 'patch', files: [{ path: 'src/index.css', action: 'modify' }] });
     expect(useStore.getState().vfs[snapshot.id]).toEqual(files);
     expect(useStore.getState().snapshots).toHaveLength(1);
-    expect(requests.filter(r => r.startsWith('POST '))).toEqual(['POST /api/agent/jobs']);
-    expect((await db.query('SELECT state FROM agent_jobs', [])).rows).toEqual([{ state: 'succeeded' }]);
-    expect((await db.query('SELECT units FROM agent_job_ledger', [])).rows).toEqual([{ units: 1 }]);
-    expect((await db.query('SELECT generations FROM user_quotas WHERE user_id=$1', ['alice'])).rows).toEqual([{ generations: 1 }]);
+    await expectSentAndChargedOnce();
+  });
+
+  it('when the client really gives up, nothing is applied and the proposal comes back on resume without a second run or charge', async () => {
+    let finishBuild!: () => void;
+    const buildMayFinish = new Promise<void>(resolve => { finishBuild = resolve; });
+    jobClientConfig.maxPolls = 5;
+    const { snapshot, files } = await generate(async () => { await buildMayFinish; return { ok: true, errors: [] }; });
+
+    expect(jobPolls()).toBe(5);
+    expect(useStore.getState()).toMatchObject({ pendingReview: null, generating: false, jobTransport: 'failed' });
+    await vi.waitFor(async () => expect(await loadJobCaches()).toHaveLength(1));
+
+    pollEvery(10);
+    finishBuild();
+    await useStore.getState().resumeAgentJob(); // AppShell calls this after a reload
+
+    expect(useStore.getState().pendingReview).toMatchObject({ source: 'patch', files: [{ path: 'src/index.css', action: 'modify' }] });
+    expect(useStore.getState().vfs[snapshot.id]).toEqual(files);
+    expect(useStore.getState().snapshots).toHaveLength(1);
+    await expectSentAndChargedOnce();
+  });
+
+  it('the app waits for a job much longer than one worker run may take', () => {
+    const workerRunLimitMs = 300_000; // AgentWorker default requestTimeoutMs
+    expect(client.maxPolls * client.pollIntervalMs).toBeGreaterThanOrEqual(4 * workerRunLimitMs);
   });
 });
