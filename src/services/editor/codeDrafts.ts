@@ -92,6 +92,13 @@ const ownKey = async (base: CodeEditBase) => key(base) + ":" + (await tabId());
 
 /* A draft that may not be stored (possible key, too large) still survives navigation inside the page. */
 const unstored = new Map<string, DraftRecord>();
+/* Writes overlap while typing. Only the latest one may decide what stays in memory. */
+const revisions = new Map<string, number>();
+function revise(id: string) {
+  const revision = (revisions.get(id) ?? 0) + 1;
+  revisions.set(id, revision);
+  return () => revisions.get(id) === revision;
+}
 subscribePersistenceScope(() => unstored.clear());
 if (typeof window !== "undefined")
   window.addEventListener("beforeunload", (event) => {
@@ -167,6 +174,7 @@ export async function writeCodeDraft(
     active,
     time: Date.now(),
   };
+  const isLatest = revise(key(base));
   try {
     const record = RecordSchema.parse(value);
     const files = record.tabs.map((tab) => ({
@@ -180,14 +188,19 @@ export async function writeCodeDraft(
     if (scope.databaseName === null) throw new Error("Úložisko je zamknuté.");
     const own = await ownKey(base);
     await saveMeta(own, record, scope.databaseName);
-    unstored.delete(key(base));
+    if (isLatest()) unstored.delete(key(base));
   } catch (error) {
-    if (persistenceScope().epoch === scope.epoch && scope.databaseName !== null)
+    if (
+      isLatest() &&
+      persistenceScope().epoch === scope.epoch &&
+      scope.databaseName !== null
+    )
       unstored.set(key(base), value);
     throw error;
   }
 }
 export async function clearCodeDraft(scope: Scope, base: CodeEditBase) {
+  revise(key(base));
   unstored.delete(key(base));
   await replaceMeta([await ownKey(base)], null, scope.databaseName);
 }

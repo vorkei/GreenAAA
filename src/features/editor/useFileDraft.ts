@@ -57,7 +57,8 @@ export function useFileDraft(state: AppState, files: VfsFile[]) {
     show({ ...from, tabs });
     const scope = persistenceScope();
     const done = (error: string) => {
-      if (latest.current?.session === from.session && latest.current.error !== error) show({ ...latest.current, error });
+      // An older write must not change the message about newer text.
+      if (latest.current?.tabs === tabs && latest.current.error !== error) show({ ...latest.current, error });
     };
     (tabs.length ? writeCodeDraft(scope, from.base, tabs, active) : clearCodeDraft(scope, from.base))
       .then(() => done(''), () => done(NOT_STORED));

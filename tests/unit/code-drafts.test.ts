@@ -14,6 +14,7 @@ import {
   captureCodeEditBase,
   matchesCodeEditBase,
   clearCodeDraft,
+  loadCodeDraft,
   readCodeDraft,
   writeCodeDraft,
 } from "../../src/services/editor/codeDrafts";
@@ -198,5 +199,20 @@ describe("drafts of closed tabs and sign-out", () => {
     expect(await listMeta("code-draft:")).toEqual([]);
     seed("other-" + serial);
     expect(await text(other)).toBe("private draft");
+  });
+
+  it("keeps the newest text whichever write finishes last", async () => {
+    const base = seed("race-" + serial);
+    const scope = persistenceScope();
+    const risky = `const k = 'ghp_${"A1b2".repeat(6)}';`;
+    const write = (draft: string) =>
+      writeCodeDraft(scope, base, [{ ...tabs[0], draft }], "index.html").catch(() => {});
+    const shown = async () => (await loadCodeDraft(scope, base))?.tabs[0].draft;
+    await Promise.all([write("older"), write(risky)]);
+    expect(await shown()).toBe(risky);
+    await Promise.all([write(risky), write("fixed")]);
+    expect(await shown()).toBe("fixed");
+    await Promise.all([write(risky), clearCodeDraft(scope, base)]);
+    expect(await shown()).toBeUndefined();
   });
 });
