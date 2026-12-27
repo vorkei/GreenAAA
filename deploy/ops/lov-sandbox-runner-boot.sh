@@ -58,7 +58,9 @@ fi
 deadline=$((SECONDS + READY_WAIT))
 until ready; do
   if [ "$SECONDS" -ge "$deadline" ]; then
-    LEFT="$(rootless ps -aq --filter label=lov-devil.sandbox=ws4 | grep -c .)"
+    # Rootless Docker mohol medzitým vypadnúť. Neoverený počet sa nesmie tváriť ako nula.
+    if IDS="$(rootless ps -aq --filter label=lov-devil.sandbox=ws4)"; then LEFT="$(grep -c . <<<"$IDS")"
+    else LEFT="neznámy, rootless Docker neodpovedá"; fi
     stop "/ready nie je 200 ani po ${READY_WAIT} s. Počet zvyšných workerov: ${LEFT}. Nič som nezmazal, postup je v DEPLOY-RUNBOOK.md."
   fi
   sleep "$POLL"

@@ -85,7 +85,9 @@ sudo mkdir -p "/etc/systemd/system/$UNIT.service.d"
 printf '[Service]\nEnvironment=LOV_SANDBOX_RUNNER=%s\n' "$RUN" | sudo tee "/etc/systemd/system/$UNIT.service.d/rehearsal.conf" >/dev/null
 sudo systemctl daemon-reload
 boot() { sudo systemctl start "$UNIT.service" && [ "$(docker inspect -f '{{.State.Running}}' "$RUN")" = true ]; }
-docker stop "$RUN" >/dev/null
+# Bez naozaj zastaveného runnera by skúška nič nedokázala, služba by iba ohlásila „bez zmeny“.
+docker stop "$RUN" >/dev/null && [ "$(docker inspect -f '{{.State.Running}}' "$RUN")" = false ] \
+  || { report "služba $UNIT: runner sa pred skúškou nepodarilo zastaviť"; exit 1; }
 boot && first=ok || first=ZLYHAL
 before=$(docker inspect -f '{{.State.StartedAt}}' "$RUN")
 boot && [ "$before" = "$(docker inspect -f '{{.State.StartedAt}}' "$RUN")" ] && second=ok || second=ZLYHAL
