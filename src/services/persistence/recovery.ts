@@ -10,6 +10,9 @@ export type Recovery = {
   promptDraft: string;
   projectTitle: string;
   changes?: Changes;
+  partial?: boolean;
+  first?: boolean;
+  payload?: boolean;
 };
 
 // Each document owns its journal. Never erase another live tab's edits on commit.
@@ -20,21 +23,68 @@ function prefix(id?: string) {
 }
 export function forget(key: string, keepCurrentFor?: string) {
   if (keepCurrentFor && key === prefix(keepCurrentFor) + owner) return;
-  try { localStorage.removeItem(key); } catch { /* Storage may be disabled. */ }
+  if (cached?.key === key) cached = undefined;
+  try { localStorage.removeItem(key); localStorage.removeItem(key + ':data'); } catch { /* Storage may be disabled. */ }
 }
-export function checkpoint(s: AppState, pending = false) {
+// Small metadata changes synchronously on every keystroke. Large immutable
+// snapshot data is separate and retried on an explicit persistence attempt.
+let cached: { key: string; changes: Changes; stored: boolean } | undefined;
+let warned: string | undefined;
+function warnOnce(s: AppState, key: string, message: string) {
+  if (warned === key) return;
+  warned = key;
+  s.toast(message, 'warn');
+}
+export function checkpoint(s: AppState, pending = false, textEdit = false) {
   const scope = persistenceScope();
   if (!scope.databaseName || scope.epoch !== s.workspaceEpoch) return false;
   const key = prefix(s.projectId) + owner;
   try {
-    if ((!pending || (!s.snapshots.length && !s.messages.length)) && !s.promptDraft) { localStorage.removeItem(key); return true; }
+    if ((!pending || (!s.snapshots.length && !s.messages.length)) && !s.promptDraft) {
+      forget(key);
+      warned = undefined;
+      return true;
+    }
     const { snapshots, messages, liveId, liveHtml, vfs, isPublic, publishedUrl,
       localVersion, remoteRevision, remoteSnapshotIds, promptDraft, projectTitle } = s;
-    const changes = pending ? { snapshots, messages, liveId, liveHtml, vfs, isPublic,
-      publishedUrl, localVersion, remoteRevision, remoteSnapshotIds } : undefined;
-    localStorage.setItem(key, JSON.stringify({ projectId: s.projectId, time: Date.now(), promptDraft, projectTitle, changes }));
+    const changes = { snapshots, messages, liveId, liveHtml, vfs, isPublic,
+      publishedUrl, localVersion, remoteRevision, remoteSnapshotIds };
+    const dataKey = key + ':data';
+    if (!pending) {
+      localStorage.removeItem(dataKey);
+      cached = undefined;
+    } else if (!textEdit || cached?.key !== key ||
+      Object.entries(changes).some(([k,v]) => Reflect.get(cached!.changes,k) !== v)) {
+      cached = { key, changes, stored: false };
+      try {
+        localStorage.setItem(dataKey, JSON.stringify({ changes }));
+        cached.stored = true;
+      } catch {
+        localStorage.removeItem(dataKey);
+      }
+    }
+    const payload = pending && !!cached?.stored;
+    const partial = pending && !payload;
+    const metadata = JSON.stringify({ projectId:s.projectId, time:Date.now(), promptDraft,
+      projectTitle, payload, partial, first:pending && localVersion === null });
+    try {
+      localStorage.setItem(key, metadata);
+    } catch (error) {
+      if (!payload) throw error;
+      localStorage.removeItem(dataKey);
+      cached!.stored = false;
+      localStorage.setItem(key, JSON.stringify({ ...JSON.parse(metadata), payload:false, partial:true }));
+    }
+    if (pending && !cached?.stored) {
+      warnOnce(s, key, 'Záloha obsahuje iba názov a rozpísanú správu. Zmeny kódu sa nezmestili.');
+      return false;
+    }
+    warned = undefined;
     return true;
-  } catch { return false; }
+  } catch {
+    warnOnce(s, key, 'Zálohu konceptu sa nepodarilo uložiť.');
+    return false;
+  }
 }
 export function discardOwnJournal(id: string) {
   forget(prefix(id) + owner);
@@ -44,7 +94,7 @@ export function findRecovery(id?: string): Recovery | null {
   let latest: Recovery | null = null;
   try {
     for (const key of Object.keys(localStorage)) {
-      if (!key.startsWith(prefix(id))) continue;
+      if (key.endsWith(':data') || !key.startsWith(prefix(id))) continue;
       let item: Recovery;
       try { item = JSON.parse(localStorage.getItem(key) ?? 'null'); }
       catch { continue; }
@@ -53,6 +103,11 @@ export function findRecovery(id?: string): Recovery | null {
       if (latest && item.time <= latest.time) continue;
       const { projectId, time, promptDraft, projectTitle } = item;
       let changes: Changes | undefined;
+      if (item.payload) {
+        try { item.changes = JSON.parse(localStorage.getItem(key + ':data') ?? 'null')?.changes; }
+        catch { item.changes = undefined; }
+        if (!item.changes) item.partial = true;
+      }
       if (item.changes) {
         const { snapshots, messages, liveId, liveHtml, vfs, isPublic, publishedUrl,
           localVersion, remoteRevision, remoteSnapshotIds } = item.changes;
@@ -61,8 +116,8 @@ export function findRecovery(id?: string): Recovery | null {
         if (!id && (localVersion !== null || (!snapshots.length && !promptDraft.trim()))) continue;
         changes = { snapshots, messages, liveId, liveHtml, vfs, isPublic, publishedUrl,
           localVersion, remoteRevision, remoteSnapshotIds };
-      } else if (!id) continue;
-      latest = { projectId, time, promptDraft, projectTitle, changes, key };
+      } else if (!id && !(item.partial && item.first)) continue;
+      latest = { projectId, time, promptDraft, projectTitle, changes, key, partial:item.partial, first:item.first };
     }
   } catch { /* An unreadable journal must not prevent opening the saved project. */ }
   return latest;

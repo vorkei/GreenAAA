@@ -20,7 +20,7 @@ import { createProjectZip, downloadProjectZip } from '../services/export/project
 import { inspectProjectSources } from '../services/export/projectZip';
 import { pullGitHubFiles } from '../services/githubImport';
 import { WorkspaceSchema } from '../../shared/projectSchema';
-import { matchesCodeEditBase, type CodeEditBase } from '../services/editor/codeDrafts';
+import { captureCodeEditBase, clearCodeDraft, matchesCodeEditBase, type CodeEditBase } from '../services/editor/codeDrafts';
 import { exportToGitHub as doGitHubExport, type GitHubExportRequest, type GitHubAuthState } from '../services/export/githubExport';
 import { getGitHubConnection, startGitHubConnect, disconnectGitHub as svcDisconnectGitHub, bridgeExportPrepare, bridgeExportConfirm, bridgeExportStatus, bridgeExportCancel } from '../services/githubConnect';
 import type { Blueprint } from '../templates/types';
@@ -178,6 +178,8 @@ export interface AppState extends JobClientSlice {
   projectId: string;
   workspaceEpoch: number;
   codeDraftDirty: boolean;
+  draftFiles?: { snapshotId: string; files: GeneratedFile[] };
+  reloadCount?: number;
   aiAbort: AbortController | null;
   pendingReview: PendingReview | null;
   generateWithAi: (prompt: string, mode: 'create' | 'iterate' | 'fix' | 'explain' | 'auto') => Promise<void>;
@@ -400,8 +402,7 @@ export const useStore = create<AppState>((set, get) => ({
   setPromptDraft: promptDraft => {
     set({ promptDraft });
     const s = get();
-    if (!checkpoint(s, s.saveStatus !== 'local' && s.saveStatus !== 'server'))
-      s.toast('Zálohu konceptu sa nepodarilo uložiť.', 'warn');
+    checkpoint(s, s.saveStatus !== 'local' && s.saveStatus !== 'server', true);
   },
   usePrompt: promptDraft => {
     set({ promptDraft });
@@ -723,7 +724,7 @@ export const useStore = create<AppState>((set, get) => ({
 
   setTitle: t => {
     set({ projectTitle: t, saveStatus: 'dirty' });
-    checkpoint(get(), true);
+    checkpoint(get(), true, true);
   },
   setTitleEditing: v => set({ titleEditing: v }),
 
@@ -1050,7 +1051,13 @@ export const useStore = create<AppState>((set, get) => ({
         set({ recovery: findRecovery() });
         return;
       }
-      if (requestedId) discardOwnJournal(requestedId);
+      const reload = requestedId === projectId && restored.project.id === projectId;
+      if (reload && get().codeDraftDirty) {
+        const base = captureCodeEditBase(get());
+        if (base) await clearCodeDraft(persistenceScope(), base);
+        if (persistenceScope().epoch !== epoch || get().projectId !== projectId) return;
+      }
+      const promptDraft = reload ? get().promptDraft : '';
       const recovery = requestedId ? null : findRecovery(restored.project.id) ?? findRecovery();
       const snaps: Snapshot[] = restored.snapshots.map(s => ({ ...s }));
       const live = snaps.find(s => s.id === restored.project?.liveSnapshotId) ?? snaps[snaps.length - 1];
@@ -1068,10 +1075,11 @@ export const useStore = create<AppState>((set, get) => ({
       const restoredMessages=transcript.success?transcript.data.map(turn=>({id:uid(),role:turn.role,text:turn.content,done:true})):[];
       set({
         localVersion: restored.project.updatedAt, saveStatus: 'local',
-        recovery, promptDraft: '',
+        recovery, promptDraft,
         messages: restoredMessages,
         workspaceEpoch: epoch,
-        codeDraftDirty: false,
+        codeDraftDirty: false, draftFiles: undefined, edEditing:false,
+        reloadCount:(get().reloadCount ?? 0) + 1,
         snapshots: snaps,
         liveId: live?.id ?? null,
         liveHtml: live?.html ?? null,
@@ -1084,6 +1092,7 @@ export const useStore = create<AppState>((set, get) => ({
         vfs: restoredVfs,
         projectId: restored.project.id,
       });
+      if (reload) checkpoint(get());
       if(live)get().setMode('work');
       dbg('restore: projekt obnovený z IndexedDB', 'snapshotov=' + snaps.length);
     } catch (e) {
@@ -1187,18 +1196,47 @@ export const useStore = create<AppState>((set, get) => ({
         saveStatus: 'dirty', viewing: null });
       if (draft.changes.liveId) get().setMode('work');
     }
+    if (draft.partial && draft.first && draft.projectId !== get().projectId) {
+      get().newProject();
+      set({projectId:draft.projectId});
+    }
+    if (draft.partial && draft.projectId === get().projectId)
+      set({ projectTitle: draft.projectTitle, saveStatus: 'dirty' });
     set({ promptDraft: draft.promptDraft, recovery: null });
-    if (checkpoint(get(), !!draft.changes)) forget(draft.key, get().projectId);
-    if (draft.changes) void get().persistNow();
+    if (checkpoint(get(), !!draft.changes || !!draft.partial)) forget(draft.key, get().projectId);
+    if (draft.changes || draft.partial) void get().persistNow();
   },
   saveLocalCopy: async () => {
     const s = get();
+    const changes = s.codeDraftDirty && s.draftFiles?.snapshotId === s.liveId ? [...s.draftFiles.files] : [];
+    const editing = s.edEditing ? document.querySelector<HTMLTextAreaElement>('#edCodeTa') : null;
+    if (s.edEditing && editing && s.edFile)
+      changes.push({path:s.edFile,content:editing.value,action:'modify'});
+    if ((s.codeDraftDirty || s.edEditing) && (!changes.length || s.viewing)) {
+      s.toast('Najprv skontroluj otvorený koncept kódu.', 'warn');
+      return false;
+    }
     const ids = new Map(s.snapshots.map(snap => [snap.id, uid()]));
     const projectId = 'prj_' + uid();
     const snapshots = s.snapshots.map(snap => ({ ...snap, projectId, id: ids.get(snap.id)!,
       parentId: snap.parentId ? ids.get(snap.parentId) ?? null : snap.parentId }));
     const vfs = Object.fromEntries([...ids].flatMap(([old, id]) => s.vfs[old] ? [[id, s.vfs[old]]] : []));
+    if (changes.length && s.liveId) {
+      const current = s.edSnap();
+      const files = current && applyFileOperations(s.vfs[s.liveId] ?? filesFor(current), changes, true);
+      if (!files || inspectProjectSources(files).errors.length) {
+        s.toast('Koncept sa nepodarilo skopírovať. Pôvodný zostal zachovaný.', 'warn');
+        return false;
+      }
+      const id = ids.get(s.liveId)!;
+      const snapshot = snapshots.find(item => item.id === id)!;
+      snapshot.html = filesToHtml(files);
+      snapshot.sourceFiles = JSON.stringify(files);
+      vfs[id] = files;
+    }
     set({ projectId, snapshots, vfs, projectTitle: s.projectTitle + ' (kópia)',
+      codeDraftDirty:false, draftFiles:undefined, edEditing:false,
+      liveHtml:snapshots.find(item => item.id === ids.get(s.liveId ?? ''))?.html ?? s.liveHtml,
       liveId: s.liveId ? ids.get(s.liveId) ?? null : null, viewing: null,
       localVersion: null, remoteRevision: 0, remoteSnapshotIds: {}, publishedUrl: null, isPublic: false });
     const ok = await get().persistNow();

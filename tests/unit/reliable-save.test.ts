@@ -162,3 +162,17 @@ it('falls back to title and prompt once without serializing 15 large versions on
   expect(state().projectTitle).toBe('Rozpracovaný názov');
   expect(state().snapshots).toHaveLength(1);
 });
+
+it('includes unsaved file contents in a conflict copy without overwriting the original', async () => {
+  const id = state().liveId!;
+  useStore.setState({vfs:{[id]:[{name:'index.html',content:'original',modified:false}]}});
+  await state().persistNow();
+  const original = state().projectId;
+  useStore.setState({codeDraftDirty:true,saveStatus:'conflict',
+    draftFiles:{snapshotId:id,files:[{path:'index.html',content:'pending',action:'modify'}]}});
+  expect(await state().saveLocalCopy()).toBe(true);
+  expect(state().projectId).not.toBe(original);
+  expect(state().vfs[state().liveId!][0].content).toBe('pending');
+  await state().restoreFromDb(original);
+  expect(state().vfs[id][0].content).toBe('original');
+});

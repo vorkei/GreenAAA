@@ -66,6 +66,7 @@ export function CodePane() {
         epoch,
         state.projectId,
         snapshot.id,
+        state.reloadCount,
         !!state.viewing,
       ])}
       state={state}
@@ -136,10 +137,17 @@ function CodeSession({
     if (
       persistenceScope().epoch === base.epoch &&
       useStore.getState().projectId === base.projectId &&
-      useStore.getState().codeDraftDirty !== wanted
+      (wanted || useStore.getState().codeDraftDirty !== wanted)
     )
-      useStore.setState({ codeDraftDirty: wanted });
-  }, [dirty, readOnly, ready, base.epoch, base.projectId]);
+      useStore.setState({
+        codeDraftDirty: wanted,
+        draftFiles: wanted && !stale && matches ? {
+          snapshotId: base.snapshotId,
+          files: tabs.filter(t => t.draft !== t.saved)
+            .map(t => ({path:t.name, content:t.draft, action:"modify"})),
+        } : undefined,
+      });
+  }, [dirty, readOnly, ready, base, tabs, stale, matches]);
   useEffect(() => {
     mounted.current = true;
     let current = true;
