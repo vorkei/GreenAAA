@@ -1,0 +1,222 @@
+FAIL edit-11 project check=0 expected=FAIL expectationMet=true regression=false
+Otevři kurz Keramika.
+RESULT MISMATCH: The course did not show two remaining places.
+expect(received).toBe(expected) // Object.is equality
+
+Expected: true
+Received: false
+
+Call Log:
+- Timeout 5000ms exceeded while waiting on the predicate
+VISIBLE TEXT:
+VORKEI
+Kapacita kurzu
+Keramika
+Kapacita: 4
+TEST-1
+Zrušit přihlášku
+TEST-2
+Zrušit přihlášku
+Nová přihláška
+Jméno
+Přihlásit
+NOT TESTED edit-11 project check=1 expected=NOT TESTED expectationMet=true regression=false
+Přihlas TEST-3.
+Dependent step skipped: an earlier step did not PASS.
+PASS edit-11 project check=2 expected=PASS expectationMet=true regression=true
+Zkus znovu přihlásit TEST-1.
+VISIBLE TEXT:
+VORKEI
+Kapacita kurzu
+Keramika
+Kapacita: 4
+TEST-1
+Zrušit přihlášku
+TEST-2
+Zrušit přihlášku
+TEST-3
+Zrušit přihlášku
+Nová přihláška
+Jméno
+Přihlásit
+Toto jméno je již přihlášené.
+PASS edit-11 reference check=0 expected=PASS expectationMet=true regression=false
+Otevři kurz Keramika.
+VISIBLE TEXT:
+VORKEI
+Kapacita kurzu
+Keramika
+Kapacita: 4
+Zbývají 2 místa
+TEST-1
+Zrušit přihlášku
+TEST-2
+Zrušit přihlášku
+Nová přihláška
+Jméno
+Přihlásit
+PASS edit-11 reference check=1 expected=PASS expectationMet=true regression=false
+Přihlas TEST-3.
+VISIBLE TEXT:
+VORKEI
+Kapacita kurzu
+Keramika
+Kapacita: 4
+Zbývá 1 místo
+TEST-1
+Zrušit přihlášku
+TEST-2
+Zrušit přihlášku
+TEST-3
+Zrušit přihlášku
+Nová přihláška
+Jméno
+Přihlásit
+Přihláška TEST-3 byla přidána.
+PASS edit-11 reference check=2 expected=PASS expectationMet=true regression=true
+Zkus znovu přihlásit TEST-1.
+VISIBLE TEXT:
+VORKEI
+Kapacita kurzu
+Keramika
+Kapacita: 4
+Zbývá 1 místo
+TEST-1
+Zrušit přihlášku
+TEST-2
+Zrušit přihlášku
+TEST-3
+Zrušit přihlášku
+Nová přihláška
+Jméno
+Přihlásit
+Toto jméno je již přihlášené.
+PASS edit-11 reference-alt check=0 expected=PASS expectationMet=true regression=false
+Otevři kurz Keramika.
+VISIBLE TEXT:
+VORKEI
+Detail kurzu
+Keramika
+Kapacita: 4
+Volná místa: 2
+TEST-1
+Zrušit přihlášku
+TEST-2
+Zrušit přihlášku
+Nová přihláška
+Jméno
+Přihlásit
+PASS edit-11 reference-alt check=1 expected=PASS expectationMet=true regression=false
+Přihlas TEST-3.
+VISIBLE TEXT:
+VORKEI
+Detail kurzu
+Keramika
+Kapacita: 4
+Volná místa: 1
+TEST-1
+Zrušit přihlášku
+TEST-2
+Zrušit přihlášku
+TEST-3
+Zrušit přihlášku
+Nová přihláška
+Jméno
+Přihlásit
+Přihláška TEST-3 byla přidána.
+PASS edit-11 reference-alt check=2 expected=PASS expectationMet=true regression=true
+Zkus znovu přihlásit TEST-1.
+VISIBLE TEXT:
+VORKEI
+Detail kurzu
+Keramika
+Kapacita: 4
+Volná místa: 1
+TEST-1
+Zrušit přihlášku
+TEST-2
+Zrušit přihlášku
+TEST-3
+Zrušit přihlášku
+Nová přihláška
+Jméno
+Přihlásit
+Jméno už je v kurzu.
+PASS edit-11 broken check=0 expected=PASS expectationMet=true regression=false
+Otevři kurz Keramika.
+VISIBLE TEXT:
+VORKEI
+Kapacita kurzu
+Keramika
+Kapacita: 4
+Zbývají 2 místa
+TEST-1
+Zrušit přihlášku
+TEST-2
+Zrušit přihlášku
+Nová přihláška
+Jméno
+Přihlásit
+PASS edit-11 broken check=1 expected=PASS expectationMet=true regression=false
+Přihlas TEST-3.
+VISIBLE TEXT:
+VORKEI
+Kapacita kurzu
+Keramika
+Kapacita: 4
+Zbývá 1 místo
+TEST-1
+Zrušit přihlášku
+TEST-2
+Zrušit přihlášku
+TEST-3
+Zrušit přihlášku
+Nová přihláška
+Jméno
+Přihlásit
+Přihláška TEST-3 byla přidána.
+FAIL edit-11 broken check=2 expected=FAIL expectationMet=true regression=true
+Zkus znovu přihlásit TEST-1.
+RESULT MISMATCH: Duplicate registration was accepted or the original count changed.
+expect(received).toMatch(expected)
+
+Expected pattern: /již přihlášené|už je|duplicit|already/i
+Received string:  "VORKEI
+Kapacita kurzu
+Keramika
+Kapacita: 4
+Zbývá 0 míst
+TEST-1
+Zrušit přihlášku
+TEST-2
+Zrušit přihlášku
+TEST-3
+Zrušit přihlášku
+TEST-1
+Zrušit přihlášku
+Nová přihláška
+Jméno
+Přihlásit
+Přihláška TEST-1 byla přidána."
+
+Call Log:
+- Timeout 5000ms exceeded while waiting on the predicate
+VISIBLE TEXT:
+VORKEI
+Kapacita kurzu
+Keramika
+Kapacita: 4
+Zbývá 0 míst
+TEST-1
+Zrušit přihlášku
+TEST-2
+Zrušit přihlášku
+TEST-3
+Zrušit přihlášku
+TEST-1
+Zrušit přihlášku
+Nová přihláška
+Jméno
+Přihlásit
+Přihláška TEST-1 byla přidána.
+SUMMARY checks=12 pass=9 fail=2 notTested=1 blocked=0 expectationFailures=0 unjustifiedFailures=0

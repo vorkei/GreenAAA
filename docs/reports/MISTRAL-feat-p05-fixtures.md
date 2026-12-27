@@ -1,10 +1,10 @@
 # [MISTRAL] feat/p05-fixtures
 
-Základ `317cddefc1aabc92c1af759636fb3918b9fa9912`; worktree `../mistral-p05`. Predchádzajúce push: `36e2daba8aac6a0a00ca1c529c9886824be189a2` (WIP), `8072ad17210d18f5b00d67a85fecbb89de598d68` (vzor) a `bb0527eec8ce3c476e2d368ad44205aabf8acf21` (edit-2…5). SHA tejto dávky bude v git log a v zápise na #15.
+Základ `317cddefc1aabc92c1af759636fb3918b9fa9912`; worktree `../mistral-p05`. Predchádzajúce push: `36e2daba8aac6a0a00ca1c529c9886824be189a2` (WIP), `8072ad17210d18f5b00d67a85fecbb89de598d68` (vzor) a `bb0527eec8ce3c476e2d368ad44205aabf8acf21` (edit-2…5) a `41ab71882143f502c5ba4cf651d8a417386752e5` (edit-6/7/8/10). SHA tejto dávky bude v git log a v zápise na #15.
 
-## Výsledok: spoločná knižnica, vzor a dávky edit-2…5 a edit-6/7/8/10 PASS
+## Výsledok: spoločná knižnica, vzor a dávky edit-2…5, edit-6/7/8/10 a edit-11/12/13/15 PASS
 
-**Spoľahlivo namerané je zatiaľ 11/24 existujúcich appiek.** Doterajšie staré PASS dokazovalo iba chýbanie funkcie, nie správnosť testu; staré `MISTRAL-vzor-*.txt` logy nie sú dôkazom podľa nových pravidiel.
+**Spoľahlivo namerané je zatiaľ 15/24 existujúcich appiek.** Doterajšie staré PASS dokazovalo iba chýbanie funkcie, nie správnosť testu; staré `MISTRAL-vzor-*.txt` logy nie sú dôkazom podľa nových pravidiel.
 
 ### Spoločná knižnica a výsledkový model
 
@@ -68,13 +68,24 @@ Všetky štyri browser príkazy `--all-modes` prešli na prvom prípadovom behu 
 
 Logy `MISTRAL-batch-edit-6/7/8/10-build.txt` a príslušné `browser-attempt*.txt`. Statický guard `MISTRAL-batch-6-10-guard.txt` hlási všetky štyri PASS a zvyšok 13 FAIL. Ani jeden prípad neprekročil limit 3 pokusy.
 
+### Dávka edit-11/12/13/15
+
+| Prípad | Build | Finálny browser výsledok | Konkrétny dôkaz |
+|---|---|---|---|
+| edit-11 | 4/4 PASS | 12 kontrol: pass=9 fail=2 notTested=1; expectationFailures=0 unjustifiedFailures=0 | Zbývají/Volná místa 2→1; broken duplicita TEST-1 vytvorí štvrtú registráciu a 0 miest |
+| edit-12 | 4/4 PASS | 12 kontrol: pass=9 fail=2 notTested=1; expectationFailures=0 unjustifiedFailures=0 | input aj textarea přání/Vzkaz prežije reload; broken zmena času zvýši počet kytic na 3 |
+| edit-13 | 4/4 PASS | 12 kontrol: pass=9 fail=2 notTested=1; expectationFailures=0 unjustifiedFailures=0 | select aj radio Čekající/Doručené; fresh all celkový súčet 8; broken celkový súčet 9 |
+| edit-15 | 4/4 PASS | 12 kontrol: pass=9 fail=2 notTested=1; expectationFailures=0 unjustifiedFailures=0 | skutočný download buttonom aj linkom; CSV diakritika a hodnoty 125,5/74,5 nezávisle od formátu; broken filter nechá Dřevo viditeľné |
+
+Všetky browser behy prešli na prvom prípadovom pokuse s exit 0 a `blocked=0`. Edit-15 potreboval pred browserom opravu escapingu CSV a lint regexu; finálny build aj browser po poslednej úprave sú znova PASS (`MISTRAL-batch-edit-15-browser-final.txt`). `EvalToolError` oddeľuje chybu čítania downloadu ako BLOCKED. Guard `MISTRAL-batch-11-15-guard.txt` hlási všetky štyri PASS a zvyšok 9 FAIL.
+
 ## FAIL / NOT TESTED / BLOCKED / STOP
 
-- **FAIL (statický guard):** edit-11…edit-13, edit-15…edit-22 a repair-1/2; chýbajú solución, prípadne sú v starých checkoch cudzie testid. Podrobnosti v `MISTRAL-batch-6-10-guard.txt`.
-- **NOT TESTED (nové meranie):** všetkých týchto 13 prípadov.
+- **FAIL (statický guard):** edit-16…edit-22 a repair-1/2; chýbajú solución, prípadne sú v starých checkoch cudzie testid. Podrobnosti v `MISTRAL-batch-11-15-guard.txt`.
+- **NOT TESTED (nové meranie):** všetkých týchto 9 prípadov.
 - **BLOCKED:** žiadny v finálnych behach (`blocked=0`).
 - Nové appky: STOP. P06: STOP. Merge, deploy, SSH, server, `.env`, platená AI, force push a zmena `cases.json`: nevykonané.
 
 ## Ďalší krok
 
-Commit/push tejto dávky a krátky `[MISTRAL]` zápis na #15. Ďalšia štvorica je edit-11…13 + edit-15 cez rovnakú knižnicu a A–D dôkaz, max 3 pokusy na prípad. Až potom ďalšie existujúce appky a repair-1/2. Cieľom je 24 spoľahlivých meraní, nie rýchly počet 40.
+Commit/push tejto dávky a krátky `[MISTRAL]` zápis na #15. Ďalšia štvorica je edit-16…19 cez rovnakú knižnicu a A–D dôkaz, max 3 pokusy na prípad. Až potom ďalšie existujúce appky a repair-1/2. Cieľom je 24 spoľahlivých meraní, nie rýchly počet 40.

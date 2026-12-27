@@ -9,10 +9,48 @@
   "expectedState": "EDIT_BASELINE_NEW_CHECKS_FAIL",
   "expected": {
     "projectBuild": "PASS",
-    "referenceBuild": "NOT TESTED",
+    "referenceBuild": "PASS",
+    "referenceAltBuild": "PASS",
+    "brokenBuild": "PASS",
     "projectRegression": "PASS",
     "projectNew": "FAIL",
-    "referenceBrowser": "NOT TESTED"
+    "referenceBrowser": "PASS",
+    "referenceAltBrowser": "PASS",
+    "brokenBrowser": "FAIL",
+    "modes": {
+      "project": {
+        "build": "PASS",
+        "steps": [
+          "FAIL",
+          "NOT TESTED",
+          "PASS"
+        ]
+      },
+      "reference": {
+        "build": "PASS",
+        "steps": [
+          "PASS",
+          "PASS",
+          "PASS"
+        ]
+      },
+      "reference-alt": {
+        "build": "PASS",
+        "steps": [
+          "PASS",
+          "PASS",
+          "PASS"
+        ]
+      },
+      "broken": {
+        "build": "PASS",
+        "steps": [
+          "PASS",
+          "PASS",
+          "FAIL"
+        ]
+      }
+    }
   },
   "files": [
     {
@@ -25,7 +63,7 @@
     },
     {
       "path": "src/App.tsx",
-      "sha256": "71f6742fdc9a767d50c524e1afa1c190052b608976c7c2c53b874929e3c2f234"
+      "sha256": "83d52d0e91e7dc7811a7a0d71b5eec81fd541a1edaa164520be252c0217ffe41"
     },
     {
       "path": "src/components/AppHeader.tsx",
@@ -62,6 +100,44 @@
     {
       "path": "vite.config.ts",
       "sha256": "d080d6facdee145b3147a983f07b327b4f70a87c2b94ea5109ef572790b4d5d4"
+    }
+  ],
+  "solutionFiles": {
+    "reference": [
+      {
+        "path": "src/App.tsx",
+        "sha256": "6f13625755b3a20c95b3928eb0c6a4d3e006e30bed58a11d126832e4ded34c61"
+      }
+    ],
+    "reference-alt": [
+      {
+        "path": "src/App.tsx",
+        "sha256": "d09d18ce1fdf484e2e0da09d9f2eed485507258e410b7254dbebf0f324b85ae3"
+      }
+    ],
+    "broken": [
+      {
+        "path": "src/App.tsx",
+        "sha256": "da84adeff037d9fcafa9ab78099421c54527d242e103fc3f3fe17a02a6e59463"
+      }
+    ]
+  },
+  "referenceFiles": [
+    {
+      "path": "src/App.tsx",
+      "sha256": "6f13625755b3a20c95b3928eb0c6a4d3e006e30bed58a11d126832e4ded34c61"
+    }
+  ],
+  "referenceAltFiles": [
+    {
+      "path": "src/App.tsx",
+      "sha256": "d09d18ce1fdf484e2e0da09d9f2eed485507258e410b7254dbebf0f324b85ae3"
+    }
+  ],
+  "brokenFiles": [
+    {
+      "path": "src/App.tsx",
+      "sha256": "da84adeff037d9fcafa9ab78099421c54527d242e103fc3f3fe17a02a6e59463"
     }
   ]
 }

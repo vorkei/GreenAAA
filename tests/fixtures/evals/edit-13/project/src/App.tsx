@@ -11,18 +11,18 @@ export function App() {
   const total = initialDeliveries.reduce((sum, item) => sum + item.lunches, 0);
 
   return (
-    <main className="app" data-testid="app-ready">
+    <main className="app">
       <AppHeader title="Rozvoz obědů" />
       <section className="panel" aria-labelledby="deliveries-title">
         <h2 id="deliveries-title">Rozvozy</h2>
-        <ul className="list" data-testid="delivery-list">
+        <ul className="list">
           {initialDeliveries.map(item => (
-            <li key={item.id} data-testid={'delivery-' + item.id}>
+            <li key={item.id}>
               {item.id} — {lunchText(item.lunches)} — {item.status}
             </li>
           ))}
         </ul>
-        <p className="metric" data-testid="delivery-total">Celkem: {lunchText(total)}</p>
+        <p className="metric">Celkem: {lunchText(total)}</p>
       </section>
     </main>
   );

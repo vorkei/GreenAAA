@@ -16,7 +16,7 @@ import {
   type ControlSnapshot,
   type Locale,
 } from './browser-checks/controls';
-import { meetsExpectation, type EvalStatus } from './results';
+import { EvalToolError, meetsExpectation, type EvalStatus } from './results';
 
 type ModeExpectation = { build: 'PASS' | 'FAIL'; steps: EvalStatus[] };
 type Fixture = {
@@ -181,7 +181,7 @@ export function classifyCheckError(error: unknown): { actual: EvalStatus; output
   if (error instanceof ControlMissingError) return { actual: 'FAIL', output: `CONTROL MISSING: ${output}` };
   if (error instanceof ResultMismatchError) return { actual: 'FAIL', output: `RESULT MISMATCH: ${output}` };
   if (error instanceof ControlUnrecognizedError || error instanceof AmbiguousCheckError) return { actual: 'NOT TESTED', output };
-  if (error instanceof CheckToolTimeoutError) return { actual: 'BLOCKED', output };
+  if (error instanceof CheckToolTimeoutError || error instanceof EvalToolError) return { actual: 'BLOCKED', output };
   if (/Target closed|Page crashed|Browser has been closed|ECONNREFUSED|net::|Vite did not start/i.test(output)) {
     return { actual: 'BLOCKED', output };
   }

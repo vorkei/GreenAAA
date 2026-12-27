@@ -1,0 +1,61 @@
+
+PASS edit-15 project: typecheck=PASS build=PASS expected=PASS expectationMet=true
+tsc --noEmit && vite build (cwd: temporary project copy)
+$ tsc --noEmit
+(no output)
+$ vite build
+vite v6.4.6 building for production...
+transforming...
+✓ 29 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.40 kB │ gzip:  0.27 kB
+dist/assets/index-CrAeJUsq.css    2.06 kB │ gzip:  0.94 kB
+dist/assets/index-Bb0ayfp0.js   144.86 kB │ gzip: 46.61 kB
+✓ built in 1.17s
+
+PASS edit-15 reference: typecheck=PASS build=PASS expected=PASS expectationMet=true
+tsc --noEmit && vite build (cwd: temporary reference copy)
+$ tsc --noEmit
+(no output)
+$ vite build
+vite v6.4.6 building for production...
+transforming...
+✓ 29 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.40 kB │ gzip:  0.27 kB
+dist/assets/index-CrAeJUsq.css    2.06 kB │ gzip:  0.94 kB
+dist/assets/index-iRyV5PDv.js   145.27 kB │ gzip: 46.84 kB
+✓ built in 1.28s
+
+PASS edit-15 reference-alt: typecheck=PASS build=PASS expected=PASS expectationMet=true
+tsc --noEmit && vite build (cwd: temporary reference-alt copy)
+$ tsc --noEmit
+(no output)
+$ vite build
+vite v6.4.6 building for production...
+transforming...
+✓ 29 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.40 kB │ gzip:  0.27 kB
+dist/assets/index-CrAeJUsq.css    2.06 kB │ gzip:  0.94 kB
+dist/assets/index-DFwNghb7.js   145.13 kB │ gzip: 46.78 kB
+✓ built in 1.14s
+
+PASS edit-15 broken: typecheck=PASS build=PASS expected=PASS expectationMet=true
+tsc --noEmit && vite build (cwd: temporary broken copy)
+$ tsc --noEmit
+(no output)
+$ vite build
+vite v6.4.6 building for production...
+transforming...
+✓ 29 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.40 kB │ gzip:  0.28 kB
+dist/assets/index-CrAeJUsq.css    2.06 kB │ gzip:  0.94 kB
+dist/assets/index-CqL5v2P8.js   145.23 kB │ gzip: 46.81 kB
+✓ built in 1.08s
+SUMMARY builds=4 pass=4 fail=0 notTested=0 blocked=0 expectationFailures=0

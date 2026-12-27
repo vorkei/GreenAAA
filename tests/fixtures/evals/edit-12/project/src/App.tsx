@@ -18,23 +18,23 @@ export function App() {
   }
 
   return (
-    <main className="app" data-testid="app-ready">
+    <main className="app">
       <AppHeader title="Květinové objednávky" />
       <section className="panel" aria-labelledby="order-title">
         <h2 id="order-title">Objednávka {order.id}</h2>
-        <div data-testid={'order-' + order.id}>
-          <p data-testid="order-day">Den: {order.day}</p>
-          <p data-testid="order-time">Vyzvednutí: {order.time}</p>
-          <p data-testid="order-bouquets">Počet kytic: {order.bouquets}</p>
-          <p data-testid="order-price">Cena: {order.price} Kč</p>
+        <div>
+          <p>Den: {order.day}</p>
+          <p>Vyzvednutí: {order.time}</p>
+          <p>Počet kytic: {order.bouquets}</p>
+          <p>Cena: {order.price} Kč</p>
         </div>
         <form onSubmit={savePickup}>
           <div className="row">
             <div className="field">
               <label htmlFor="pickup-time">Čas vyzvednutí</label>
-              <input id="pickup-time" data-testid="pickup-time" type="time" value={time} onChange={event => setTime(event.target.value)} />
+              <input id="pickup-time" type="time" value={time} onChange={event => setTime(event.target.value)} />
             </div>
-            <button data-testid="save-pickup" type="submit">Uložit čas</button>
+            <button type="submit">Uložit čas</button>
           </div>
           <StatusMessage>{message}</StatusMessage>
         </form>

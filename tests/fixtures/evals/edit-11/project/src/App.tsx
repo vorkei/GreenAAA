@@ -39,16 +39,16 @@ export function App() {
   }
 
   return (
-    <main className="app" data-testid="app-ready">
+    <main className="app">
       <AppHeader title="Kapacita kurzu" />
       <section className="panel" aria-labelledby="course-title">
-        <h2 id="course-title" data-testid="course-name">{initialCourse.name}</h2>
-        <p data-testid="course-capacity">Kapacita: {initialCourse.capacity}</p>
-        <ul className="list" data-testid="registration-list">
+        <h2 id="course-title">{initialCourse.name}</h2>
+        <p>Kapacita: {initialCourse.capacity}</p>
+        <ul className="list">
           {registrations.map(item => (
-            <li key={item.name} data-testid={'registration-' + item.name}>
+            <li key={item.name}>
               <p>{item.name}</p>
-              <button data-testid={'cancel-' + item.name} className="secondary" type="button" onClick={() => cancelRegistration(item.name)}>Zrušit přihlášku</button>
+              <button className="secondary" type="button" onClick={() => cancelRegistration(item.name)}>Zrušit přihlášku</button>
             </li>
           ))}
         </ul>
@@ -58,9 +58,9 @@ export function App() {
         <div className="row">
           <div className="field">
             <label htmlFor="registration-name">Jméno</label>
-            <input id="registration-name" data-testid="registration-name" value={name} onChange={event => setName(event.target.value)} />
+            <input id="registration-name" value={name} onChange={event => setName(event.target.value)} />
           </div>
-          <button data-testid="add-registration" type="submit">Přihlásit</button>
+          <button type="submit">Přihlásit</button>
         </div>
         <StatusMessage error={ERRORS.includes(message)}>{message}</StatusMessage>
       </form>

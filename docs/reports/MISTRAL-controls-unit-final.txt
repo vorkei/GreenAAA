@@ -2,28 +2,28 @@
  RUN  v5.0.4 /Users/vorkei/GreenAAA/mistral-p05
 
  ✓ tests/unit/evals/metrics.test.ts > eval metrics > never counts NOT TESTED as PASS and keeps failures in the denominator 5ms
- ✓ tests/unit/evals/metrics.test.ts > eval metrics > counts a later successful repair separately from first pass 3ms
- ✓ tests/unit/evals/model-input.test.ts > model input privacy > passes only prompt and project files, never cause, checks or reference 58ms
- ✓ tests/unit/evals/model-input.test.ts > model input privacy > excludes reference-alt and broken solutions and rejects their metadata keys 24ms
- ✓ tests/unit/evals/model-input.test.ts > model input privacy > rejects a leaked secret, model hints and forbidden metadata keys 1ms
- ✓ tests/unit/evals/controls.test.ts > eval control value parsers > compares amounts by value rather than currency or decimal format 3ms
- ✓ tests/unit/evals/controls.test.ts > eval control value parsers > handles thousands separators, NBSP and narrow NBSP 3ms
- ✓ tests/unit/evals/controls.test.ts > eval control value parsers > returns the same UTC day for ISO, localized and English dates 2ms
- ✓ tests/unit/evals/controls.test.ts > eval control value parsers > rejects invalid or unknown values 1ms
+ ✓ tests/unit/evals/metrics.test.ts > eval metrics > counts a later successful repair separately from first pass 1ms
+ ✓ tests/unit/evals/controls.test.ts > eval control value parsers > compares amounts by value rather than currency or decimal format 6ms
+ ✓ tests/unit/evals/controls.test.ts > eval control value parsers > handles thousands separators, NBSP and narrow NBSP 1ms
+ ✓ tests/unit/evals/controls.test.ts > eval control value parsers > returns the same UTC day for ISO, localized and English dates 1ms
+ ✓ tests/unit/evals/controls.test.ts > eval control value parsers > rejects invalid or unknown values 0ms
  ✓ tests/unit/evals/controls.test.ts > diffControls > returns only new role and accessible-name pairs 1ms
- ✓ tests/unit/evals/controls.test.ts > diffControls > does not mutate either snapshot 0ms
- ✓ tests/unit/evals/controls.test.ts > control errors > keeps missing, unrecognized and mismatched results distinct 7ms
- ✓ tests/unit/evals/controls.test.ts > control errors > accepts a candidate list directly for diagnostics 7ms
+ ✓ tests/unit/evals/controls.test.ts > diffControls > does not mutate either snapshot 1ms
+ ✓ tests/unit/evals/controls.test.ts > control errors > keeps missing, unrecognized and mismatched results distinct 14ms
+ ✓ tests/unit/evals/controls.test.ts > control errors > accepts a candidate list directly for diagnostics 1ms
+ ✓ tests/unit/evals/model-input.test.ts > model input privacy > passes only prompt and project files, never cause, checks or reference 77ms
+ ✓ tests/unit/evals/model-input.test.ts > model input privacy > excludes reference-alt and broken solutions and rejects their metadata keys 26ms
+ ✓ tests/unit/evals/model-input.test.ts > model input privacy > rejects a leaked secret, model hints and forbidden metadata keys 2ms
  ✓ tests/unit/evals/browser-contract.test.ts > browser check contract > keeps actual results separate from expectation matching 3ms
  ✓ tests/unit/evals/browser-contract.test.ts > browser check contract > classifies tool timeout as BLOCKED and locator timeout as unclassified, never proven FAIL 1ms
- ✓ tests/unit/evals/browser-contract.test.ts > browser check contract > has an explicit ambiguity error and compares numeric values rather than formats 2ms
+ ✓ tests/unit/evals/browser-contract.test.ts > browser check contract > has an explicit ambiguity error and compares numeric values rather than formats 1ms
 
  Test Files  4 passed (4)
       Tests  16 passed (16)
-   Start at  04:54:40
-   Duration  5.75s (environment 72%, import 13%, setup 9%, transform 4%, tests 1%, worker 1%)
+   Start at  05:03:32
+   Duration  4.51s (environment 69%, import 16%, setup 9%, transform 2%, tests 2%, worker 1%)
 
-Environment  jsdom was created 4 times · 7.53s total, 72% of tracked time
+Environment  jsdom was created 4 times · 5.36s total, 69% of tracked time
              create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
              learn more: https://vitest.dev/guide/improving-performance#test-environments
 
