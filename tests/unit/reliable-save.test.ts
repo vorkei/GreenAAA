@@ -119,3 +119,46 @@ it('offers a first prompt after closing a tab before generation, only to the sam
     expect(state().recovery).toBeNull();
   } finally { db.selectDatabaseScope({kind: 'pilot'}); }
 });
+
+it('retains the current prompt when explicitly loading a newer version', async () => {
+  await state().persistNow();
+  const old = state();
+  state().setTitle('Newer');
+  await state().persistNow();
+  useStore.setState(old);
+  state().setTitle('Older');
+  expect(await state().persistNow()).toBe(false);
+  state().setPromptDraft('Nestratiť pri konflikte');
+  await state().restoreFromDb(old.projectId);
+  expect(state().projectTitle).toBe('Newer');
+  expect(state().promptDraft).toBe('Nestratiť pri konflikte');
+  state().newProject();
+  await state().restoreFromDb();
+  expect(state().recovery?.promptDraft).toBe('Nestratiť pri konflikte');
+});
+
+it('falls back to title and prompt once without serializing 15 large versions on every key', async () => {
+  await state().persistNow();
+  const original = Storage.prototype.setItem;
+  vi.spyOn(Storage.prototype,'setItem').mockImplementation(function(this:Storage,key,value) {
+    if (value.length > 500000) throw new DOMException('full', 'QuotaExceededError');
+    original.call(this,key,value);
+  });
+  const snapshots = Array.from({length:15}, (_,i)=>({
+    ...state().snapshots[0], id:'large-'+i, html:'a'.repeat(190000),
+  }));
+  const toast = vi.spyOn(state(), 'toast');
+  const stringify = vi.spyOn(JSON, 'stringify');
+  useStore.setState({snapshots, saveStatus:'error'});
+  state().setTitle('Rozpracovaný názov');
+  for (let i=1;i<=10;i++) state().setPromptDraft('x'.repeat(i));
+  const largeWrites = stringify.mock.calls.filter(([value]) => value?.changes?.snapshots === snapshots);
+  expect.soft(largeWrites.length).toBeLessThanOrEqual(1);
+  expect.soft(toast).toHaveBeenCalledTimes(1);
+  state().newProject();
+  await state().restoreFromDb();
+  expect(state().recovery?.promptDraft).toBe('xxxxxxxxxx');
+  state().recoverDraft();
+  expect(state().projectTitle).toBe('Rozpracovaný názov');
+  expect(state().snapshots).toHaveLength(1);
+});
