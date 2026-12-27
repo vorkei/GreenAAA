@@ -1,6 +1,6 @@
 # [MISTRAL] feat/p05-fixtures
 
-Základ `317cddefc1aabc92c1af759636fb3918b9fa9912`; worktree `../mistral-p05`. Predchádzajúce push: `36e2daba8aac6a0a00ca1c529c9886824be189a2` (WIP), `8072ad17210d18f5b00d67a85fecbb89de598d68` (vzor), `bb0527eec8ce3c476e2d368ad44205aabf8acf21` (edit-2…5), `41ab71882143f502c5ba4cf651d8a417386752e5` (edit-6/7/8/10), `7d96f0fcde700e85ac4ca460c4467166e6bb997d` (edit-11/12/13/15) a `57fbbc0` (WIP edit-16…19), `980690c` (edit-16…19) a `7fe93f8` (edit-20…22). SHA finálnej dávky bude v git log a v zápise na #15.
+Základ `317cddefc1aabc92c1af759636fb3918b9fa9912`; worktree `../mistral-p05`. Predchádzajúce push: `36e2daba8aac6a0a00ca1c529c9886824be189a2` (WIP), `8072ad17210d18f5b00d67a85fecbb89de598d68` (vzor), `bb0527eec8ce3c476e2d368ad44205aabf8acf21` (edit-2…5), `41ab71882143f502c5ba4cf651d8a417386752e5` (edit-6/7/8/10), `7d96f0fcde700e85ac4ca460c4467166e6bb997d` (edit-11/12/13/15) a `57fbbc0` (WIP edit-16…19), `980690c` (edit-16…19) a `7fe93f8` (edit-20…22). Finálny kód je `79180f25d08d61e7a48199a72a6f675bad56b0e0`; draft PR: https://github.com/vorkei/GreenAAA/pull/50.
 
 ## Výsledok: spoločná knižnica a všetkých 24 existujúcich appiek PASS
 
@@ -119,4 +119,4 @@ Prvý probe repair-1 (`MISTRAL-repair-1-browser-probe.txt`) správne odhalil har
 
 ## Ďalší krok
 
-Commit/push finálnej dávky a krátky `[MISTRAL]` zápis na #15 so skutočným rozsahom 24/24. Nezačinať P06 ani dopĺňať nové appky bez nového zadania. Prípadný PR musí uvádzať 24 existujúcich prípadov, nie nepravdivých 40.
+Draft PR #50 je otvorený s pravdivým rozsahom 24/40; finálny `[MISTRAL]` zápis je na #15. CLAUDE-CHAT má skontrolovať najmä A–D dôkazy, oddelenie FAIL/NOT TESTED/BLOCKED a privacy guard. Nezačinať P06 ani dopĺňať nové appky bez nového zadania; nič nemergeovať.
