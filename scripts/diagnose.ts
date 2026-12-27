@@ -22,7 +22,7 @@ import { readdirSync, readFileSync, statSync, existsSync } from 'node:fs';
 import { join, relative, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { builtinModules } from 'node:module';
+import { builtinModules, isBuiltin } from 'node:module';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 
@@ -501,7 +501,8 @@ function checkImports(): CheckResult {
       const spec = m[1];
       if (spec.startsWith('.') || spec.startsWith('/') || spec.startsWith('#') || spec.startsWith('@/') || spec.includes('${')) continue;
       if (spec.includes(':') && !spec.startsWith('node:')) continue; // vite virtuálne id (xxx:)
-      if (builtins.has(spec) || builtins.has(toPackage(spec))) continue;
+      // isBuiltin pozná aj moduly, ktoré existujú iba s predponou, napr. node:test.
+      if (isBuiltin(spec) || builtins.has(spec) || builtins.has(toPackage(spec))) continue;
       const name = toPackage(spec);
       if (declared.has(name)) {
         used.add(name);
