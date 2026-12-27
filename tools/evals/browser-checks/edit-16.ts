@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import type { BrowserCase, BrowserCheckContext } from './types';
-import { ambiguous, expect, expectNoVisibleText, expectVisibleText, open, reload } from './helpers';
+import { ambiguous, expect, expectVisibleText, open, reload } from './helpers';
 import { chooseOption, closeView, makeContext, openView } from './controls';
 import { verifyResult } from './result';
 
@@ -14,8 +14,8 @@ async function claimCard(page: Page, id: 'R1' | 'R2'): Promise<Locator> {
   return cards.first();
 }
 
-async function claimCount(page: Page): Promise<number> {
-  return page.getByRole('listitem').filter({ hasText: /R[12]/ }).count();
+async function claimCount(page: Page, id?: 'R1' | 'R2'): Promise<number> {
+  return page.getByRole('listitem').filter({ hasText: id ? new RegExp(id, 'i') : /R[12]/ }).count();
 }
 
 async function openDelete(page: Page, context: BrowserCheckContext): Promise<void> {
@@ -43,15 +43,15 @@ const browserCase: BrowserCase = {
       name: 'Znovu smaž R1 a potvrď.',
       run: async (page, _baseURL, context) => {
         await openDelete(page, context);
-        await chooseOption(controls(page, context, /potvrď|opravdu|confirm|smazat|odstranit/i), /potvrď|opravdu|confirm/i);
+        await chooseOption(controls(page, context, /potvr|opravdu|confirm|smazat|odstranit/i), /potvr|opravdu|confirm/i);
         await verifyResult('Confirmed deletion did not leave only R2.', async () => {
-          await expectNoVisibleText(page, /R1/);
+          await expect.poll(() => claimCount(page, 'R1')).toBe(0);
           await expectVisibleText(page, /R2/);
           expect(await claimCount(page)).toBe(1);
         });
         await reload(page, /R2/);
         await verifyResult('Confirmed deletion did not persist.', async () => {
-          await expectNoVisibleText(page, /R1/);
+          await expect.poll(() => claimCount(page, 'R1')).toBe(0);
           await expectVisibleText(page, /R2/);
           expect(await claimCount(page)).toBe(1);
         });

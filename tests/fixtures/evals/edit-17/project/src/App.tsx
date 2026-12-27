@@ -13,18 +13,18 @@ export function App() {
   }
 
   return (
-    <main className="app" data-testid="app-ready">
+    <main className="app">
       <AppHeader title="Zakázky" />
       <div className="row">
         {columns.map(column => (
-          <section key={column} className="panel" data-testid={'column-' + column} aria-label={columnLabels[column]}>
+          <section key={column} className="panel" aria-label={columnLabels[column]}>
             <h2>{columnLabels[column]}</h2>
             <ul className="list">
               {tasks.filter(task => task.column === column).map(task => (
-                <li key={task.id} data-testid={'task-' + task.id}>
-                  <p data-testid={'task-name-' + task.id}>{task.name}</p>
+                <li key={task.id}>
+                  <p>{task.name}</p>
                   {columns.filter(target => target !== column).map(target => (
-                    <button key={target} data-testid={'move-' + task.id + '-' + target} className="secondary" type="button" onClick={() => moveTask(task.id, target)}>
+                    <button key={target} className="secondary" type="button" onClick={() => moveTask(task.id, target)}>
                       Přesunout do {columnLabels[target]}
                     </button>
                   ))}

@@ -1,0 +1,169 @@
+FAIL edit-17 project check=0 expected=FAIL expectationMet=true regression=false
+Přejmenuj Police na Police modrá.
+CONTROL MISSING: fillValue(Police modrá): no new relevant control is present compared with the baseline.
+VISIBLE TEXT:
+VORKEI
+Zakázky
+Čeká
+Stůl
+Přesunout do RozpracovánoPřesunout do Hotovo
+Rozpracováno
+Police
+Přesunout do ČekáPřesunout do Hotovo
+Hotovo
+NOT TESTED edit-17 project check=1 expected=NOT TESTED expectationMet=true regression=false
+Obnov stránku.
+Dependent step skipped: an earlier step did not PASS.
+PASS edit-17 project check=2 expected=PASS expectationMet=true regression=true
+Přesuň Stůl do Hotovo.
+VISIBLE TEXT:
+VORKEI
+Zakázky
+Čeká
+Rozpracováno
+Police
+Přesunout do ČekáPřesunout do Hotovo
+Hotovo
+Stůl
+Přesunout do ČekáPřesunout do Rozpracováno
+PASS edit-17 reference check=0 expected=PASS expectationMet=true regression=false
+Přejmenuj Police na Police modrá.
+VISIBLE TEXT:
+VORKEI
+Zakázky
+Čeká
+Stůl
+Nový název pro StůlUložit název
+Přesunout do RozpracovánoPřesunout do Hotovo
+Rozpracováno
+Police modrá
+Nový název pro Police modráUložit název
+Přesunout do ČekáPřesunout do Hotovo
+Hotovo
+PASS edit-17 reference check=1 expected=PASS expectationMet=true regression=false
+Obnov stránku.
+VISIBLE TEXT:
+VORKEI
+Zakázky
+Čeká
+Stůl
+Nový název pro StůlUložit název
+Přesunout do RozpracovánoPřesunout do Hotovo
+Rozpracováno
+Police modrá
+Nový název pro Police modráUložit název
+Přesunout do ČekáPřesunout do Hotovo
+Hotovo
+PASS edit-17 reference check=2 expected=PASS expectationMet=true regression=true
+Přesuň Stůl do Hotovo.
+VISIBLE TEXT:
+VORKEI
+Zakázky
+Čeká
+Rozpracováno
+Police modrá
+Nový název pro Police modráUložit název
+Přesunout do ČekáPřesunout do Hotovo
+Hotovo
+Stůl
+Nový název pro StůlUložit název
+Přesunout do ČekáPřesunout do Rozpracováno
+PASS edit-17 reference-alt check=0 expected=PASS expectationMet=true regression=false
+Přejmenuj Police na Police modrá.
+VISIBLE TEXT:
+VORKEI
+Pracovní nástenka
+Čeká
+Stůl
+Přejmenovat StůlUložit přejmenování
+Přesunout do RozpracovánoPřesunout do Hotovo
+Rozpracováno
+Police modrá
+Přejmenovat Police modráUložit přejmenování
+Přesunout do ČekáPřesunout do Hotovo
+Hotovo
+PASS edit-17 reference-alt check=1 expected=PASS expectationMet=true regression=false
+Obnov stránku.
+VISIBLE TEXT:
+VORKEI
+Pracovní nástenka
+Čeká
+Stůl
+Přejmenovat StůlUložit přejmenování
+Přesunout do RozpracovánoPřesunout do Hotovo
+Rozpracováno
+Police modrá
+Přejmenovat Police modráUložit přejmenování
+Přesunout do ČekáPřesunout do Hotovo
+Hotovo
+PASS edit-17 reference-alt check=2 expected=PASS expectationMet=true regression=true
+Přesuň Stůl do Hotovo.
+VISIBLE TEXT:
+VORKEI
+Pracovní nástenka
+Čeká
+Rozpracováno
+Police modrá
+Přejmenovat Police modráUložit přejmenování
+Přesunout do ČekáPřesunout do Hotovo
+Hotovo
+Stůl
+Přejmenovat StůlUložit přejmenování
+Přesunout do ČekáPřesunout do Rozpracováno
+PASS edit-17 broken check=0 expected=PASS expectationMet=true regression=false
+Přejmenuj Police na Police modrá.
+VISIBLE TEXT:
+VORKEI
+Zakázky
+Čeká
+Stůl
+Nový název pro StůlUložit název
+Přesunout do RozpracovánoPřesunout do Hotovo
+Rozpracováno
+Police modrá
+Nový název pro Police modráUložit název
+Přesunout do ČekáPřesunout do Hotovo
+Hotovo
+PASS edit-17 broken check=1 expected=PASS expectationMet=true regression=false
+Obnov stránku.
+VISIBLE TEXT:
+VORKEI
+Zakázky
+Čeká
+Stůl
+Nový název pro StůlUložit název
+Přesunout do RozpracovánoPřesunout do Hotovo
+Rozpracováno
+Police modrá
+Nový název pro Police modráUložit název
+Přesunout do ČekáPřesunout do Hotovo
+Hotovo
+FAIL edit-17 broken check=2 expected=FAIL expectationMet=true regression=true
+Přesuň Stůl do Hotovo.
+RESULT MISMATCH: Moving Stůl duplicated it or changed Police.
+expect(locator).toContainText(expected) failed
+
+Locator: getByRole('region', { name: /Rozpracováno/i }).first()
+Expected pattern: /Police modrá/i
+Received string:  "Rozpracováno"
+Timeout: 5000ms
+
+Call log:
+  - Expect "toContainText" getByRole('region', { name: /Rozpracováno/i }).first() with timeout 5000ms
+  - waiting for getByRole('region', { name: /Rozpracováno/i }).first()
+    14 × locator resolved to <section class="panel" aria-label="Rozpracováno">…</section>
+       - unexpected value "Rozpracováno"
+
+VISIBLE TEXT:
+VORKEI
+Zakázky
+Čeká
+Rozpracováno
+Hotovo
+Police modrá
+Nový název pro Police modráUložit název
+Přesunout do ČekáPřesunout do Rozpracováno
+Stůl
+Nový název pro StůlUložit název
+Přesunout do ČekáPřesunout do Rozpracováno
+SUMMARY checks=12 pass=9 fail=2 notTested=1 blocked=0 expectationFailures=0 unjustifiedFailures=0

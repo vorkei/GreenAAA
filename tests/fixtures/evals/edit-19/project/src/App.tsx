@@ -39,14 +39,14 @@ export function App() {
   const sorted = [...completions].sort((a, b) => a.date.localeCompare(b.date));
 
   return (
-    <main className="app" data-testid="app-ready">
+    <main className="app">
       <AppHeader title="Reading habit" />
       <section className="panel" aria-labelledby="habit-title">
-        <h2 id="habit-title" data-testid="habit-name">{initialHabit.name}</h2>
-        <p className="metric" data-testid="completion-count">Completions: {completions.length}</p>
-        <ul className="list" data-testid="completion-list">
+        <h2 id="habit-title">{initialHabit.name}</h2>
+        <p className="metric">Completions: {completions.length}</p>
+        <ul className="list">
           {sorted.map(item => (
-            <li key={item.date} data-testid={'completion-' + item.date}>{formatDay(item.date)}</li>
+            <li key={item.date}>{formatDay(item.date)}</li>
           ))}
         </ul>
       </section>
@@ -55,9 +55,9 @@ export function App() {
         <div className="row">
           <div className="field">
             <label htmlFor="completion-date">Date</label>
-            <input id="completion-date" data-testid="completion-date" type="date" value={date} onChange={event => setDate(event.target.value)} />
+            <input id="completion-date" type="date" value={date} onChange={event => setDate(event.target.value)} />
           </div>
-          <button data-testid="add-completion" type="submit">Mark complete</button>
+          <button type="submit">Mark complete</button>
         </div>
         <StatusMessage error={isError}>{message}</StatusMessage>
       </form>

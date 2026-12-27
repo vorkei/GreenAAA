@@ -17,22 +17,22 @@ export function App() {
   }
 
   return (
-    <main className="app" data-testid="app-ready">
+    <main className="app">
       <AppHeader title="Reklamace" />
       <section className="panel" aria-labelledby="claims-title">
         <h2 id="claims-title">Reklamace</h2>
-        <ul className="list" data-testid="claim-list">
+        <ul className="list">
           {claims.map(claim => (
-            <li key={claim.id} data-testid={'claim-' + claim.id}>
+            <li key={claim.id}>
               <h3>{claim.id} — {claim.status}</h3>
               <div className="row">
-                <button data-testid={'detail-' + claim.id} className="secondary" type="button" aria-expanded={detailId === claim.id} onClick={() => setDetailId(detailId === claim.id ? null : claim.id)}>Detail</button>
-                <button data-testid={'delete-' + claim.id} type="button" onClick={() => removeClaim(claim.id)}>Smazat</button>
+                <button className="secondary" type="button" aria-expanded={detailId === claim.id} onClick={() => setDetailId(detailId === claim.id ? null : claim.id)}>Detail</button>
+                <button type="button" onClick={() => removeClaim(claim.id)}>Smazat</button>
               </div>
               {detailId === claim.id && (
-                <div data-testid={'claim-detail-' + claim.id}>
-                  <p data-testid={'claim-document-' + claim.id}>Číslo dokladu: {claim.documentNumber}</p>
-                  <p data-testid={'claim-note-' + claim.id}>Poznámka: {claim.note}</p>
+                <div>
+                  <p>Číslo dokladu: {claim.documentNumber}</p>
+                  <p>Poznámka: {claim.note}</p>
                 </div>
               )}
             </li>
