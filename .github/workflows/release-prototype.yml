@@ -1,0 +1,31 @@
+name: Prototyp vydaní
+# Izolovaná skúška S2 a S3. Bez tajomstiev, nič nenasadzuje a nenahráva.
+on:
+  push:
+    branches: ['proto/release-authorization']
+permissions:
+  contents: read
+concurrency:
+  group: release-prototype-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - run: ssh -V && python3 --version && node --version
+      - name: Brána so skutočným ssh-keygen
+        run: node --test deploy/release/test/release-gate.test.mjs
+  access:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - run: ./tools/ci/release-prototype.sh access
+  images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - run: ./tools/ci/release-prototype.sh images
