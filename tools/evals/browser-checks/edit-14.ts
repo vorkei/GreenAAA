@@ -1,46 +1,85 @@
+import type { Page } from '@playwright/test';
 import type { BrowserCase } from './types';
-import { expect, openWithClock, reload } from './helpers';
+import { ambiguous, expect, expectNumericLine, expectVisibleText, openWithClock, reload, visibleText } from './helpers';
+
+const notification = /Přestávka skončila|Konec přestávky|Break (ended|complete)/i;
+const completion = /Dokončená|Completed|Přestávka skončila|Konec přestávky/i;
+
+async function soundPlays(page: Page): Promise<number> {
+  return page.evaluate(() => (window as unknown as { __soundPlays?: number }).__soundPlays ?? 0);
+}
+
+async function notificationCount(page: Page): Promise<number> {
+  const value = await visibleText(page);
+  return (value.match(/Přestávka skončila\.|Konec přestávky\.|Break (?:ended|complete)\.?/gi) ?? []).length;
+}
+
+async function turnSoundOff(page: Page) {
+  const button = page.getByRole('button', { name: /zvuk|sound/i });
+  const switchControl = page.getByRole('switch', { name: /zvuk|sound/i });
+  const checkbox = page.getByRole('checkbox', { name: /zvuk|sound/i });
+  const count = await button.count() + await switchControl.count() + await checkbox.count();
+  if (count === 0) await expect(button.or(switchControl).or(checkbox).first()).toBeVisible();
+  if (count !== 1) ambiguous(`Expected one sound control, found ${count}`);
+  if (await button.count()) await button.click();
+  else if (await switchControl.count()) await switchControl.click();
+  else await checkbox.click();
+  await expectVisibleText(page, /vypnut|muted|off/i);
+}
+
+async function startBreak(page: Page) {
+  const start = page.getByRole('button', { name: /spustit|start/i });
+  if (await start.count() !== 1) ambiguous('Break start control is not unambiguous');
+  await start.click();
+}
 
 const browserCase: BrowserCase = {
   caseId: 'edit-14',
-  checks: [
+  checks: [],
+  sequence: [
     {
       name: 'Vypni zvuk a spusť desetiminutovou přestávku.',
       run: async (page, baseURL) => {
-        await openWithClock(page, baseURL);
-        await page.getByTestId('sound-toggle').click();
-        await page.getByTestId('break-start').click();
-        await expect(page.getByTestId('sound-toggle')).toContainText(/vypnutý/i);
-        await expect(page.getByTestId('break-state')).toHaveText('Probíhá');
+        await page.addInitScript(() => {
+          const target = window as unknown as { __soundPlays: number };
+          target.__soundPlays = 0;
+          window.HTMLMediaElement.prototype.play = function () {
+            target.__soundPlays += 1;
+            return Promise.resolve();
+          };
+        });
+        await openWithClock(page, baseURL, '2026-01-01T09:00:00Z', /Přestávka|Odpočinek|Break/);
+        await expectNumericLine(page, /Zbývá|Remaining/i, 10);
+        await turnSoundOff(page);
+        await startBreak(page);
+        await expectVisibleText(page, /Probíhá|Running/i);
       },
     },
     {
       name: 'Posuň čas o 11 minut.',
-      run: async (page, baseURL) => {
-        await openWithClock(page, baseURL);
-        await page.getByTestId('sound-toggle').click();
-        await page.getByTestId('break-start').click();
+      run: async (page) => {
+        await expectVisibleText(page, /vypnut|muted|off/i);
+        await expectVisibleText(page, /Probíhá|Running/i);
         await page.clock.fastForward(11 * 60_000);
-        await expect(page.getByTestId('break-notification')).toHaveCount(1);
-        await expect(page.getByTestId('break-notification')).toHaveText('Přestávka skončila.');
-        await expect(page.getByTestId('sound-toggle')).toContainText(/vypnutý/i);
+        await expectVisibleText(page, notification);
+        await expect.poll(() => notificationCount(page)).toBe(1);
+        await expect.poll(() => soundPlays(page)).toBe(0);
       },
     },
     {
       name: 'Obnov stránku po dokončení.',
-      run: async (page, baseURL) => {
-        await openWithClock(page, baseURL);
-        await page.getByTestId('break-start').click();
-        await page.clock.fastForward(11 * 60_000);
-        await expect(page.getByTestId('break-notification')).toHaveCount(1);
-        await expect(page.getByTestId('break-notification')).toHaveText('Přestávka skončila.');
-        await expect(page.getByTestId('break-state')).toHaveText('Dokončená');
-        await expect(page.getByTestId('break-remaining')).toHaveText('Zbývá 0 minut');
-        await reload(page);
-        await expect(page.getByTestId('break-notification')).toHaveCount(1);
-        await expect(page.getByTestId('break-notification')).toHaveText('Přestávka skončila.');
-        await expect(page.getByTestId('break-state')).toHaveText('Dokončená');
-        await expect(page.getByTestId('break-remaining')).toHaveText('Zbývá 0 minut');
+      run: async (page) => {
+        if (!completion.test(await visibleText(page))) {
+          await startBreak(page);
+          await page.clock.fastForward(11 * 60_000);
+        }
+        await expectVisibleText(page, notification);
+        await expect.poll(() => notificationCount(page)).toBe(1);
+        await expectNumericLine(page, /Zbývá|Remaining/i, 0);
+        await reload(page, /Přestávka|Odpočinek|Break/);
+        await expectVisibleText(page, completion);
+        await expect.poll(() => notificationCount(page)).toBe(1);
+        await expectNumericLine(page, /Zbývá|Remaining/i, 0);
       },
     },
   ],

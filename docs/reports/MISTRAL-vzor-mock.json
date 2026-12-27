@@ -1,0 +1,48 @@
+{
+  "mode": "mock",
+  "model": "mock-no-op",
+  "generatedAt": "2026-12-27T02:50:36.908Z",
+  "metrics": {
+    "totalCases": 1,
+    "firstPass": {
+      "pass": 0,
+      "total": 1,
+      "rate": 0
+    },
+    "afterRepair": {
+      "pass": 0,
+      "total": 1,
+      "rate": 0
+    },
+    "editWithoutRegression": {
+      "pass": 0,
+      "total": 1,
+      "rate": 0
+    },
+    "failedCases": 1,
+    "notTestedCases": 0,
+    "timedAttempts": 1,
+    "averageMs": 20834,
+    "p50Ms": 20834,
+    "p95Ms": 20834
+  },
+  "attempts": [
+    {
+      "caseId": "edit-1",
+      "kind": "edit",
+      "attempt": 1,
+      "status": "FAIL",
+      "regressionStatus": "PASS",
+      "newFeatureStatus": "FAIL",
+      "durationMs": 20834,
+      "mode": "mock",
+      "output": "build exit=0\n{\"caseId\":\"edit-1\",\"mode\":\"project\",\"typecheck\":\"PASS\",\"build\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"command\":\"tsc --noEmit && vite build (cwd: temporary project copy)\",\"output\":\"$ tsc --noEmit\\n(no output)\\n$ vite build\\nvite v6.4.6 building for production...\\ntransforming...\\n✓ 31 modules transformed.\\nrendering chunks...\\ncomputing gzip size...\\ndist/index.html                   0.41 kB │ gzip:  0.28 kB\\ndist/assets/index-CrAeJUsq.css    2.06 kB │ gzip:  0.94 kB\\ndist/assets/index-TqwZK6Y0.js   145.81 kB │ gzip: 46.99 kB\\n✓ built in 1.02s\"}\nbrowser exit=0\n{\"caseId\":\"edit-1\",\"mode\":\"project\",\"index\":0,\"name\":\"Vyber pracovníka A.\",\"regression\":false,\"actual\":\"FAIL\",\"expected\":\"FAIL\",\"status\":\"PASS\",\"output\":\"expect(locator).toBeVisible() failed\\n\\nLocator: getByRole('combobox', { name: /filter.*pracovn|pracovn.*filter/i }).or(getByRole('group', { name: /filter.*pracovn|pracovn.*filter/i })).first()\\nExpected: visible\\nTimeout: 5000ms\\nError: element(s) not found\\n\\nCall log:\\n  - Expect \\\"toBeVisible\\\" getByRole('combobox', { name: /filter.*pracovn|pracovn.*filter/i }).or(getByRole('group', { name: /filter.*pracovn|pracovn.*filter/i })).first() with timeout 5000ms\\n  - waiting for getByRole('combobox', { name: /filter.*pracovn|pracovn.*filter/i }).or(getByRole('group', { name: /filter.*pracovn|pracovn.*filter/i })).first()\\n\\nVISIBLE TEXT:\\nVORKEI\\nKalendár rezervácií\\nRezervácie\\nR1 — pracovník A — 09:00\\nR2 — pracovník B — 10:00\\nNová rezervácia\\nPracovník\\nA\\nB\\nČas\\nPridať rezerváciu\"}\n{\"caseId\":\"edit-1\",\"mode\":\"project\",\"index\":1,\"name\":\"Zruš filter pracovníka.\",\"regression\":false,\"actual\":\"FAIL\",\"expected\":\"FAIL\",\"status\":\"PASS\",\"output\":\"expect(locator).toBeVisible() failed\\n\\nLocator: getByRole('button', { name: /zruš.*filter|clear.*filter|reset.*filter/i }).or(getByRole('radio', { name: /všetci|all/i })).first()\\nExpected: visible\\nTimeout: 5000ms\\nError: element(s) not found\\n\\nCall log:\\n  - Expect \\\"toBeVisible\\\" getByRole('button', { name: /zruš.*filter|clear.*filter|reset.*filter/i }).or(getByRole('radio', { name: /všetci|all/i })).first() with timeout 5000ms\\n  - waiting for getByRole('button', { name: /zruš.*filter|clear.*filter|reset.*filter/i }).or(getByRole('radio', { name: /všetci|all/i })).first()\\n\\nVISIBLE TEXT:\\nVORKEI\\nKalendár rezervácií\\nRezervácie\\nR1 — pracovník A — 09:00\\nR2 — pracovník B — 10:00\\nNová rezervácia\\nPracovník\\nA\\nB\\nČas\\nPridať rezerváciu\"}\n{\"caseId\":\"edit-1\",\"mode\":\"project\",\"index\":2,\"name\":\"Skús pridať k A termín o 09:00 cez existujúci formulár.\",\"regression\":true,\"actual\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"output\":\"VISIBLE TEXT:\\nVORKEI\\nKalendár rezervácií\\nRezervácie\\nR1 — pracovník A — 09:00\\nR2 — pracovník B — 10:00\\nNová rezervácia\\nPracovník\\nA\\nB\\nČas\\nPridať rezerváciu\\nTermín je obsadený.\"}\nSUMMARY checks=3 expectationFailures=0 notTested=0"
+    }
+  ],
+  "inputs": [
+    {
+      "caseId": "edit-1",
+      "inputSha256": "e8aed601ccbebd3e301442cafcec7973f1e61bc2ed56dc6f7b449cb6b4a746d6"
+    }
+  ]
+}

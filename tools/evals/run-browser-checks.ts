@@ -5,19 +5,23 @@ import { pathToFileURL } from 'node:url';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { createServer } from 'node:net';
 import { once } from 'node:events';
-import { chromium, type Browser } from '@playwright/test';
-import type { BrowserCase } from './browser-checks/types';
+import { chromium, type Browser, type Page } from '@playwright/test';
+import type { BrowserCase, BrowserCheck, BrowserMode } from './browser-checks/types';
+import { AmbiguousCheckError, visibleText } from './browser-checks/helpers';
 
 type Status = 'PASS' | 'FAIL' | 'NOT TESTED';
 type Fixture = {
   id: string;
   kind: 'edit' | 'repair';
-  expected: { projectFailures?: number[] };
+  expected: {
+    projectFailures?: number[];
+    modes?: Partial<Record<BrowserMode, { build: Status; steps: Status[] }>>;
+  };
 };
 type Case = { id: string; kind: 'edit' | 'repair'; checks: { action: string; regression: boolean }[] };
 type CheckResult = {
   caseId: string;
-  mode: 'project' | 'reference';
+  mode: BrowserMode;
   index: number;
   name: string;
   regression: boolean;
@@ -31,6 +35,7 @@ const root = resolve(import.meta.dirname, '../..');
 const fixturesRoot = join(root, 'tests/fixtures/evals');
 const cases = (JSON.parse(readFileSync(join(root, 'server/evals/generation/cases.json'), 'utf8')) as { cases: Case[] }).cases;
 const systemChrome = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const modes: BrowserMode[] = ['project', 'reference', 'reference-alt', 'broken'];
 
 function modulesPath(): string {
   const candidates = [join(root, 'node_modules'), process.env.GREENAAA_NODE_MODULES].filter((value): value is string => Boolean(value));
@@ -94,10 +99,12 @@ async function launchBrowser(): Promise<Browser> {
   return chromium.launch({ headless: true, executablePath, args: ['--no-sandbox'] });
 }
 
-async function runCheck(browser: Browser, check: BrowserCase['checks'][number], baseURL: string): Promise<{ actual: Status; output: string }> {
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
-  const page = await context.newPage();
-  page.setDefaultTimeout(2500);
+export function expectation(actual: Status, expected: Status): Status {
+  if (actual === 'NOT TESTED' || expected === 'NOT TESTED') return 'NOT TESTED';
+  return actual === expected ? 'PASS' : 'FAIL';
+}
+
+async function executeCheck(page: Page, check: BrowserCheck, baseURL: string): Promise<{ actual: Status; output: string }> {
   let timer: NodeJS.Timeout | undefined;
   try {
     await Promise.race([
@@ -106,14 +113,52 @@ async function runCheck(browser: Browser, check: BrowserCase['checks'][number], 
     ]);
     return { actual: 'PASS', output: '' };
   } catch (error) {
-    return { actual: 'FAIL', output: error instanceof Error ? error.message : String(error) };
+    const output = error instanceof Error ? error.message : String(error);
+    return { actual: error instanceof AmbiguousCheckError ? 'NOT TESTED' : 'FAIL', output };
   } finally {
     if (timer) clearTimeout(timer);
-    await context.close();
   }
 }
 
-async function runMode(browser: Browser, id: string, reference: boolean): Promise<CheckResult[]> {
+async function runIsolatedCheck(browser: Browser, check: BrowserCheck, baseURL: string) {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await context.newPage();
+  page.setDefaultTimeout(2500);
+  try { return await executeCheck(page, check, baseURL); }
+  finally { await context.close(); }
+}
+
+async function runSequence(browser: Browser, id: string, mode: BrowserMode, fixture: Fixture, definition: Case, sequence: BrowserCheck[], baseURL: string): Promise<CheckResult[]> {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await context.newPage();
+  page.setDefaultTimeout(2500);
+  const results: CheckResult[] = [];
+  try {
+    for (let index = 0; index < sequence.length; index += 1) {
+      const sourceCheck = definition.checks[index];
+      const { actual, output } = await executeCheck(page, sequence[index], baseURL);
+      const expected = fixture.expected.modes?.[mode]?.steps[index] ?? 'NOT TESTED';
+      let snapshot = '';
+      try { snapshot = (await visibleText(page)).slice(0, 800); } catch { /* Page can be unavailable after a module error. */ }
+      results.push({
+        caseId: id,
+        mode,
+        index,
+        name: sourceCheck.action,
+        regression: sourceCheck.regression,
+        actual,
+        expected,
+        status: expectation(actual, expected),
+        output: [output, snapshot && `VISIBLE TEXT:\n${snapshot}`].filter(Boolean).join('\n'),
+      });
+    }
+  } finally {
+    await context.close();
+  }
+  return results;
+}
+
+async function runMode(browser: Browser, id: string, mode: BrowserMode): Promise<CheckResult[]> {
   const fixtureRoot = join(fixturesRoot, id);
   const fixture = JSON.parse(readFileSync(join(fixtureRoot, 'fixture.json'), 'utf8')) as Fixture;
   const definition = cases.find(item => item.id === id);
@@ -121,34 +166,38 @@ async function runMode(browser: Browser, id: string, reference: boolean): Promis
   const modulePath = join(root, 'tools/evals/browser-checks', `${id}.ts`);
   if (!existsSync(modulePath)) throw new Error(`Missing browser checks ${id}`);
   const browserCase = (await import(pathToFileURL(modulePath).href) as { default: BrowserCase }).default;
-  if (browserCase.caseId !== id || browserCase.checks.length !== definition.checks.length) throw new Error(`Browser check contract mismatch ${id}`);
+  const sequence = browserCase.sequence;
+  const checks = sequence ?? browserCase.checks;
+  if (browserCase.caseId !== id || checks.length !== definition.checks.length) throw new Error(`Browser check contract mismatch ${id}`);
+  if (sequence && !fixture.expected.modes?.[mode]) throw new Error(`Missing sequence expectations for ${id} ${mode}`);
+  if (mode !== 'project' && !existsSync(join(fixtureRoot, mode))) throw new Error(`Missing ${mode} directory for ${id}`);
   const modules = modulesPath();
-  const temp = mkdtempSync(join(tmpdir(), `vorkei-browser-${id}-`));
+  const temp = mkdtempSync(join(tmpdir(), `vorkei-browser-${id}-${mode}-`));
   const project = join(temp, 'project');
   let server: { baseURL: string; stop: () => Promise<void>; logs: () => string } | undefined;
   try {
     cpSync(join(fixtureRoot, 'project'), project, { recursive: true });
-    if (reference) cpSync(join(fixtureRoot, 'reference'), project, { recursive: true });
+    if (mode !== 'project') cpSync(join(fixtureRoot, mode), project, { recursive: true });
     symlinkSync(modules, join(project, 'node_modules'), 'dir');
     server = await startVite(project, modules);
+    if (sequence) return await runSequence(browser, id, mode, fixture, definition, sequence, server.baseURL);
     const results: CheckResult[] = [];
-    for (let index = 0; index < browserCase.checks.length; index += 1) {
-      const check = browserCase.checks[index];
+    for (let index = 0; index < checks.length; index += 1) {
       const sourceCheck = definition.checks[index];
-      const { actual, output } = await runCheck(browser, check, server.baseURL);
-      const expected: Status = fixture.kind === 'edit'
+      const { actual, output } = await runIsolatedCheck(browser, checks[index], server.baseURL);
+      const expected: Status = mode !== 'project' ? 'PASS' : fixture.kind === 'edit'
         ? sourceCheck.regression ? 'PASS' : 'FAIL'
-        : reference ? 'PASS' : fixture.expected.projectFailures?.includes(index) ? 'FAIL' : 'PASS';
+        : fixture.expected.projectFailures?.includes(index) ? 'FAIL' : 'PASS';
       results.push({
         caseId: id,
-        mode: reference ? 'reference' : 'project',
+        mode,
         index,
         name: sourceCheck.action,
         regression: sourceCheck.regression,
         actual,
         expected,
-        status: actual === expected ? 'PASS' : 'FAIL',
-        output: output || (server.logs().includes('error') ? server.logs().slice(-1200) : ''),
+        status: expectation(actual, expected),
+        output,
       });
     }
     return results;
@@ -161,16 +210,23 @@ async function runMode(browser: Browser, id: string, reference: boolean): Promis
 async function main() {
   const args = process.argv.slice(2);
   const only = args.find(arg => arg.startsWith('--case='))?.slice('--case='.length);
+  const requested = args.find(arg => arg.startsWith('--mode='))?.slice('--mode='.length) as BrowserMode | undefined;
+  const allModes = args.includes('--all-modes');
   const includeReference = args.includes('--reference');
   const json = args.includes('--json');
+  if (requested && !modes.includes(requested)) throw new Error(`Unknown mode ${requested}`);
   const ids = only ? [only] : readdirSync(fixturesRoot).filter(id => existsSync(join(fixturesRoot, id, 'fixture.json'))).sort();
   const browser = await launchBrowser();
   const results: CheckResult[] = [];
   try {
     for (const id of ids) {
-      const fixture = JSON.parse(readFileSync(join(fixturesRoot, id, 'fixture.json'), 'utf8')) as Fixture;
-      results.push(...await runMode(browser, id, false));
-      if (includeReference && fixture.kind === 'repair') results.push(...await runMode(browser, id, true));
+      if (allModes) {
+        for (const mode of modes) if (mode === 'project' || existsSync(join(fixturesRoot, id, mode))) results.push(...await runMode(browser, id, mode));
+      } else if (requested) results.push(...await runMode(browser, id, requested));
+      else {
+        results.push(...await runMode(browser, id, 'project'));
+        if (includeReference && existsSync(join(fixturesRoot, id, 'reference'))) results.push(...await runMode(browser, id, 'reference'));
+      }
     }
   } finally {
     await browser.close();
@@ -179,12 +235,15 @@ async function main() {
     if (json) process.stdout.write(`${JSON.stringify(result)}\n`);
     else process.stdout.write(`${result.status} ${result.caseId} ${result.mode} check=${result.index} actual=${result.actual} expected=${result.expected} regression=${result.regression}\n${result.name}${result.output ? `\n${result.output}` : ''}\n`);
   }
-  const failed = results.filter(result => result.status !== 'PASS').length;
-  process.stdout.write(`SUMMARY checks=${results.length} expectationFailures=${failed}\n`);
-  if (failed) process.exitCode = 1;
+  const failed = results.filter(result => result.status === 'FAIL').length;
+  const notTested = results.filter(result => result.status === 'NOT TESTED').length;
+  process.stdout.write(`SUMMARY checks=${results.length} expectationFailures=${failed} notTested=${notTested}\n`);
+  if (failed || notTested) process.exitCode = 1;
 }
 
-main().catch(error => {
-  console.error(`BLOCKED ${error instanceof Error ? error.message : String(error)}`);
-  process.exitCode = 1;
-});
+if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename)) {
+  main().catch(error => {
+    console.error(`BLOCKED ${error instanceof Error ? error.message : String(error)}`);
+    process.exitCode = 1;
+  });
+}

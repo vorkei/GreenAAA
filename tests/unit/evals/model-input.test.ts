@@ -20,6 +20,18 @@ describe('model input privacy', () => {
     expect(JSON.stringify(input)).not.toContain(caseItem.checks[0].action);
   });
 
+  it('excludes reference-alt and broken solutions and rejects their metadata keys', () => {
+    const input = createModelInput('Pridaj filter', join(root, 'tests/fixtures/evals/edit-1/project'));
+    const secrets = ['reference', 'reference-alt', 'broken'].map(folder => readFileSync(join(root, `tests/fixtures/evals/edit-1/${folder}/src/App.tsx`), 'utf8'));
+    expect(() => assertModelInputSafe(input, secrets)).not.toThrow();
+    expect(JSON.stringify(input)).not.toContain('Rezervačný prehľad');
+    expect(JSON.stringify(input)).not.toContain('reservations.some(() => false)');
+    for (const key of ['reference-alt', 'broken']) {
+      const leaked = { prompt: 'p', files: [], [key]: { 'src/App.tsx': 'secret' } } as unknown as ModelInput;
+      expect(() => assertModelInputSafe(leaked)).toThrow(/forbidden field/);
+    }
+  });
+
   it('rejects a leaked secret and forbidden metadata keys', () => {
     expect(() => assertModelInputSafe({ prompt: 'p', files: [{ path: 'App.tsx', content: 'secret-cause' }] }, ['secret-cause'])).toThrow(/protected/);
     const leaked = { prompt: 'p', files: [], baseline: { cause: 'secret' } } as unknown as ModelInput;

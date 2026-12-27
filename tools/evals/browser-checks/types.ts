@@ -8,4 +8,7 @@ export type BrowserCheck = {
 export type BrowserCase = {
   caseId: string;
   checks: BrowserCheck[];
+  sequence?: BrowserCheck[];
 };
+
+export type BrowserMode = 'project' | 'reference' | 'reference-alt' | 'broken';

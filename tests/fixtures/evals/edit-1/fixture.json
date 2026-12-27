@@ -9,10 +9,48 @@
   "expectedState": "EDIT_BASELINE_NEW_CHECKS_FAIL",
   "expected": {
     "projectBuild": "PASS",
-    "referenceBuild": "NOT TESTED",
+    "referenceBuild": "PASS",
+    "referenceAltBuild": "PASS",
+    "brokenBuild": "PASS",
     "projectRegression": "PASS",
     "projectNew": "FAIL",
-    "referenceBrowser": "NOT TESTED"
+    "referenceBrowser": "PASS",
+    "referenceAltBrowser": "PASS",
+    "brokenBrowser": "FAIL",
+    "modes": {
+      "project": {
+        "build": "PASS",
+        "steps": [
+          "FAIL",
+          "FAIL",
+          "PASS"
+        ]
+      },
+      "reference": {
+        "build": "PASS",
+        "steps": [
+          "PASS",
+          "PASS",
+          "PASS"
+        ]
+      },
+      "reference-alt": {
+        "build": "PASS",
+        "steps": [
+          "PASS",
+          "PASS",
+          "PASS"
+        ]
+      },
+      "broken": {
+        "build": "PASS",
+        "steps": [
+          "PASS",
+          "PASS",
+          "FAIL"
+        ]
+      }
+    }
   },
   "files": [
     {
@@ -62,6 +100,24 @@
     {
       "path": "vite.config.ts",
       "sha256": "d080d6facdee145b3147a983f07b327b4f70a87c2b94ea5109ef572790b4d5d4"
+    }
+  ],
+  "referenceFiles": [
+    {
+      "path": "src/App.tsx",
+      "sha256": "f36ceac05446a066a76f7a094fab6dde9934d07acbbcd5deaf69d4f06acad2b7"
+    }
+  ],
+  "referenceAltFiles": [
+    {
+      "path": "src/App.tsx",
+      "sha256": "a3bd07c7b8c65f8a8cd22ba2fe6ddaaa6decf377e5898ca0022f1c02c3ec27d4"
+    }
+  ],
+  "brokenFiles": [
+    {
+      "path": "src/App.tsx",
+      "sha256": "e1c0462a82f44406def879688455b97f1f82d18fc5c83491739c2ef2d5575670"
     }
   ]
 }

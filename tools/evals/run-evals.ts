@@ -42,13 +42,14 @@ function status(value: unknown): EvalStatus {
 }
 
 function referenceSecrets(id: string): string[] {
-  const referenceRoot = join(fixturesRoot, id, 'reference');
-  if (!existsSync(referenceRoot)) return [];
   const read = (directory: string): string[] => readdirSync(directory, { withFileTypes: true }).flatMap(entry => {
     const path = join(directory, entry.name);
     return entry.isDirectory() ? read(path) : [readFileSync(path, 'utf8')];
   });
-  return read(referenceRoot);
+  return ['reference', 'reference-alt', 'broken'].flatMap(folder => {
+    const directory = join(fixturesRoot, id, folder);
+    return existsSync(directory) ? read(directory) : [];
+  });
 }
 
 function mockAttempt(id: string): { attempt: AttemptRecord; inputSha256: string } {

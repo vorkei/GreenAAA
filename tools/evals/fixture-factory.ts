@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { PROJECT_TSCONFIG_JSON, PROJECT_VITE_CONFIG } from '../../shared/projectConfig';
 
@@ -19,11 +19,15 @@ export type FixtureDefinition = {
   styles?: string;
   files?: Record<string, string>;
   reference?: Record<string, string>;
+  referenceAlt?: Record<string, string>;
+  broken?: Record<string, string>;
   viteConfig?: string;
   tsconfig?: string;
   main?: string;
   expectedProjectBuild?: BuildState;
   expectedProjectFailures?: number[];
+  expectedProjectSteps?: BuildState[];
+  expectedBrokenSteps?: BuildState[];
 };
 
 export type FixtureFileHash = { path: string; sha256: string };
@@ -175,7 +179,17 @@ function projectFiles(definition: FixtureDefinition): Record<string, string> {
 export function fixtureDocument(definition: FixtureDefinition, root: string) {
   const files = projectFiles(definition);
   const reference = definition.reference ?? {};
+  const referenceAlt = definition.referenceAlt ?? {};
+  const broken = definition.broken ?? {};
   const repair = definition.kind === 'repair';
+  const projectSteps = definition.expectedProjectSteps ?? [];
+  const passingSteps = projectSteps.map(() => 'PASS' as const);
+  const modes = projectSteps.length ? {
+    project: { build: definition.expectedProjectBuild ?? 'PASS', steps: projectSteps },
+    ...(Object.keys(reference).length ? { reference: { build: 'PASS', steps: passingSteps } } : {}),
+    ...(Object.keys(referenceAlt).length ? { 'reference-alt': { build: 'PASS', steps: passingSteps } } : {}),
+    ...(Object.keys(broken).length ? { broken: { build: 'PASS', steps: definition.expectedBrokenSteps ?? passingSteps } } : {}),
+  } : undefined;
   const document = {
     id: definition.id,
     baseline: { id: definition.baselineId },
@@ -189,38 +203,48 @@ export function fixtureDocument(definition: FixtureDefinition, root: string) {
       projectBrowser: 'FAIL',
       referenceBrowser: 'PASS',
       projectFailures: definition.expectedProjectFailures ?? [0],
+      ...(modes ? { modes } : {}),
     } : {
       projectBuild: 'PASS',
-      referenceBuild: 'NOT TESTED',
+      referenceBuild: Object.keys(reference).length ? 'PASS' : 'NOT TESTED',
+      referenceAltBuild: Object.keys(referenceAlt).length ? 'PASS' : 'NOT TESTED',
+      brokenBuild: Object.keys(broken).length ? 'PASS' : 'NOT TESTED',
       projectRegression: 'PASS',
       projectNew: 'FAIL',
-      referenceBrowser: 'NOT TESTED',
+      referenceBrowser: Object.keys(reference).length ? 'PASS' : 'NOT TESTED',
+      referenceAltBrowser: Object.keys(referenceAlt).length ? 'PASS' : 'NOT TESTED',
+      brokenBrowser: Object.keys(broken).length ? 'FAIL' : 'NOT TESTED',
+      ...(modes ? { modes } : {}),
     },
     files: hashes(files),
-    ...(repair ? { referenceFiles: hashes(reference) } : {}),
+    ...(Object.keys(reference).length ? { referenceFiles: hashes(reference) } : {}),
+    ...(Object.keys(referenceAlt).length ? { referenceAltFiles: hashes(referenceAlt) } : {}),
+    ...(Object.keys(broken).length ? { brokenFiles: hashes(broken) } : {}),
   };
-  return { files, reference, document, root };
+  return { files, reference, referenceAlt, broken, document, root };
+}
+
+function writeIfChanged(target: string, content: string): void {
+  mkdirSync(dirname(target), { recursive: true });
+  if (!existsSync(target) || readFileSync(target, 'utf8') !== content) writeFileSync(target, content);
 }
 
 export function writeFixture(definition: FixtureDefinition, fixturesRoot: string): void {
   const root = resolve(fixturesRoot, definition.id);
-  const { files, reference, document } = fixtureDocument(definition, root);
+  const { files, reference, referenceAlt, broken, document } = fixtureDocument(definition, root);
   const fileCount = Object.keys(files).length;
   if (fileCount < 6 || fileCount > 15) throw new Error(`${definition.id}: expected 6..15 project files, got ${fileCount}`);
-  for (const [path, content] of Object.entries(files)) {
-    const target = resolve(root, 'project', path);
-    if (!target.startsWith(`${resolve(root, 'project')}/`)) throw new Error(`${definition.id}: unsafe path ${path}`);
-    mkdirSync(dirname(target), { recursive: true });
-    writeFileSync(target, content);
-  }
-  for (const [path, content] of Object.entries(reference)) {
-    const target = resolve(root, 'reference', path);
-    if (!target.startsWith(`${resolve(root, 'reference')}/`)) throw new Error(`${definition.id}: unsafe reference path ${path}`);
-    mkdirSync(dirname(target), { recursive: true });
-    writeFileSync(target, content);
+  const groups = { project: files, reference, 'reference-alt': referenceAlt, broken } as const;
+  for (const [folder, group] of Object.entries(groups)) {
+    const folderRoot = resolve(root, folder);
+    for (const [path, content] of Object.entries(group)) {
+      const target = resolve(folderRoot, path);
+      if (!target.startsWith(`${folderRoot}/`)) throw new Error(`${definition.id}: unsafe path ${folder}/${path}`);
+      writeIfChanged(target, content);
+    }
   }
   mkdirSync(root, { recursive: true });
-  writeFileSync(join(root, 'fixture.json'), `${JSON.stringify(document, null, 2)}\n`);
+  writeIfChanged(join(root, 'fixture.json'), `${JSON.stringify(document, null, 2)}\n`);
 }
 
 export function allProjectFiles(definition: FixtureDefinition): Record<string, string> {

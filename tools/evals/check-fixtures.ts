@@ -21,11 +21,16 @@ type Fixture = {
   expected: {
     projectBuild: string;
     referenceBuild: string;
+    referenceAltBuild?: string;
+    brokenBuild?: string;
     projectFailures?: number[];
     projectRegression?: string;
     projectNew?: string;
     projectBrowser?: string;
     referenceBrowser?: string;
+    referenceAltBrowser?: string;
+    brokenBrowser?: string;
+    modes?: Partial<Record<'project' | 'reference' | 'reference-alt' | 'broken', { build: string; steps: string[] }>>;
   };
 };
 type Finding = { id: string; status: 'PASS' | 'FAIL'; output: string };
@@ -101,6 +106,35 @@ function testIdErrors(browserCheck: string, projectPaths: string[]): string[] {
   return [...new Set(errors)];
 }
 
+function sequenceErrors(fixture: Fixture, caseItem: Case, browserCheck: string): string[] {
+  const source = readFileSync(browserCheck, 'utf8');
+  if (!/\bsequence\s*:/.test(source)) return [];
+  const errors: string[] = [];
+  if (/getByTestId|data-testid|app-ready/.test(source)) errors.push('sequence must use user-visible locators, not data-testid/app-ready');
+  const modes = fixture.expected.modes;
+  for (const mode of ['project', 'reference', 'reference-alt', 'broken'] as const) {
+    const expectation = modes?.[mode];
+    if (!expectation) { errors.push(`sequence is missing expected mode ${mode}`); continue; }
+    if (expectation.build !== 'PASS') errors.push(`${mode} build must be PASS`);
+    if (expectation.steps.length !== caseItem.checks.length) errors.push(`${mode} steps length differs from cases.json`);
+  }
+  const project = modes?.project?.steps ?? [];
+  caseItem.checks.forEach((check, index) => {
+    const expected = check.regression ? 'PASS' : 'FAIL';
+    if (project[index] !== expected) errors.push(`project step ${index} must be ${expected}`);
+  });
+  for (const mode of ['reference', 'reference-alt'] as const) {
+    const steps = modes?.[mode]?.steps ?? [];
+    steps.forEach((status, index) => { if (status !== 'PASS') errors.push(`${mode} step ${index} must be PASS`); });
+  }
+  const broken = modes?.broken?.steps ?? [];
+  const failures = broken.map((status, index) => ({ status, index })).filter(item => item.status === 'FAIL');
+  const failureIndex = failures[0]?.index;
+  if (failures.length !== 1 || failureIndex === undefined || !caseItem.checks[failureIndex]?.regression) errors.push('broken must have exactly one FAIL in a regression step');
+  broken.forEach((status, index) => { if (status !== 'FAIL' && status !== 'PASS') errors.push(`broken step ${index} has invalid status`); });
+  return errors;
+}
+
 function checkOne(id: string): Finding {
   const errors: string[] = [];
   const fixtureRoot = join(fixturesRoot, id);
@@ -130,11 +164,11 @@ function checkOne(id: string): Finding {
     if (!fixture.expected.projectFailures?.length) errors.push('repair must declare at least one expected project failure');
     if (fixture.expected.referenceBuild !== 'PASS' || fixture.expected.projectBrowser !== 'FAIL' || fixture.expected.referenceBrowser !== 'PASS') errors.push('repair expected states are invalid');
   } else {
-    for (const folder of ['reference', 'reference-alt'] as const) {
+    for (const folder of ['reference', 'reference-alt', 'broken'] as const) {
       const files = walk(join(fixtureRoot, folder));
       if (files.length === 0) errors.push(`edit ${folder} is missing or empty`);
       else {
-        const manifest = folder === 'reference' ? fixture.referenceFiles ?? [] : fixture.referenceAltFiles ?? [];
+        const manifest = folder === 'reference' ? fixture.referenceFiles ?? [] : folder === 'reference-alt' ? fixture.referenceAltFiles ?? [] : fixture.brokenFiles ?? [];
         errors.push(...checkHashes(fixtureRoot, folder, manifest));
         if (manifest.length === 0) errors.push(`edit ${folder} has no manifest hashes`);
       }
@@ -157,7 +191,10 @@ function checkOne(id: string): Finding {
   errors.push(...languageErrors(fixture, projectRoot, projectPaths));
   const browserCheck = join(root, 'tools/evals/browser-checks', `${id}.ts`);
   if (!existsSync(browserCheck)) errors.push('browser-checks file is missing');
-  else errors.push(...testIdErrors(browserCheck, projectPaths));
+  else {
+    errors.push(...testIdErrors(browserCheck, projectPaths));
+    if (fixture.kind === 'edit') errors.push(...sequenceErrors(fixture, caseItem, browserCheck));
+  }
   return { id, status: errors.length ? 'FAIL' : 'PASS', output: errors.length ? errors.join('\n') : `${projectFiles.length} files; hashes, locale, structure and static rules OK` };
 }
 

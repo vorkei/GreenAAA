@@ -9,10 +9,48 @@
   "expectedState": "EDIT_BASELINE_NEW_CHECKS_FAIL",
   "expected": {
     "projectBuild": "PASS",
-    "referenceBuild": "NOT TESTED",
+    "referenceBuild": "PASS",
+    "referenceAltBuild": "PASS",
+    "brokenBuild": "PASS",
     "projectRegression": "PASS",
     "projectNew": "FAIL",
-    "referenceBrowser": "NOT TESTED"
+    "referenceBrowser": "PASS",
+    "referenceAltBrowser": "PASS",
+    "brokenBrowser": "FAIL",
+    "modes": {
+      "project": {
+        "build": "PASS",
+        "steps": [
+          "FAIL",
+          "FAIL",
+          "PASS"
+        ]
+      },
+      "reference": {
+        "build": "PASS",
+        "steps": [
+          "PASS",
+          "PASS",
+          "PASS"
+        ]
+      },
+      "reference-alt": {
+        "build": "PASS",
+        "steps": [
+          "PASS",
+          "PASS",
+          "PASS"
+        ]
+      },
+      "broken": {
+        "build": "PASS",
+        "steps": [
+          "PASS",
+          "PASS",
+          "FAIL"
+        ]
+      }
+    }
   },
   "files": [
     {
@@ -62,6 +100,36 @@
     {
       "path": "vite.config.ts",
       "sha256": "d080d6facdee145b3147a983f07b327b4f70a87c2b94ea5109ef572790b4d5d4"
+    }
+  ],
+  "referenceFiles": [
+    {
+      "path": "src/App.tsx",
+      "sha256": "fc3fdff181e6b34916a5792b71fbc6fdff496728890c4d5b2fc9e01a4d7b3d6c"
+    },
+    {
+      "path": "src/sound.ts",
+      "sha256": "8b44694a031f401b88805d42e21fcd71c6ec63d5c61f63a9ca387a869ee692df"
+    }
+  ],
+  "referenceAltFiles": [
+    {
+      "path": "src/App.tsx",
+      "sha256": "23c6dca161db6736a3539631ed686b2639057994c190e95d07bcf1298f5a4cd0"
+    },
+    {
+      "path": "src/sound.ts",
+      "sha256": "8b44694a031f401b88805d42e21fcd71c6ec63d5c61f63a9ca387a869ee692df"
+    }
+  ],
+  "brokenFiles": [
+    {
+      "path": "src/App.tsx",
+      "sha256": "81b8468be98900efbd3d4dc35039c94f0d060f5553f034fbd0d0afa21dd0fd83"
+    },
+    {
+      "path": "src/sound.ts",
+      "sha256": "8b44694a031f401b88805d42e21fcd71c6ec63d5c61f63a9ca387a869ee692df"
     }
   ]
 }

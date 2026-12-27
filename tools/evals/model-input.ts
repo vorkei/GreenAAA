@@ -22,7 +22,7 @@ export function createModelInput(prompt: string, projectRoot: string): ModelInpu
 }
 
 export function assertModelInputSafe(input: ModelInput, secrets: string[] = []): void {
-  const forbiddenKeys = new Set(['baseline', 'cause', 'checks', 'reference', 'referenceFiles', 'expected', 'expectedState', 'fixture']);
+  const forbiddenKeys = new Set(['baseline', 'cause', 'checks', 'reference', 'referenceFiles', 'reference-alt', 'referenceAlt', 'referenceAltFiles', 'broken', 'brokenFiles', 'expected', 'expectedState', 'fixture']);
   const visit = (value: unknown): void => {
     if (!value || typeof value !== 'object') return;
     for (const [key, child] of Object.entries(value)) {

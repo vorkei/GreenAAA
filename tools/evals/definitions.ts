@@ -1,4 +1,7 @@
 import type { FixtureDefinition } from './fixture-factory';
+import { edit1Broken, edit1Reference, edit1ReferenceAlt } from './solutions/edit-1';
+import { edit9Broken, edit9Reference, edit9ReferenceAlt } from './solutions/edit-9';
+import { edit14Broken, edit14Reference, edit14ReferenceAlt } from './solutions/edit-14';
 
 export const definitions: FixtureDefinition[] = [
   {
@@ -56,6 +59,11 @@ export function App() {
   );
 }
 `,
+    reference: edit1Reference,
+    referenceAlt: edit1ReferenceAlt,
+    broken: edit1Broken,
+    expectedProjectSteps: ['FAIL', 'FAIL', 'PASS'],
+    expectedBrokenSteps: ['PASS', 'PASS', 'FAIL'],
   },
   {
     id: 'edit-2',
@@ -593,6 +601,11 @@ export function App() {
   );
 }
 `,
+    reference: edit9Reference,
+    referenceAlt: edit9ReferenceAlt,
+    broken: edit9Broken,
+    expectedProjectSteps: ['FAIL', 'FAIL', 'PASS'],
+    expectedBrokenSteps: ['PASS', 'PASS', 'FAIL'],
   },
   {
     id: 'edit-10',
@@ -888,6 +901,11 @@ export function App() {
   );
 }
 `,
+    reference: edit14Reference,
+    referenceAlt: edit14ReferenceAlt,
+    broken: edit14Broken,
+    expectedProjectSteps: ['FAIL', 'FAIL', 'PASS'],
+    expectedBrokenSteps: ['PASS', 'PASS', 'FAIL'],
   },
   {
     id: 'edit-15',
