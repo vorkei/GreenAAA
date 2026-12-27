@@ -1085,4 +1085,246 @@ export function App() {
 }
 `,
   },
+  {
+    id: 'edit-19',
+    kind: 'edit',
+    locale: 'en',
+    title: 'Habit streak',
+    baselineId: 'B-habits',
+    types: `export type Habit = { id: string; name: string };\nexport type Completion = { date: string };\n`,
+    data: `import type { Completion, Habit } from './types';\n\nexport const initialHabit: Habit = { id: 'reading', name: 'Reading' };\n\nexport const initialCompletions: Completion[] = [\n  { date: '2026-03-01' },\n  { date: '2026-03-02' },\n];\n`,
+    app: `import { useState } from 'react';
+import type { FormEvent } from 'react';
+import { AppHeader } from './components/AppHeader';
+import { StatusMessage } from './components/StatusMessage';
+import { initialCompletions, initialHabit } from './data';
+import type { Completion } from './types';
+import { usePersistentState } from './usePersistentState';
+
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+function formatDay(iso: string): string {
+  const parts = iso.split('-');
+  return MONTHS[Number(parts[1]) - 1] + ' ' + Number(parts[2]) + ', ' + parts[0];
+}
+
+export function App() {
+  const [completions, setCompletions] = usePersistentState<Completion[]>('eval-edit-19-completions', initialCompletions);
+  const [date, setDate] = useState('2026-03-03');
+  const [message, setMessage] = useState('');
+  const [isError, setIsError] = useState(false);
+
+  function markComplete(event: FormEvent) {
+    event.preventDefault();
+    if (date === '') {
+      setMessage('Pick a date first.');
+      setIsError(true);
+      return;
+    }
+    if (completions.some(item => item.date === date)) {
+      setMessage(formatDay(date) + ' is already marked complete.');
+      setIsError(true);
+      return;
+    }
+    setCompletions([...completions, { date }]);
+    setMessage(formatDay(date) + ' was marked complete.');
+    setIsError(false);
+  }
+
+  const sorted = [...completions].sort((a, b) => a.date.localeCompare(b.date));
+
+  return (
+    <main className="app" data-testid="app-ready">
+      <AppHeader title="Reading habit" />
+      <section className="panel" aria-labelledby="habit-title">
+        <h2 id="habit-title" data-testid="habit-name">{initialHabit.name}</h2>
+        <p className="metric" data-testid="completion-count">Completions: {completions.length}</p>
+        <ul className="list" data-testid="completion-list">
+          {sorted.map(item => (
+            <li key={item.date} data-testid={'completion-' + item.date}>{formatDay(item.date)}</li>
+          ))}
+        </ul>
+      </section>
+      <form className="panel" onSubmit={markComplete}>
+        <h2>Mark a day complete</h2>
+        <div className="row">
+          <div className="field">
+            <label htmlFor="completion-date">Date</label>
+            <input id="completion-date" data-testid="completion-date" type="date" value={date} onChange={event => setDate(event.target.value)} />
+          </div>
+          <button data-testid="add-completion" type="submit">Mark complete</button>
+        </div>
+        <StatusMessage error={isError}>{message}</StatusMessage>
+      </form>
+    </main>
+  );
+}
+`,
+  },
+  {
+    id: 'edit-20',
+    kind: 'edit',
+    locale: 'en',
+    title: 'Recipe units',
+    baselineId: 'B-recipes',
+    types: `export type Recipe = { id: string; name: string; baseServings: number; baseQuantity: number; unit: string };\n`,
+    data: `import type { Recipe } from './types';\n\nexport const initialRecipe: Recipe = { id: 'rice', name: 'Rice', baseServings: 2, baseQuantity: 500, unit: 'grams' };\n`,
+    app: `import { AppHeader } from './components/AppHeader';
+import { initialRecipe } from './data';
+import { usePersistentState } from './usePersistentState';
+
+function formatQuantity(value: number): string {
+  if (Number.isInteger(value)) return String(value);
+  return String(Math.round(value * 100) / 100);
+}
+
+export function App() {
+  const [servings, setServings] = usePersistentState<number>('eval-edit-20-servings', initialRecipe.baseServings);
+  const quantity = initialRecipe.baseQuantity * servings / initialRecipe.baseServings;
+
+  function updateServings(value: string) {
+    const parsed = Number(value);
+    if (Number.isInteger(parsed) && parsed >= 1) {
+      setServings(parsed);
+    }
+  }
+
+  return (
+    <main className="app" data-testid="app-ready">
+      <AppHeader title="Recipe" />
+      <section className="panel" aria-labelledby="recipe-title">
+        <h2 id="recipe-title" data-testid="recipe-name">{initialRecipe.name}</h2>
+        <p data-testid="recipe-servings">Serves {servings}</p>
+        <p className="metric" data-testid="recipe-quantity">{formatQuantity(quantity)} {initialRecipe.unit}</p>
+        <p className="muted" data-testid="recipe-original">Original: {initialRecipe.baseQuantity} {initialRecipe.unit} for {initialRecipe.baseServings} servings</p>
+        <div className="field">
+          <label htmlFor="servings-input">Servings</label>
+          <input id="servings-input" data-testid="servings-input" type="number" min="1" step="1" value={servings} onChange={event => updateServings(event.target.value)} />
+        </div>
+      </section>
+    </main>
+  );
+}
+`,
+  },
+  {
+    id: 'edit-21',
+    kind: 'edit',
+    locale: 'en',
+    title: 'Packing categories',
+    baselineId: 'B-packing',
+    types: `export type PackingItem = { id: string; name: string; packed: boolean };\n`,
+    data: `import type { PackingItem } from './types';\n\nexport const initialItems: PackingItem[] = [\n  { id: 'passport', name: 'Passport', packed: true },\n  { id: 'socks', name: 'Socks', packed: false },\n];\n`,
+    app: `import { AppHeader } from './components/AppHeader';
+import { initialItems } from './data';
+import type { PackingItem } from './types';
+import { usePersistentState } from './usePersistentState';
+
+export function App() {
+  const [items, setItems] = usePersistentState<PackingItem[]>('eval-edit-21-packing', initialItems);
+
+  function togglePacked(id: string) {
+    setItems(items.map(item => item.id === id ? { ...item, packed: !item.packed } : item));
+  }
+
+  const packedCount = items.filter(item => item.packed).length;
+
+  return (
+    <main className="app" data-testid="app-ready">
+      <AppHeader title="Packing list" />
+      <section className="panel" aria-labelledby="packing-title">
+        <h2 id="packing-title">Items</h2>
+        <p className="metric" data-testid="packed-counter">{packedCount} out of {items.length}</p>
+        <ul className="list" data-testid="packing-list">
+          {items.map(item => (
+            <li key={item.id} data-testid={'item-' + item.id}>
+              <div className="field">
+                <label htmlFor={'packed-' + item.id}>{item.name}</label>
+                <input id={'packed-' + item.id} data-testid={'packed-' + item.id} type="checkbox" checked={item.packed} onChange={() => togglePacked(item.id)} />
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </main>
+  );
+}
+`,
+  },
+  {
+    id: 'edit-22',
+    kind: 'edit',
+    locale: 'en',
+    title: 'Pledge progress',
+    baselineId: 'B-pledges',
+    types: `export type Goal = { name: string; target: number };\nexport type Pledge = { id: string; amount: number };\n`,
+    data: `import type { Goal, Pledge } from './types';\n\nexport const initialGoal: Goal = { name: 'Community garden', target: 100 };\n\nexport const initialPledges: Pledge[] = [\n  { id: 'P1', amount: 20 },\n  { id: 'P2', amount: 30 },\n];\n`,
+    app: `import { useState } from 'react';
+import type { FormEvent } from 'react';
+import { AppHeader } from './components/AppHeader';
+import { StatusMessage } from './components/StatusMessage';
+import { initialGoal, initialPledges } from './data';
+import type { Goal, Pledge } from './types';
+import { usePersistentState } from './usePersistentState';
+
+export function App() {
+  const [goal, setGoal] = usePersistentState<Goal>('eval-edit-22-goal', initialGoal);
+  const [pledges, setPledges] = usePersistentState<Pledge[]>('eval-edit-22-pledges', initialPledges);
+  const [target, setTarget] = useState(String(goal.target));
+  const [message, setMessage] = useState('');
+
+  function saveGoal(event: FormEvent) {
+    event.preventDefault();
+    const value = Number(target);
+    if (!Number.isFinite(value) || value <= 0) {
+      setMessage('Enter a positive goal amount.');
+      return;
+    }
+    setGoal({ ...goal, target: value });
+    setMessage('Goal updated to ' + value + '.');
+  }
+
+  function removePledge(id: string) {
+    setPledges(pledges.filter(pledge => pledge.id !== id));
+    setMessage('Pledge ' + id + ' was removed.');
+  }
+
+  const total = pledges.reduce((sum, pledge) => sum + pledge.amount, 0);
+
+  return (
+    <main className="app" data-testid="app-ready">
+      <AppHeader title={goal.name} />
+      <section className="panel" aria-labelledby="goal-title">
+        <h2 id="goal-title">Donation goal</h2>
+        <dl>
+          <div><dt>Goal</dt><dd className="metric" data-testid="goal-amount">{goal.target}</dd></div>
+          <div><dt>Total pledged</dt><dd className="metric" data-testid="pledge-total">{total}</dd></div>
+        </dl>
+        <form onSubmit={saveGoal}>
+          <div className="row">
+            <div className="field">
+              <label htmlFor="goal-input">Goal amount</label>
+              <input id="goal-input" data-testid="goal-input" type="number" min="1" step="1" value={target} onChange={event => setTarget(event.target.value)} />
+            </div>
+            <button data-testid="save-goal" type="submit">Save goal</button>
+          </div>
+        </form>
+      </section>
+      <section className="panel" aria-labelledby="pledges-title">
+        <h2 id="pledges-title">Pledges</h2>
+        <ul className="list" data-testid="pledge-list">
+          {pledges.map(pledge => (
+            <li key={pledge.id} data-testid={'pledge-' + pledge.id}>
+              <p data-testid={'pledge-amount-' + pledge.id}>Pledge {pledge.id}: {pledge.amount}</p>
+              <button data-testid={'remove-' + pledge.id} className="secondary" type="button" onClick={() => removePledge(pledge.id)}>Remove pledge</button>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <StatusMessage>{message}</StatusMessage>
+    </main>
+  );
+}
+`,
+  },
 ];
