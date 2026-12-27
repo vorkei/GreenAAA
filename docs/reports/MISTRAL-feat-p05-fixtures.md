@@ -12,12 +12,13 @@ V repu je 24/40 appiek: `edit-1` až `edit-22`, `repair-1`, `repair-2`. Child pr
 |---|---|---|
 | Existujúce appky | PASS (iba prítomnosť/build) | 22 EDIT + 2 REPAIR; appky sa zatiaľ nemenia |
 | Správnosť EDIT merania | FAIL | Chýbajú `reference/`, `reference-alt/` a dôkaz A–D; user-like lokátory a sekvenčné relácie sa doplnia |
+| Guard pred opravou | PASS (guard zlyhal očakávane) | `tsx tools/evals/check-fixtures.ts --allow-partial` → exit 1, 22/22 EDIT FAIL, 33 neznámych testid; plný log `MISTRAL-guard-before.txt` |
 | Nové appky | STOP | Nepokračovať, kým nie je opravené meranie |
 | P06 | NOT TESTED | Začať až po otvorení PR pre P05 |
 | Merge/deploy/SSH/platená AI | NOT TESTED | Nevykonávalo sa |
 
 ## Ďalší krok
 
-1. Do `check-fixtures.ts` pridať guard na cudzie `data-testid` a chýbajúce EDIT `reference`/`reference-alt`; najprv zaznamenať jeho FAIL na dnešných 22 EDIT.
+1. HOTOVO: guard je pridaný a pred opravou zlyhal na všetkých 22 EDIT; dôkaz je commitnutý v `MISTRAL-guard-before.txt`.
 2. Úplne opraviť vzor `edit-1`, `edit-9`, `edit-14` vrátane A–D, sekvenčných relácií, hodnotových porovnaní, print media a download udalosti; commit/push a zápis na #15.
 3. Potom po štyroch opraviť ostatné hotové EDIT, potom repair-1/2 a až následne zvyšné prípady rovno novým spôsobom. Model input naďalej nesmie obsahovať reference, reference-alt, checks ani cause.

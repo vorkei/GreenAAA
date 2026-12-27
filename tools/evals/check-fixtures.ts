@@ -16,6 +16,8 @@ type Fixture = {
   baseline: { id: string };
   files: { path: string; sha256: string }[];
   referenceFiles?: { path: string; sha256: string }[];
+  referenceAltFiles?: { path: string; sha256: string }[];
+  brokenFiles?: { path: string; sha256: string }[];
   expected: {
     projectBuild: string;
     referenceBuild: string;
@@ -51,7 +53,7 @@ function sha(path: string): string {
   return createHash('sha256').update(readFileSync(path)).digest('hex');
 }
 
-function checkHashes(fixtureRoot: string, folder: 'project' | 'reference', expected: { path: string; sha256: string }[]): string[] {
+function checkHashes(fixtureRoot: string, folder: 'project' | 'reference' | 'reference-alt' | 'broken', expected: { path: string; sha256: string }[]): string[] {
   const errors: string[] = [];
   const directory = join(fixtureRoot, folder);
   const actualPaths = walk(directory).map(path => relative(directory, path).split('\\').join('/')).sort();
@@ -82,6 +84,23 @@ function languageErrors(fixture: Fixture, projectRoot: string, files: string[]):
   return errors;
 }
 
+function testIdErrors(browserCheck: string, projectPaths: string[]): string[] {
+  const source = projectPaths.map(path => readFileSync(path, 'utf8')).join('\n');
+  const exact = new Set<string>();
+  const prefixes = new Set<string>();
+  for (const match of source.matchAll(/data-testid\s*=\s*"([^"]+)"/g)) exact.add(match[1]);
+  for (const match of source.matchAll(/data-testid\s*=\s*\{\s*'([^']+)'\s*\}/g)) exact.add(match[1]);
+  for (const match of source.matchAll(/data-testid\s*=\s*\{\s*'([^']+)'\s*\+/g)) prefixes.add(match[1]);
+  const checkSource = readFileSync(browserCheck, 'utf8');
+  const errors: string[] = [];
+  for (const match of checkSource.matchAll(/getByTestId\(\s*['"]([^'"]+)['"]\s*\)/g)) {
+    const testId = match[1];
+    const covered = exact.has(testId) || [...prefixes].some(prefix => testId.startsWith(prefix));
+    if (!covered) errors.push(`browser-check uses data-testid "${testId}" absent from original project sources`);
+  }
+  return [...new Set(errors)];
+}
+
 function checkOne(id: string): Finding {
   const errors: string[] = [];
   const fixtureRoot = join(fixturesRoot, id);
@@ -110,12 +129,22 @@ function checkOne(id: string): Finding {
     }
     if (!fixture.expected.projectFailures?.length) errors.push('repair must declare at least one expected project failure');
     if (fixture.expected.referenceBuild !== 'PASS' || fixture.expected.projectBrowser !== 'FAIL' || fixture.expected.referenceBrowser !== 'PASS') errors.push('repair expected states are invalid');
-  } else if (existsSync(join(fixtureRoot, 'reference'))) errors.push('edit fixture must not contain reference');
+  } else {
+    for (const folder of ['reference', 'reference-alt'] as const) {
+      const files = walk(join(fixtureRoot, folder));
+      if (files.length === 0) errors.push(`edit ${folder} is missing or empty`);
+      else {
+        const manifest = folder === 'reference' ? fixture.referenceFiles ?? [] : fixture.referenceAltFiles ?? [];
+        errors.push(...checkHashes(fixtureRoot, folder, manifest));
+        if (manifest.length === 0) errors.push(`edit ${folder} has no manifest hashes`);
+      }
+    }
+  }
   if (fixture.kind === 'edit' && (fixture.expected.projectBuild !== 'PASS' || fixture.expected.projectRegression !== 'PASS' || fixture.expected.projectNew !== 'FAIL')) errors.push('edit expected states are invalid');
   const pkg = JSON.parse(readFileSync(join(projectRoot, 'package.json'), 'utf8')) as { dependencies?: unknown; devDependencies?: unknown; scripts?: { build?: string } };
   if (JSON.stringify(pkg.dependencies) !== JSON.stringify(packageVersions.dependencies) || JSON.stringify(pkg.devDependencies) !== JSON.stringify(packageVersions.devDependencies)) errors.push('package versions differ from the common fixture contract');
   if (pkg.scripts?.build !== 'tsc --noEmit && vite build') errors.push('build script differs from shared project config');
-  const allFiles = [...projectPaths, ...walk(join(fixtureRoot, 'reference'))];
+  const allFiles = [...projectPaths, ...walk(join(fixtureRoot, 'reference')), ...walk(join(fixtureRoot, 'reference-alt')), ...walk(join(fixtureRoot, 'broken'))];
   for (const path of allFiles) {
     const content = readFileSync(path, 'utf8');
     const name = relative(fixtureRoot, path).split('\\').join('/');
@@ -128,6 +157,7 @@ function checkOne(id: string): Finding {
   errors.push(...languageErrors(fixture, projectRoot, projectPaths));
   const browserCheck = join(root, 'tools/evals/browser-checks', `${id}.ts`);
   if (!existsSync(browserCheck)) errors.push('browser-checks file is missing');
+  else errors.push(...testIdErrors(browserCheck, projectPaths));
   return { id, status: errors.length ? 'FAIL' : 'PASS', output: errors.length ? errors.join('\n') : `${projectFiles.length} files; hashes, locale, structure and static rules OK` };
 }
 
