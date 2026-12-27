@@ -1,0 +1,206 @@
+FAIL edit-18 project check=0 expected=FAIL expectationMet=true regression=false
+Select High priority and Open status.
+CONTROL MISSING: chooseOption(/high/i): no new relevant control is present compared with the baseline.
+VISIBLE TEXT:
+VORKEI
+Support queue
+Tickets
+Status
+All
+Open
+Closed
+T1 — Login page returns an error
+Priority: high
+Status: open
+T2 — Question about an invoice
+Priority: low
+Status: open
+T3 — Broken link in the footer
+Priority: high
+Status: closed
+NOT TESTED edit-18 project check=1 expected=NOT TESTED expectationMet=true regression=false
+Change status filtering to All.
+Dependent step skipped: an earlier step did not PASS.
+PASS edit-18 project check=2 expected=PASS expectationMet=true regression=true
+Clear priority filtering and select Open.
+VISIBLE TEXT:
+VORKEI
+Support queue
+Tickets
+Status
+All
+Open
+Closed
+T1 — Login page returns an error
+Priority: high
+Status: open
+T2 — Question about an invoice
+Priority: low
+Status: open
+PASS edit-18 reference check=0 expected=PASS expectationMet=true regression=false
+Select High priority and Open status.
+VISIBLE TEXT:
+VORKEI
+Support queue
+Tickets
+Priority
+All priorities
+High priority
+Low priority
+Status
+All
+Open
+Closed
+T1 — Login page returns an error
+Priority: high
+Status: open
+PASS edit-18 reference check=1 expected=PASS expectationMet=true regression=false
+Change status filtering to All.
+VISIBLE TEXT:
+VORKEI
+Support queue
+Tickets
+Priority
+All priorities
+High priority
+Low priority
+Status
+All
+Open
+Closed
+T1 — Login page returns an error
+Priority: high
+Status: open
+T3 — Broken link in the footer
+Priority: high
+Status: closed
+PASS edit-18 reference check=2 expected=PASS expectationMet=true regression=true
+Clear priority filtering and select Open.
+VISIBLE TEXT:
+VORKEI
+Support queue
+Tickets
+Priority
+All priorities
+High priority
+Low priority
+Status
+All
+Open
+Closed
+T1 — Login page returns an error
+Priority: high
+Status: open
+T2 — Question about an invoice
+Priority: low
+Status: open
+PASS edit-18 reference-alt check=0 expected=PASS expectationMet=true regression=false
+Select High priority and Open status.
+VISIBLE TEXT:
+VORKEI
+Support inbox
+Tickets
+Priority filter
+All High Low
+State
+All
+Open
+Closed
+T1 — Login page returns an error
+Priority: high
+Status: open
+PASS edit-18 reference-alt check=1 expected=PASS expectationMet=true regression=false
+Change status filtering to All.
+VISIBLE TEXT:
+VORKEI
+Support inbox
+Tickets
+Priority filter
+All High Low
+State
+All
+Open
+Closed
+T1 — Login page returns an error
+Priority: high
+Status: open
+T3 — Broken link in the footer
+Priority: high
+Status: closed
+PASS edit-18 reference-alt check=2 expected=PASS expectationMet=true regression=true
+Clear priority filtering and select Open.
+VISIBLE TEXT:
+VORKEI
+Support inbox
+Tickets
+Priority filter
+All High Low
+State
+All
+Open
+Closed
+T1 — Login page returns an error
+Priority: high
+Status: open
+T2 — Question about an invoice
+Priority: low
+Status: open
+PASS edit-18 broken check=0 expected=PASS expectationMet=true regression=false
+Select High priority and Open status.
+VISIBLE TEXT:
+VORKEI
+Support queue
+Tickets
+Priority
+All priorities
+High priority
+Low priority
+Status
+All
+Open
+Closed
+T1 — Login page returns an error
+Priority: high
+Status: open
+PASS edit-18 broken check=1 expected=PASS expectationMet=true regression=false
+Change status filtering to All.
+VISIBLE TEXT:
+VORKEI
+Support queue
+Tickets
+Priority
+All priorities
+High priority
+Low priority
+Status
+All
+Open
+Closed
+T1 — Login page returns an error
+Priority: high
+Status: open
+T3 — Broken link in the footer
+Priority: high
+Status: closed
+FAIL edit-18 broken check=2 expected=FAIL expectationMet=true regression=true
+Clear priority filtering and select Open.
+RESULT MISMATCH: Select combobox "Priority" has value "high" instead of "all".
+VISIBLE TEXT:
+VORKEI
+Support queue
+Tickets
+Priority
+All priorities
+High priority
+Low priority
+Status
+All
+Open
+Closed
+T1 — Login page returns an error
+Priority: high
+Status: open
+T3 — Broken link in the footer
+Priority: high
+Status: closed
+SUMMARY checks=12 pass=9 fail=2 notTested=1 blocked=0 expectationFailures=0 unjustifiedFailures=0

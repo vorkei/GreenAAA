@@ -1,0 +1,61 @@
+
+PASS edit-5 project: typecheck=PASS build=PASS expected=PASS expectationMet=true
+tsc --noEmit && vite build (cwd: temporary project copy)
+$ tsc --noEmit
+(no output)
+$ vite build
+vite v6.4.6 building for production...
+transforming...
+✓ 30 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.41 kB │ gzip:  0.28 kB
+dist/assets/index-CrAeJUsq.css    2.06 kB │ gzip:  0.94 kB
+dist/assets/index-DJja7oSe.js   144.76 kB │ gzip: 46.61 kB
+✓ built in 1.04s
+
+PASS edit-5 reference: typecheck=PASS build=PASS expected=PASS expectationMet=true
+tsc --noEmit && vite build (cwd: temporary reference copy)
+$ tsc --noEmit
+(no output)
+$ vite build
+vite v6.4.6 building for production...
+transforming...
+✓ 30 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.41 kB │ gzip:  0.28 kB
+dist/assets/index-CrAeJUsq.css    2.06 kB │ gzip:  0.94 kB
+dist/assets/index-DCrwLXJ9.js   145.12 kB │ gzip: 46.77 kB
+✓ built in 1.14s
+
+PASS edit-5 reference-alt: typecheck=PASS build=PASS expected=PASS expectationMet=true
+tsc --noEmit && vite build (cwd: temporary reference-alt copy)
+$ tsc --noEmit
+(no output)
+$ vite build
+vite v6.4.6 building for production...
+transforming...
+✓ 30 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.41 kB │ gzip:  0.28 kB
+dist/assets/index-CrAeJUsq.css    2.06 kB │ gzip:  0.94 kB
+dist/assets/index-7Ebyg4W5.js   145.10 kB │ gzip: 46.74 kB
+✓ built in 1.03s
+
+PASS edit-5 broken: typecheck=PASS build=PASS expected=PASS expectationMet=true
+tsc --noEmit && vite build (cwd: temporary broken copy)
+$ tsc --noEmit
+(no output)
+$ vite build
+vite v6.4.6 building for production...
+transforming...
+✓ 29 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.41 kB │ gzip:  0.28 kB
+dist/assets/index-CrAeJUsq.css    2.06 kB │ gzip:  0.94 kB
+dist/assets/index-D5RPQtMe.js   144.87 kB │ gzip: 46.67 kB
+✓ built in 1.06s
+SUMMARY builds=4 pass=4 fail=0 notTested=0 blocked=0 expectationFailures=0

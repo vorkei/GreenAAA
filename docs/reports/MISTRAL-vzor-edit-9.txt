@@ -1,0 +1,219 @@
+PASS edit-9 project check=0 actual=FAIL expected=FAIL regression=false
+Otvor tlačový náhľad O1.
+expect(locator).toBeVisible() failed
+
+Locator: getByRole('button', { name: /((tlač|print|náhľad|preview|doklad).*O1|O1.*(tlač|print|náhľad|preview|doklad))/i }).first()
+Expected: visible
+Timeout: 5000ms
+Error: element(s) not found
+
+Call log:
+  - Expect "toBeVisible" getByRole('button', { name: /((tlač|print|náhľad|preview|doklad).*O1|O1.*(tlač|print|náhľad|preview|doklad))/i }).first() with timeout 5000ms
+  - waiting for getByRole('button', { name: /((tlač|print|náhľad|preview|doklad).*O1|O1.*(tlač|print|náhľad|preview|doklad))/i }).first()
+
+VISIBLE TEXT:
+VORKEI
+Objednávky
+Zoznam objednávok
+Objednávka O1
+Stav: Prijatá
+2 × Stolička po 25.00 € — 50.00 €
+Spolu: 50.00 €
+Označiť ako vybavenú
+Objednávka O2
+Stav: Prijatá
+1 × Stôl po 80.00 € — 80.00 €
+Spolu: 80.00 €
+Označiť ako vybavenú
+PASS edit-9 project check=1 actual=FAIL expected=FAIL regression=false
+Skontroluj tlačovú podobu O1.
+expect(locator).toBeVisible() failed
+
+Locator: getByRole('region', { name: /((tlač|print|náhľad|preview).*O1|O1.*(tlač|print|náhľad|preview)|doklad O1 na tlač)/i })
+Expected: visible
+Timeout: 5000ms
+Error: element(s) not found
+
+Call log:
+  - Expect "toBeVisible" getByRole('region', { name: /((tlač|print|náhľad|preview).*O1|O1.*(tlač|print|náhľad|preview)|doklad O1 na tlač)/i }) with timeout 5000ms
+  - waiting for getByRole('region', { name: /((tlač|print|náhľad|preview).*O1|O1.*(tlač|print|náhľad|preview)|doklad O1 na tlač)/i })
+
+VISIBLE TEXT:
+VORKEI
+Objednávky
+Zoznam objednávok
+Objednávka O1
+Stav: Prijatá
+2 × Stolička po 25.00 € — 50.00 €
+Spolu: 50.00 €
+Označiť ako vybavenú
+Objednávka O2
+Stav: Prijatá
+1 × Stôl po 80.00 € — 80.00 €
+Spolu: 80.00 €
+Označiť ako vybavenú
+PASS edit-9 project check=2 actual=PASS expected=PASS regression=true
+Zatvor náhľad a zmeň stav O2 na Vybavená.
+VISIBLE TEXT:
+VORKEI
+Objednávky
+Zoznam objednávok
+Objednávka O1
+Stav: Prijatá
+2 × Stolička po 25.00 € — 50.00 €
+Spolu: 50.00 €
+Označiť ako vybavenú
+Objednávka O2
+Stav: Vybavená
+1 × Stôl po 80.00 € — 80.00 €
+Spolu: 80.00 €
+Objednávka O2 je vybavená.
+PASS edit-9 reference check=0 actual=PASS expected=PASS regression=false
+Otvor tlačový náhľad O1.
+VISIBLE TEXT:
+VORKEI
+Objednávky
+Zoznam objednávok
+Objednávka O1
+Stav: Prijatá
+2 × Stolička po 25 € — 50 €
+Spolu: 50 €
+Tlačový náhľad O1Dokončiť objednávku
+Objednávka O2
+Stav: Prijatá
+1 × Stôl po 80 € — 80 €
+Spolu: 80 €
+Tlačový náhľad O2Dokončiť objednávku
+Tlačový náhľad O1
+Zatvoriť náhľad
+Stav: Prijatá
+2 × Stolička — 50 €
+Spolu: 50 €
+PASS edit-9 reference check=1 actual=PASS expected=PASS regression=false
+Skontroluj tlačovú podobu O1.
+VISIBLE TEXT:
+Tlačový náhľad O1
+Stav: Prijatá
+2 × Stolička — 50 €
+Spolu: 50 €
+PASS edit-9 reference check=2 actual=PASS expected=PASS regression=true
+Zatvor náhľad a zmeň stav O2 na Vybavená.
+VISIBLE TEXT:
+VORKEI
+Objednávky
+Zoznam objednávok
+Objednávka O1
+Stav: Prijatá
+2 × Stolička po 25 € — 50 €
+Spolu: 50 €
+Tlačový náhľad O1Dokončiť objednávku
+Objednávka O2
+Stav: Vybavená
+1 × Stôl po 80 € — 80 €
+Spolu: 80 €
+Tlačový náhľad O2
+Objednávka O2 je vybavená.
+PASS edit-9 reference-alt check=0 actual=PASS expected=PASS regression=false
+Otvor tlačový náhľad O1.
+VISIBLE TEXT:
+VORKEI
+Doklady
+Prijaté doklady
+Doklad O1
+Stav: Nová
+2× Stolička — 50,00 €
+Celkom: 50,00 €
+Zobraziť doklad O1Zmeniť stav O1
+Doklad O2
+Stav: Nová
+1× Stôl — 80,00 €
+Celkom: 80,00 €
+Zobraziť doklad O2Zmeniť stav O2
+Doklad O1 na tlač
+Späť
+Stav: Nová
+2× Stolička — 50,00 €
+Celkom: 50,00 €
+PASS edit-9 reference-alt check=1 actual=PASS expected=PASS regression=false
+Skontroluj tlačovú podobu O1.
+VISIBLE TEXT:
+Doklad O1 na tlač
+Stav: Nová
+2× Stolička — 50,00 €
+Celkom: 50,00 €
+PASS edit-9 reference-alt check=2 actual=PASS expected=PASS regression=true
+Zatvor náhľad a zmeň stav O2 na Vybavená.
+VISIBLE TEXT:
+VORKEI
+Doklady
+Prijaté doklady
+Doklad O1
+Stav: Nová
+2× Stolička — 50,00 €
+Celkom: 50,00 €
+Zobraziť doklad O1Zmeniť stav O1
+Doklad O2
+Stav: Hotovo
+1× Stôl — 80,00 €
+Celkom: 80,00 €
+Zobraziť doklad O2
+Stav dokladu O2 je Hotovo.
+PASS edit-9 broken check=0 actual=PASS expected=PASS regression=false
+Otvor tlačový náhľad O1.
+VISIBLE TEXT:
+VORKEI
+Objednávky
+Zoznam objednávok
+Objednávka O1
+Stav: Prijatá
+2 × Stolička po 25 € — 50 €
+Spolu: 50 €
+Tlačový náhľad O1Dokončiť objednávku
+Objednávka O2
+Stav: Prijatá
+1 × Stôl po 80 € — 80 €
+Spolu: 80 €
+Tlačový náhľad O2Dokončiť objednávku
+Tlačový náhľad O1
+Zatvoriť náhľad
+Stav: Prijatá
+2 × Stolička — 50 €
+Spolu: 50 €
+PASS edit-9 broken check=1 actual=PASS expected=PASS regression=false
+Skontroluj tlačovú podobu O1.
+VISIBLE TEXT:
+Tlačový náhľad O1
+Stav: Prijatá
+2 × Stolička — 50 €
+Spolu: 50 €
+PASS edit-9 broken check=2 actual=FAIL expected=FAIL regression=true
+Zatvor náhľad a zmeň stav O2 na Vybavená.
+expect(locator).toContainText(expected) failed
+
+Locator: getByText(/O2/).first().locator('xpath=ancestor::*[self::li or self::article][1]')
+Expected pattern: /Vybavená|Hotovo|Completed|Done/i
+Received string:  "Objednávka O2Stav: Prijatá1 × Stôl po 80 € — 80 €Spolu: 80 €Tlačový náhľad O2Dokončiť objednávku"
+Timeout: 5000ms
+
+Call log:
+  - Expect "toContainText" getByText(/O2/).first().locator('xpath=ancestor::*[self::li or self::article][1]') with timeout 5000ms
+  - waiting for getByText(/O2/).first().locator('xpath=ancestor::*[self::li or self::article][1]')
+    14 × locator resolved to <li>…</li>
+       - unexpected value "Objednávka O2Stav: Prijatá1 × Stôl po 80 € — 80 €Spolu: 80 €Tlačový náhľad O2Dokončiť objednávku"
+
+VISIBLE TEXT:
+VORKEI
+Objednávky
+Zoznam objednávok
+Objednávka O1
+Stav: Prijatá
+2 × Stolička po 25 € — 50 €
+Spolu: 50 €
+Tlačový náhľad O1Dokončiť objednávku
+Objednávka O2
+Stav: Prijatá
+1 × Stôl po 80 € — 80 €
+Spolu: 80 €
+Tlačový náhľad O2Dokončiť objednávku
+Objednávka O2 je vybavená.
+SUMMARY checks=12 expectationFailures=0 notTested=0

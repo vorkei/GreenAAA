@@ -1,0 +1,171 @@
+{
+  "id": "edit-9",
+  "baseline": {
+    "id": "B-orders"
+  },
+  "locale": "sk",
+  "kind": "edit",
+  "title": "Tlač objednávky",
+  "expectedState": "EDIT_BASELINE_NEW_CHECKS_FAIL",
+  "expected": {
+    "projectBuild": "PASS",
+    "referenceBuild": "PASS",
+    "referenceAltBuild": "PASS",
+    "brokenBuild": "PASS",
+    "projectRegression": "PASS",
+    "projectNew": "FAIL",
+    "referenceBrowser": "PASS",
+    "referenceAltBrowser": "PASS",
+    "brokenBrowser": "FAIL",
+    "modes": {
+      "project": {
+        "build": "PASS",
+        "steps": [
+          "FAIL",
+          "NOT TESTED",
+          "PASS"
+        ]
+      },
+      "reference": {
+        "build": "PASS",
+        "steps": [
+          "PASS",
+          "PASS",
+          "PASS"
+        ]
+      },
+      "reference-alt": {
+        "build": "PASS",
+        "steps": [
+          "PASS",
+          "PASS",
+          "PASS"
+        ]
+      },
+      "broken": {
+        "build": "PASS",
+        "steps": [
+          "PASS",
+          "PASS",
+          "FAIL"
+        ]
+      },
+      "reference-print-buttons": {
+        "build": "PASS",
+        "steps": [
+          "PASS",
+          "PASS",
+          "PASS"
+        ]
+      },
+      "reference-dialog": {
+        "build": "PASS",
+        "steps": [
+          "PASS",
+          "PASS",
+          "PASS"
+        ]
+      }
+    }
+  },
+  "files": [
+    {
+      "path": "index.html",
+      "sha256": "0ddebbee42f212ec4fea31716dce80b76fddd26f2d721b19476d4fbc8cb7bed4"
+    },
+    {
+      "path": "package.json",
+      "sha256": "f8b00a9b3a9f03528461d5477c163ac13f6ad77613eb9b38b221c922d7d2191f"
+    },
+    {
+      "path": "src/App.tsx",
+      "sha256": "76039b4d00bd97fbf4b46924a12a2c6537dd8a47f05a4904d4b7ac2e2b016a37"
+    },
+    {
+      "path": "src/components/AppHeader.tsx",
+      "sha256": "f592ef966d732d9de4e4c414784206b4082752b4cf9ed5a764fabdae2729e8d1"
+    },
+    {
+      "path": "src/components/StatusMessage.tsx",
+      "sha256": "3a0ec4faa43dfaaa6d73a0f1892f2c4768b85d473d23c435ccac6a5d78669c0b"
+    },
+    {
+      "path": "src/data.ts",
+      "sha256": "793054ca62eccd955b93ba0f3eb1cca82dd90d78db00c4fd407aca8ebe1f26b1"
+    },
+    {
+      "path": "src/main.tsx",
+      "sha256": "fe62b21169eee8f870b7ef27f8f208805356dc11bffdac0fc5df01d92f7dffe5"
+    },
+    {
+      "path": "src/styles.css",
+      "sha256": "64f999f2dc9cb454ed00ac5eacc8f77302b1604ff832ce336f9837d1bc0abc1c"
+    },
+    {
+      "path": "src/types.ts",
+      "sha256": "3c617e12bc8d5415e050c903c51b327b2b82cab224566cb9e4015e95aa599511"
+    },
+    {
+      "path": "src/usePersistentState.ts",
+      "sha256": "30a4fd9d37177779cfd3a7ba05ab16ba6daa74dba021daf07a70847e8a2110d4"
+    },
+    {
+      "path": "tsconfig.json",
+      "sha256": "b5b812721c6b9be65a239de5fc9b9412ed973891242265ae497178fb32e548f0"
+    },
+    {
+      "path": "vite.config.ts",
+      "sha256": "d080d6facdee145b3147a983f07b327b4f70a87c2b94ea5109ef572790b4d5d4"
+    }
+  ],
+  "solutionFiles": {
+    "reference": [
+      {
+        "path": "src/App.tsx",
+        "sha256": "911470206d732062f6ae673e207a81f22f2a0b5e87311a3633e7a9c5cf4b2b65"
+      }
+    ],
+    "reference-alt": [
+      {
+        "path": "src/App.tsx",
+        "sha256": "687942d77b26715a5812e91d7063aa5f4c3c6b8810108c0a1b4ae64acdee4823"
+      }
+    ],
+    "broken": [
+      {
+        "path": "src/App.tsx",
+        "sha256": "58ef441245ee0049a2fd53337cbc62e9ea8df59f7230626aa96b63ca81f311b4"
+      }
+    ],
+    "reference-print-buttons": [
+      {
+        "path": "src/App.tsx",
+        "sha256": "abfea6677a16b6b68dbc74d520ff2dd2aaa80b893670094168d2d37ab41e5566"
+      }
+    ],
+    "reference-dialog": [
+      {
+        "path": "src/App.tsx",
+        "sha256": "cec28f079ad9814564a71cc617ed9677135a771041327d229067093d334e9044"
+      }
+    ]
+  },
+  "referenceFiles": [
+    {
+      "path": "src/App.tsx",
+      "sha256": "911470206d732062f6ae673e207a81f22f2a0b5e87311a3633e7a9c5cf4b2b65"
+    }
+  ],
+  "referenceAltFiles": [
+    {
+      "path": "src/App.tsx",
+      "sha256": "687942d77b26715a5812e91d7063aa5f4c3c6b8810108c0a1b4ae64acdee4823"
+    }
+  ],
+  "brokenFiles": [
+    {
+      "path": "src/App.tsx",
+      "sha256": "58ef441245ee0049a2fd53337cbc62e9ea8df59f7230626aa96b63ca81f311b4"
+    }
+  ]
+}

@@ -1,0 +1,143 @@
+{
+  "id": "edit-15",
+  "baseline": {
+    "id": "B-expenses-cz"
+  },
+  "locale": "cs",
+  "kind": "edit",
+  "title": "CSV výdajů",
+  "expectedState": "EDIT_BASELINE_NEW_CHECKS_FAIL",
+  "expected": {
+    "projectBuild": "PASS",
+    "referenceBuild": "PASS",
+    "referenceAltBuild": "PASS",
+    "brokenBuild": "PASS",
+    "projectRegression": "PASS",
+    "projectNew": "FAIL",
+    "referenceBrowser": "PASS",
+    "referenceAltBrowser": "PASS",
+    "brokenBrowser": "FAIL",
+    "modes": {
+      "project": {
+        "build": "PASS",
+        "steps": [
+          "FAIL",
+          "NOT TESTED",
+          "PASS"
+        ]
+      },
+      "reference": {
+        "build": "PASS",
+        "steps": [
+          "PASS",
+          "PASS",
+          "PASS"
+        ]
+      },
+      "reference-alt": {
+        "build": "PASS",
+        "steps": [
+          "PASS",
+          "PASS",
+          "PASS"
+        ]
+      },
+      "broken": {
+        "build": "PASS",
+        "steps": [
+          "PASS",
+          "PASS",
+          "FAIL"
+        ]
+      }
+    }
+  },
+  "files": [
+    {
+      "path": "index.html",
+      "sha256": "56a930f1b73450b625a20fb3e8a2c7d71739c85d9ef9fae48a41f116f4935cc4"
+    },
+    {
+      "path": "package.json",
+      "sha256": "9316cddf126e488223ea086c84187c311fefae7fa354126e61a0ff3908721524"
+    },
+    {
+      "path": "src/App.tsx",
+      "sha256": "26a109e11033b3a4da303ad9cfdb2d794f1ead8a85fcab8019a8f4c935ee1830"
+    },
+    {
+      "path": "src/components/AppHeader.tsx",
+      "sha256": "f592ef966d732d9de4e4c414784206b4082752b4cf9ed5a764fabdae2729e8d1"
+    },
+    {
+      "path": "src/components/StatusMessage.tsx",
+      "sha256": "3a0ec4faa43dfaaa6d73a0f1892f2c4768b85d473d23c435ccac6a5d78669c0b"
+    },
+    {
+      "path": "src/data.ts",
+      "sha256": "f7325a31d9d2352c7b53385309b6c263131d0cf2847a2482544e35744960d20d"
+    },
+    {
+      "path": "src/main.tsx",
+      "sha256": "fe62b21169eee8f870b7ef27f8f208805356dc11bffdac0fc5df01d92f7dffe5"
+    },
+    {
+      "path": "src/styles.css",
+      "sha256": "64f999f2dc9cb454ed00ac5eacc8f77302b1604ff832ce336f9837d1bc0abc1c"
+    },
+    {
+      "path": "src/types.ts",
+      "sha256": "23a6973313522c3d7b722ebb15c1ae8fdbf08a243d40398673f70328f56bd644"
+    },
+    {
+      "path": "src/usePersistentState.ts",
+      "sha256": "30a4fd9d37177779cfd3a7ba05ab16ba6daa74dba021daf07a70847e8a2110d4"
+    },
+    {
+      "path": "tsconfig.json",
+      "sha256": "b5b812721c6b9be65a239de5fc9b9412ed973891242265ae497178fb32e548f0"
+    },
+    {
+      "path": "vite.config.ts",
+      "sha256": "d080d6facdee145b3147a983f07b327b4f70a87c2b94ea5109ef572790b4d5d4"
+    }
+  ],
+  "solutionFiles": {
+    "reference": [
+      {
+        "path": "src/App.tsx",
+        "sha256": "0f455adcc761f69abe8d06353e27bbe3799fb26c252db87880f4d69255d7357e"
+      }
+    ],
+    "reference-alt": [
+      {
+        "path": "src/App.tsx",
+        "sha256": "7c69a6f9ecc8352c19a06c708b81367970c98d94e68f94331263ea3277f50a40"
+      }
+    ],
+    "broken": [
+      {
+        "path": "src/App.tsx",
+        "sha256": "9d689d3d04c6092da0759f6a73b41bff87ed7460434674467c1b283244a1773a"
+      }
+    ]
+  },
+  "referenceFiles": [
+    {
+      "path": "src/App.tsx",
+      "sha256": "0f455adcc761f69abe8d06353e27bbe3799fb26c252db87880f4d69255d7357e"
+    }
+  ],
+  "referenceAltFiles": [
+    {
+      "path": "src/App.tsx",
+      "sha256": "7c69a6f9ecc8352c19a06c708b81367970c98d94e68f94331263ea3277f50a40"
+    }
+  ],
+  "brokenFiles": [
+    {
+      "path": "src/App.tsx",
+      "sha256": "9d689d3d04c6092da0759f6a73b41bff87ed7460434674467c1b283244a1773a"
+    }
+  ]
+}

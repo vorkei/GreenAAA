@@ -1,0 +1,38 @@
+import { useState } from 'react';
+import { AppHeader } from './components/AppHeader';
+import { initialExpenses } from './data';
+
+function formatCzk(amount: number): string {
+  return amount.toFixed(2).replace('.', ',') + ' Kč';
+}
+
+export function App() {
+  const [category, setCategory] = useState('all');
+  const visible = category === 'all' ? initialExpenses : initialExpenses.filter(expense => expense.category === category);
+  const total = initialExpenses.reduce((sum, expense) => sum + expense.amount, 0);
+  const csv = ['name,category,amount', ...initialExpenses.map(expense => '"' + expense.name + '","' + expense.category + '",' + expense.amount.toFixed(2))].join(String.fromCharCode(10));
+
+  const csvUrl = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+
+  return (
+    <main className="app">
+      <AppHeader title="Přehled výdajů" />
+      <section className="panel" aria-labelledby="expenses-title">
+        <h2 id="expenses-title">Výdaje</h2>
+        <div className="field">
+          <label htmlFor="category-filter">Kategorie</label>
+          <select id="category-filter" value={category} onChange={event => setCategory(event.target.value)}>
+            <option value="all">Všechny kategorie</option>
+            <option value="Materiál">Materiál</option>
+            <option value="Doprava">Doprava</option>
+          </select>
+        </div>
+        <ul className="list">
+          {visible.map(expense => <li key={expense.id}>{expense.name} — {expense.category} — {formatCzk(expense.amount)}</li>)}
+        </ul>
+        <p className="metric">Celkem: {formatCzk(total)}</p>
+        <a href={csvUrl} download="expenses-export.csv">Exportovat výdaje CSV</a>
+      </section>
+    </main>
+  );
+}

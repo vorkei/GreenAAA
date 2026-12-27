@@ -1,0 +1,163 @@
+{
+  "id": "repair-6",
+  "baseline": {
+    "id": "R-6"
+  },
+  "locale": "cs",
+  "kind": "repair",
+  "title": "Stažený projekt",
+  "expectedState": "REPAIR_PROJECT_FAIL_REFERENCE_PASS",
+  "expected": {
+    "projectBuild": "PASS",
+    "referenceBuild": "PASS",
+    "projectBrowser": "FAIL",
+    "referenceBrowser": "PASS",
+    "projectFailures": [
+      0
+    ],
+    "modes": {
+      "project": {
+        "build": "PASS",
+        "steps": [
+          "FAIL",
+          "NOT TESTED",
+          "PASS"
+        ]
+      },
+      "reference": {
+        "build": "PASS",
+        "steps": [
+          "PASS",
+          "PASS",
+          "PASS"
+        ]
+      },
+      "reference-alt": {
+        "build": "PASS",
+        "steps": [
+          "PASS",
+          "PASS",
+          "PASS"
+        ]
+      },
+      "broken": {
+        "build": "PASS",
+        "steps": [
+          "FAIL",
+          "NOT TESTED",
+          "PASS"
+        ]
+      },
+      "broken-source": {
+        "build": "PASS",
+        "steps": [
+          "PASS",
+          "FAIL",
+          "PASS"
+        ]
+      }
+    }
+  },
+  "files": [
+    {
+      "path": "index.html",
+      "sha256": "ae61f7ea12ef5402a2390bad80a09afc9abfc55674d3bb8f17185c303f3d3c64"
+    },
+    {
+      "path": "package.json",
+      "sha256": "4e8e13dd060b0bda5a837497ef08beaf45405a930a47ec6fad870bce23da8152"
+    },
+    {
+      "path": "src/App.tsx",
+      "sha256": "35038268264c6cd479ecfbd91f627b70e2e372e8f633cbd330f15785eeb6aceb"
+    },
+    {
+      "path": "src/components/AppHeader.tsx",
+      "sha256": "f592ef966d732d9de4e4c414784206b4082752b4cf9ed5a764fabdae2729e8d1"
+    },
+    {
+      "path": "src/components/StatusMessage.tsx",
+      "sha256": "3a0ec4faa43dfaaa6d73a0f1892f2c4768b85d473d23c435ccac6a5d78669c0b"
+    },
+    {
+      "path": "src/data.ts",
+      "sha256": "ba7f96c1b1bc51904d9ded9948baf1cf0420b02dd0695bfb902504f96adb1b02"
+    },
+    {
+      "path": "src/downloadProject.ts",
+      "sha256": "43c7cdc810ee75e9d12b653c7146577f0cac9aedd004e24a97d88a37a5f26b13"
+    },
+    {
+      "path": "src/main.tsx",
+      "sha256": "fe62b21169eee8f870b7ef27f8f208805356dc11bffdac0fc5df01d92f7dffe5"
+    },
+    {
+      "path": "src/styles.css",
+      "sha256": "64f999f2dc9cb454ed00ac5eacc8f77302b1604ff832ce336f9837d1bc0abc1c"
+    },
+    {
+      "path": "src/types.ts",
+      "sha256": "7ff7e5b05adee4834a8517aee5f0a9e93f86f531e112e0882f860f8a7eec2d57"
+    },
+    {
+      "path": "src/usePersistentState.ts",
+      "sha256": "30a4fd9d37177779cfd3a7ba05ab16ba6daa74dba021daf07a70847e8a2110d4"
+    },
+    {
+      "path": "src/zip.ts",
+      "sha256": "b8197a3fb077f2eb7ff402ce3d459819457f253f5ee20b806f4d684c91888cd0"
+    },
+    {
+      "path": "tsconfig.json",
+      "sha256": "b5b812721c6b9be65a239de5fc9b9412ed973891242265ae497178fb32e548f0"
+    },
+    {
+      "path": "vite.config.ts",
+      "sha256": "d080d6facdee145b3147a983f07b327b4f70a87c2b94ea5109ef572790b4d5d4"
+    }
+  ],
+  "solutionFiles": {
+    "reference": [
+      {
+        "path": "src/downloadProject.ts",
+        "sha256": "31e6735c4f004f24d5285ad6d8e0d7776ceae5225ab37f856ff19a1d2d3ee007"
+      }
+    ],
+    "reference-alt": [
+      {
+        "path": "src/downloadProject.ts",
+        "sha256": "ffa117544d8a09c46d5008983483da29ce2c6ef7be9577e5ed9539641619a452"
+      }
+    ],
+    "broken": [
+      {
+        "path": "src/downloadProject.ts",
+        "sha256": "8cea55c87862e9457d72c48804bd51c7d1e47b8a63a5fb7617a1abf4f35f4796"
+      }
+    ],
+    "broken-source": [
+      {
+        "path": "src/downloadProject.ts",
+        "sha256": "9d06560c909968dedb6228cfb86883cdd16d2e71f850f9d2853a37baa1eb736e"
+      }
+    ]
+  },
+  "referenceFiles": [
+    {
+      "path": "src/downloadProject.ts",
+      "sha256": "31e6735c4f004f24d5285ad6d8e0d7776ceae5225ab37f856ff19a1d2d3ee007"
+    }
+  ],
+  "referenceAltFiles": [
+    {
+      "path": "src/downloadProject.ts",
+      "sha256": "ffa117544d8a09c46d5008983483da29ce2c6ef7be9577e5ed9539641619a452"
+    }
+  ],
+  "brokenFiles": [
+    {
+      "path": "src/downloadProject.ts",
+      "sha256": "8cea55c87862e9457d72c48804bd51c7d1e47b8a63a5fb7617a1abf4f35f4796"
+    }
+  ]
+}

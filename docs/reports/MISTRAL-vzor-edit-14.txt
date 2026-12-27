@@ -1,0 +1,160 @@
+PASS edit-14 project check=0 actual=FAIL expected=FAIL regression=false
+Vypni zvuk a spusť desetiminutovou přestávku.
+expect(locator).toBeVisible() failed
+
+Locator: getByRole('button', { name: /zvuk|sound/i }).or(getByRole('switch', { name: /zvuk|sound/i })).or(getByRole('checkbox', { name: /zvuk|sound/i })).first()
+Expected: visible
+Timeout: 5000ms
+Error: element(s) not found
+
+Call log:
+  - Expect "toBeVisible" getByRole('button', { name: /zvuk|sound/i }).or(getByRole('switch', { name: /zvuk|sound/i })).or(getByRole('checkbox', { name: /zvuk|sound/i })).first() with timeout 5000ms
+  - waiting for getByRole('button', { name: /zvuk|sound/i }).or(getByRole('switch', { name: /zvuk|sound/i })).or(getByRole('checkbox', { name: /zvuk|sound/i })).first()
+
+VISIBLE TEXT:
+VORKEI
+Přestávka
+Zbývá 10 minut
+Připravená
+Spustit přestávku
+Oznámení
+PASS edit-14 project check=1 actual=FAIL expected=FAIL regression=false
+Posuň čas o 11 minut.
+expect(received).toMatch(expected)
+
+Expected pattern: /vypnut|muted|off/i
+Received string:  "VORKEI
+Přestávka
+Zbývá 10 minut
+Připravená
+Spustit přestávku
+Oznámení"
+
+Call Log:
+- Timeout 5000ms exceeded while waiting on the predicate
+VISIBLE TEXT:
+VORKEI
+Přestávka
+Zbývá 10 minut
+Připravená
+Spustit přestávku
+Oznámení
+PASS edit-14 project check=2 actual=PASS expected=PASS regression=true
+Obnov stránku po dokončení.
+VISIBLE TEXT:
+VORKEI
+Přestávka
+Zbývá 0 minut
+Dokončená
+Spustit přestávku
+Oznámení
+Přestávka skončila.
+PASS edit-14 reference check=0 actual=PASS expected=PASS regression=false
+Vypni zvuk a spusť desetiminutovou přestávku.
+VISIBLE TEXT:
+VORKEI
+Přestávka
+Zbývá 10 minut
+Probíhá
+Zvuk: vypnutý
+Spustit přestávku
+Oznámení
+PASS edit-14 reference check=1 actual=PASS expected=PASS regression=false
+Posuň čas o 11 minut.
+VISIBLE TEXT:
+VORKEI
+Přestávka
+Zbývá 0 minut
+Dokončená
+Zvuk: vypnutý
+Spustit přestávku
+Oznámení
+Přestávka skončila.
+PASS edit-14 reference check=2 actual=PASS expected=PASS regression=true
+Obnov stránku po dokončení.
+VISIBLE TEXT:
+VORKEI
+Přestávka
+Zbývá 0 minut
+Dokončená
+Zvuk: vypnutý
+Spustit přestávku
+Oznámení
+Přestávka skončila.
+PASS edit-14 reference-alt check=0 actual=PASS expected=PASS regression=false
+Vypni zvuk a spusť desetiminutovou přestávku.
+VISIBLE TEXT:
+VORKEI
+Odpočinek
+Zbývá 10 minut
+Probíhá
+Zvuk je vypnutý
+Spustit odpočinek
+Historie oznámení
+PASS edit-14 reference-alt check=1 actual=PASS expected=PASS regression=false
+Posuň čas o 11 minut.
+VISIBLE TEXT:
+VORKEI
+Odpočinek
+Zbývá 0 minut
+Dokončená
+Zvuk je vypnutý
+Spustit odpočinek
+Historie oznámení
+Konec přestávky.
+PASS edit-14 reference-alt check=2 actual=PASS expected=PASS regression=true
+Obnov stránku po dokončení.
+VISIBLE TEXT:
+VORKEI
+Odpočinek
+Zbývá 0 minut
+Dokončená
+Zvuk je vypnutý
+Spustit odpočinek
+Historie oznámení
+Konec přestávky.
+PASS edit-14 broken check=0 actual=PASS expected=PASS regression=false
+Vypni zvuk a spusť desetiminutovou přestávku.
+VISIBLE TEXT:
+VORKEI
+Přestávka
+Zbývá 10 minut
+Probíhá
+Zvuk: vypnutý
+Spustit přestávku
+Oznámení
+PASS edit-14 broken check=1 actual=PASS expected=PASS regression=false
+Posuň čas o 11 minut.
+VISIBLE TEXT:
+VORKEI
+Přestávka
+Zbývá 0 minut
+Dokončená
+Zvuk: vypnutý
+Spustit přestávku
+Oznámení
+Přestávka skončila.
+PASS edit-14 broken check=2 actual=FAIL expected=FAIL regression=true
+Obnov stránku po dokončení.
+expect(received).toMatch(expected)
+
+Expected pattern: /Dokončená|Completed|Přestávka skončila|Konec přestávky/i
+Received string:  "VORKEI
+Přestávka
+Zbývá 10 minut
+Připravená
+Zvuk: zapnutý
+Spustit přestávku
+Oznámení"
+
+Call Log:
+- Timeout 5000ms exceeded while waiting on the predicate
+VISIBLE TEXT:
+VORKEI
+Přestávka
+Zbývá 10 minut
+Připravená
+Zvuk: zapnutý
+Spustit přestávku
+Oznámení
+SUMMARY checks=12 expectationFailures=0 notTested=0

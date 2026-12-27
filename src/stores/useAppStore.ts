@@ -1,3 +1,4 @@
+import { checkpoint, discardOwnJournal, findRecovery, forget, type Recovery } from '../services/persistence/recovery';
 import {applyFileOperations} from '../lib/projectChanges';
 import { countFiles } from '../../shared/plural';
 import {requestBuildRepair,resetRepairProgress} from '../services/ai/buildRepair';
@@ -19,7 +20,7 @@ import { createProjectZip, downloadProjectZip } from '../services/export/project
 import { inspectProjectSources } from '../services/export/projectZip';
 import { pullGitHubFiles } from '../services/githubImport';
 import { WorkspaceSchema } from '../../shared/projectSchema';
-import { matchesCodeEditBase, type CodeEditBase } from '../services/editor/codeDrafts';
+import { captureCodeEditBase, clearCodeDraft, matchesCodeEditBase, type CodeEditBase } from '../services/editor/codeDrafts';
 import { exportToGitHub as doGitHubExport, type GitHubExportRequest, type GitHubAuthState } from '../services/export/githubExport';
 import { getGitHubConnection, startGitHubConnect, disconnectGitHub as svcDisconnectGitHub, bridgeExportPrepare, bridgeExportConfirm, bridgeExportStatus, bridgeExportCancel } from '../services/githubConnect';
 import type { Blueprint } from '../templates/types';
@@ -65,6 +66,8 @@ export interface ReviewBase {
   fingerprint: string;
 }
 export interface PendingReview { messageId?:string; runId: string; prompt: string; files: GeneratedFile[]; base: ReviewBase; source?: 'template'|'patch'; summary?:string; title?: string; followups?: string[] }
+
+const pendingWrites = new Map<string, Promise<boolean>>();
 
 export interface AppState extends JobClientSlice {
   /* workspace */
@@ -175,6 +178,8 @@ export interface AppState extends JobClientSlice {
   projectId: string;
   workspaceEpoch: number;
   codeDraftDirty: boolean;
+  draftFiles?: { snapshotId: string; files: GeneratedFile[] };
+  reloadCount?: number;
   aiAbort: AbortController | null;
   pendingReview: PendingReview | null;
   generateWithAi: (prompt: string, mode: 'create' | 'iterate' | 'fix' | 'explain' | 'auto') => Promise<void>;
@@ -183,7 +188,13 @@ export interface AppState extends JobClientSlice {
   approveStagedRun: () => boolean;
   rejectStagedRun: () => void;
   applyStagedFiles: (files: GeneratedFile[], base?: CodeEditBase) => Promise<boolean>;
-  restoreFromDb: () => Promise<void>;
+  restoreFromDb: (id?: string) => Promise<void>;
+  localVersion: number | null;
+  saveStatus: 'dirty' | 'saving' | 'local' | 'server' | 'error' | 'conflict';
+  recovery: Recovery | null;
+  recoverDraft: () => void;
+  dismissRecovery: () => void;
+  saveLocalCopy: () => Promise<boolean>;
   persistNow: () => Promise<boolean>;
 
   /* M3 sandbox */
@@ -323,7 +334,8 @@ export function matchesReviewBase(state: AppState, base: ReviewBase): boolean {
 
 export const useStore = create<AppState>((set, get) => ({
   ...createJobClientSlice(set, get),
-  workspaceEpoch: persistenceScope().epoch,
+  localVersion: null, saveStatus: 'dirty', recovery: null,
+      workspaceEpoch: persistenceScope().epoch,
   codeDraftDirty: false,
   model: 'Instant Draft',
   aiModelId: undefined,
@@ -387,7 +399,11 @@ export const useStore = create<AppState>((set, get) => ({
     set({ mview: v });
   },
   setModel: m => { set({ model: m, modelMenuOpen: false, aiModelId: undefined, aiFallbackIds: [] }); get().log('model: ' + m); },
-  setPromptDraft: promptDraft => set({ promptDraft }),
+  setPromptDraft: promptDraft => {
+    set({ promptDraft });
+    const s = get();
+    checkpoint(s, s.saveStatus !== 'local' && s.saveStatus !== 'server', true);
+  },
   usePrompt: promptDraft => {
     set({ promptDraft });
     get().setMode(get().snapshots.length ? 'work' : 'home');
@@ -414,6 +430,7 @@ export const useStore = create<AppState>((set, get) => ({
   setRuntimeCrash: crash => set({ runtimeCrash: crash }),
   clearRuntimeCrash: () => set({ runtimeCrash: null }),
   triggerAiRuntimeRepair: async crashOverride => {
+    if (navigator.onLine === false) { get().toast('Bez pripojenia je generovanie vypnuté.', 'warn'); return; }
     const s = get();
     const crash = crashOverride ?? s.runtimeCrash;
     if (!crash) return;
@@ -511,6 +528,7 @@ export const useStore = create<AppState>((set, get) => ({
   dismissToast: id => set(s => ({ toasts: s.toasts.filter(t => t.id !== id) })),
 
   generate: (prompt, kindOverride) => {
+    if (navigator.onLine === false) { get().toast('Bez pripojenia je generovanie vypnuté.', 'warn'); return; }
     const s = get();
     if (s.pendingReview) { get().toast('Najprv schváľ alebo odmietni AI zmeny', 'warn'); return; }
     if (s.generating) { dbg('generate: ignorujem — už prebieha'); return; }
@@ -633,9 +651,14 @@ export const useStore = create<AppState>((set, get) => ({
     set({ viewing: snap, tab: 'preview', sandboxHtml: null, sandboxErrors: [], sandboxBuilding: false });
   },
   backToLive: () => { sandboxController?.abort(); set({ viewing: null, sandboxHtml: null, sandboxErrors: [], sandboxBuilding: false }); },
-  pinSnapshot: id => set(s => ({
-    snapshots: s.snapshots.map(x => (x.id === id ? { ...x, pinned: !x.pinned } : x)),
-  })),
+  pinSnapshot: id => {
+    if (!get().snapshots.some(x => x.id === id)) return;
+    set(s => ({
+      saveStatus: 'dirty',
+      snapshots: s.snapshots.map(x => (x.id === id ? { ...x, pinned: !x.pinned } : x)),
+    }));
+    void get().persistNow();
+  },
   restoreSnapshot: id => {
     const s = get();
     if (s.codeDraftDirty) { s.toast('Najprv ulož alebo zruš koncept v záložke Code.', 'warn'); return; }
@@ -704,7 +727,10 @@ export const useStore = create<AppState>((set, get) => ({
     return persisted;
   },
 
-  setTitle: t => set({ projectTitle: t }),
+  setTitle: t => {
+    set({ projectTitle: t, saveStatus: 'dirty' });
+    checkpoint(get(), true, true);
+  },
   setTitleEditing: v => set({ titleEditing: v }),
 
   publish: () => set({ publishModalOpen: true }),
@@ -717,6 +743,7 @@ export const useStore = create<AppState>((set, get) => ({
       window.clearInterval(timer);
     }
     set({
+      localVersion: null, saveStatus: 'dirty', recovery: null,
       workspaceEpoch: persistenceScope().epoch,
       codeDraftDirty: false,
       messages: [], snapshots: [], liveHtml: null, viewing: null, liveId: null,
@@ -745,6 +772,7 @@ export const useStore = create<AppState>((set, get) => ({
   pendingReview: null,
 
   generateWithAi: async (prompt, mode) => {
+    if (navigator.onLine === false) { get().toast('Bez pripojenia je generovanie vypnuté.', 'warn'); return; }
     const st = get();
     if (st.generating) return;
     const text = prompt.trim();
@@ -889,6 +917,7 @@ export const useStore = create<AppState>((set, get) => ({
   /* #75 step 3: resume a durable agent job after a page reload — the server-side
      job row is the source of truth, SSE was only a live view. */
   resumeAgentJob: async () => {
+    if (navigator.onLine === false) { get().toast('Bez pripojenia je generovanie vypnuté.', 'warn'); return; }
     const st = get();
     if (st.generating) return;
     let active: Awaited<ReturnType<typeof jobClient.loadJobResume>> = null;
@@ -1017,13 +1046,24 @@ export const useStore = create<AppState>((set, get) => ({
     return persisted;
   },
 
-  restoreFromDb: async () => {
+  restoreFromDb: async requestedId => {
     const epoch = persistenceScope().epoch;
     const projectId = get().projectId;
     try {
-      const restored = await restoreWorkspace();
+      const restored = await restoreWorkspace(requestedId);
       if (persistenceScope().epoch !== epoch || get().projectId !== projectId) return;
-      if (!restored.project) return;
+      if (!restored.project) {
+        set({ recovery: findRecovery() });
+        return;
+      }
+      const reload = requestedId === projectId && restored.project.id === projectId;
+      if (reload && get().codeDraftDirty) {
+        const base = captureCodeEditBase(get());
+        if (base) await clearCodeDraft(persistenceScope(), base);
+        if (persistenceScope().epoch !== epoch || get().projectId !== projectId) return;
+      }
+      const promptDraft = reload ? get().promptDraft : '';
+      const recovery = requestedId ? null : findRecovery(restored.project.id) ?? findRecovery();
       const snaps: Snapshot[] = restored.snapshots.map(s => ({ ...s }));
       const live = snaps.find(s => s.id === restored.project?.liveSnapshotId) ?? snaps[snaps.length - 1];
       const restoredVfs: Record<string, VfsFile[]> = {};
@@ -1039,9 +1079,12 @@ export const useStore = create<AppState>((set, get) => ({
       const transcript=ConversationSchema.safeParse(restored.project.conversation);
       const restoredMessages=transcript.success?transcript.data.map(turn=>({id:uid(),role:turn.role,text:turn.content,done:true})):[];
       set({
+        localVersion: restored.project.updatedAt, saveStatus: 'local',
+        recovery, promptDraft,
         messages: restoredMessages,
         workspaceEpoch: epoch,
-        codeDraftDirty: false,
+        codeDraftDirty: false, draftFiles: undefined, edEditing:false,
+        reloadCount:(get().reloadCount ?? 0) + 1,
         snapshots: snaps,
         liveId: live?.id ?? null,
         liveHtml: live?.html ?? null,
@@ -1054,9 +1097,11 @@ export const useStore = create<AppState>((set, get) => ({
         vfs: restoredVfs,
         projectId: restored.project.id,
       });
+      if (reload) checkpoint(get());
       if(live)get().setMode('work');
       dbg('restore: projekt obnovený z IndexedDB', 'snapshotov=' + snaps.length);
     } catch (e) {
+      if (persistenceScope().epoch === epoch && get().projectId === projectId) set({ recovery: findRecovery() });
       dbg('restore: zlyhal (prvý spustenie?)', String(e));
     }
   },
@@ -1143,30 +1188,118 @@ export const useStore = create<AppState>((set, get) => ({
     get().log('⟲ sandbox zastavený', 'warn');
   },
 
+  dismissRecovery: () => {
+    const draft = get().recovery;
+    if (draft) forget(draft.key);
+    set({ recovery: null });
+  },
+  recoverDraft: () => {
+    const draft = get().recovery;
+    if (!draft) return;
+    if (draft.changes) {
+      if (draft.projectId !== get().projectId) get().newProject();
+      set({ ...draft.changes, projectId: draft.projectId, projectTitle: draft.projectTitle,
+        saveStatus: 'dirty', viewing: null });
+      if (draft.changes.liveId) get().setMode('work');
+    }
+    if (draft.partial && draft.first && draft.projectId !== get().projectId) {
+      get().newProject();
+      set({projectId:draft.projectId});
+    }
+    if (draft.partial && draft.projectId === get().projectId)
+      set({ projectTitle: draft.projectTitle, saveStatus: 'dirty' });
+    set({ promptDraft: draft.promptDraft, recovery: null });
+    if (checkpoint(get(), !!draft.changes || !!draft.partial)) forget(draft.key, get().projectId);
+    if (draft.changes || draft.partial) void get().persistNow();
+  },
+  saveLocalCopy: async () => {
+    const s = get();
+    const changes = s.codeDraftDirty && s.draftFiles?.snapshotId === s.liveId ? [...s.draftFiles.files] : [];
+    const editing = s.edEditing ? document.querySelector<HTMLTextAreaElement>('#edCodeTa') : null;
+    if (s.edEditing && editing && s.edFile)
+      changes.push({path:s.edFile,content:editing.value,action:'modify'});
+    if ((s.codeDraftDirty || s.edEditing) && (!changes.length || s.viewing)) {
+      s.toast('Najprv skontroluj otvorený koncept kódu.', 'warn');
+      return false;
+    }
+    const ids = new Map(s.snapshots.map(snap => [snap.id, uid()]));
+    const projectId = 'prj_' + uid();
+    const snapshots = s.snapshots.map(snap => ({ ...snap, projectId, id: ids.get(snap.id)!,
+      parentId: snap.parentId ? ids.get(snap.parentId) ?? null : snap.parentId }));
+    const vfs = Object.fromEntries([...ids].flatMap(([old, id]) => s.vfs[old] ? [[id, s.vfs[old]]] : []));
+    if (changes.length && s.liveId) {
+      const current = s.edSnap();
+      const files = current && applyFileOperations(s.vfs[s.liveId] ?? filesFor(current), changes, true);
+      if (!files || inspectProjectSources(files).errors.length) {
+        s.toast('Koncept sa nepodarilo skopírovať. Pôvodný zostal zachovaný.', 'warn');
+        return false;
+      }
+      const id = ids.get(s.liveId)!;
+      const snapshot = snapshots.find(item => item.id === id)!;
+      snapshot.html = filesToHtml(files);
+      snapshot.sourceFiles = JSON.stringify(files);
+      vfs[id] = files;
+    }
+    set({ projectId, snapshots, vfs, projectTitle: s.projectTitle + ' (kópia)',
+      codeDraftDirty:false, draftFiles:undefined, edEditing:false,
+      liveHtml:snapshots.find(item => item.id === ids.get(s.liveId ?? ''))?.html ?? s.liveHtml,
+      liveId: s.liveId ? ids.get(s.liveId) ?? null : null, viewing: null,
+      localVersion: null, remoteRevision: 0, remoteSnapshotIds: {}, publishedUrl: null, isPublic: false });
+    const ok = await get().persistNow();
+    if (ok) discardOwnJournal(s.projectId);
+    return ok;
+  },
   persistNow: async () => {
     const st = get();
     if (st.snapshots.length === 0 && st.messages.length === 0) return true;
-    const live = st.snapshots.find(snapshot => snapshot.id === st.liveId);
-    const files = live ? st.vfs[live.id] ?? filesFor(live) : [];
-    const now = Date.now();
-    const err = await persistProjectState({
-      project: {
-        id: st.projectId,
-        title: st.projectTitle,
-        createdAt: now,
-        updatedAt: now,
-        liveSnapshotId: st.liveId,
-        publishedUrl: st.publishedUrl,
-        isPublic: st.isPublic,
-        remoteRevision: st.remoteRevision,
-        remoteSnapshotIds: st.remoteSnapshotIds,
-        conversation: conversationContext(st.messages),
-      },
-      snapshots: st.snapshots.map(s => ({ ...s, projectId: st.projectId, pinned: !!s.pinned })),
-      files: files.map(f => ({ projectId: st.projectId, path: f.name, content: f.content, updatedAt: now, revision: nextRevision() })),
-    });
-    if (err) get().toast('Uloženie zlyhalo: ' + err.message.slice(0, 80), 'warn');
-    return !err;
+    const active = () => get().projectId === st.projectId && persistenceScope().epoch === st.workspaceEpoch;
+    if (!active()) return false;
+    const previous = pendingWrites.get(st.projectId);
+    set({ saveStatus: 'saving' });
+    checkpoint(st, true);
+    const write = async () => {
+      if (previous) await previous;
+      if (!active()) return false;
+      const expectedVersion = previous ? get().localVersion : st.localVersion;
+      const live = st.snapshots.find(snapshot => snapshot.id === st.liveId);
+      const files = live ? st.vfs[live.id] ?? filesFor(live) : [];
+      const now = Math.max(Date.now(), (expectedVersion ?? 0) + 1);
+      const err = await persistProjectState({
+        expectedVersion,
+        project: {
+          id: st.projectId,
+          title: st.projectTitle,
+          createdAt: now,
+          updatedAt: now,
+          liveSnapshotId: st.liveId,
+          publishedUrl: st.publishedUrl,
+          isPublic: st.isPublic,
+          remoteRevision: st.remoteRevision,
+          remoteSnapshotIds: st.remoteSnapshotIds,
+          conversation: conversationContext(st.messages),
+        },
+        snapshots: st.snapshots.map(s => ({ ...s, projectId: st.projectId, pinned: !!s.pinned })),
+        files: files.map(f => ({ projectId: st.projectId, path: f.name, content: f.content, updatedAt: now, revision: nextRevision() })),
+      });
+      if (!active()) return false;
+      if (!err) set({ localVersion: now });
+      const latest = pendingWrites.get(st.projectId) === task;
+      if (err && latest) {
+        set({ saveStatus: err.kind === 'conflict' ? 'conflict' : 'error' });
+        get().toast('Uloženie zlyhalo: ' + err.message.slice(0, 80), 'warn');
+      } else if (!err && latest && get().saveStatus === 'saving') {
+        set({ saveStatus: 'local' });
+        checkpoint(get());
+      } else if (!err) {
+        // Keep newer edits and advance their journal to the version just committed.
+        checkpoint(get(), true);
+      }
+      return !err;
+    };
+    const task = write();
+    pendingWrites.set(st.projectId, task);
+    try { return await task; }
+    finally { if (pendingWrites.get(st.projectId) === task) pendingWrites.delete(st.projectId); }
   },
 
   currentHtml: () => {

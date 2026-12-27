@@ -1,0 +1,91 @@
+
+PASS edit-9 project: typecheck=PASS build=PASS expected=PASS expectationMet=true
+tsc --noEmit && vite build (cwd: temporary project copy)
+$ tsc --noEmit
+(no output)
+$ vite build
+vite v6.4.6 building for production...
+transforming...
+✓ 31 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.40 kB │ gzip:  0.28 kB
+dist/assets/index-CrAeJUsq.css    2.06 kB │ gzip:  0.94 kB
+dist/assets/index-BI1QOfag.js   145.39 kB │ gzip: 46.86 kB
+✓ built in 1.02s
+
+PASS edit-9 reference: typecheck=PASS build=PASS expected=PASS expectationMet=true
+tsc --noEmit && vite build (cwd: temporary reference copy)
+$ tsc --noEmit
+(no output)
+$ vite build
+vite v6.4.6 building for production...
+transforming...
+✓ 31 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.40 kB │ gzip:  0.28 kB
+dist/assets/index-CrAeJUsq.css    2.06 kB │ gzip:  0.94 kB
+dist/assets/index-Bd2FsSVX.js   146.16 kB │ gzip: 47.09 kB
+✓ built in 1.44s
+
+PASS edit-9 reference-alt: typecheck=PASS build=PASS expected=PASS expectationMet=true
+tsc --noEmit && vite build (cwd: temporary reference-alt copy)
+$ tsc --noEmit
+(no output)
+$ vite build
+vite v6.4.6 building for production...
+transforming...
+✓ 31 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.40 kB │ gzip:  0.28 kB
+dist/assets/index-CrAeJUsq.css    2.06 kB │ gzip:  0.94 kB
+dist/assets/index-B0_3Vhs7.js   146.20 kB │ gzip: 47.13 kB
+✓ built in 987ms
+
+PASS edit-9 broken: typecheck=PASS build=PASS expected=PASS expectationMet=true
+tsc --noEmit && vite build (cwd: temporary broken copy)
+$ tsc --noEmit
+(no output)
+$ vite build
+vite v6.4.6 building for production...
+transforming...
+✓ 31 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.40 kB │ gzip:  0.28 kB
+dist/assets/index-CrAeJUsq.css    2.06 kB │ gzip:  0.94 kB
+dist/assets/index-Co74VsZN.js   146.11 kB │ gzip: 47.06 kB
+✓ built in 1.01s
+
+PASS edit-9 reference-print-buttons: typecheck=PASS build=PASS expected=PASS expectationMet=true
+tsc --noEmit && vite build (cwd: temporary reference-print-buttons copy)
+$ tsc --noEmit
+(no output)
+$ vite build
+vite v6.4.6 building for production...
+transforming...
+✓ 31 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.40 kB │ gzip:  0.28 kB
+dist/assets/index-CrAeJUsq.css    2.06 kB │ gzip:  0.94 kB
+dist/assets/index-O_n5_3mG.js   146.23 kB │ gzip: 47.10 kB
+✓ built in 1.03s
+
+PASS edit-9 reference-dialog: typecheck=PASS build=PASS expected=PASS expectationMet=true
+tsc --noEmit && vite build (cwd: temporary reference-dialog copy)
+$ tsc --noEmit
+(no output)
+$ vite build
+vite v6.4.6 building for production...
+transforming...
+✓ 31 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.40 kB │ gzip:  0.28 kB
+dist/assets/index-CrAeJUsq.css    2.06 kB │ gzip:  0.94 kB
+dist/assets/index-D1OJDKbh.js   146.19 kB │ gzip: 47.11 kB
+✓ built in 1.01s
+SUMMARY builds=6 pass=6 fail=0 notTested=0 blocked=0 expectationFailures=0

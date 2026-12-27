@@ -1,0 +1,171 @@
+{
+  "id": "edit-1",
+  "baseline": {
+    "id": "B-calendar"
+  },
+  "locale": "sk",
+  "kind": "edit",
+  "title": "Kalendár rezervácií",
+  "expectedState": "EDIT_BASELINE_NEW_CHECKS_FAIL",
+  "expected": {
+    "projectBuild": "PASS",
+    "referenceBuild": "PASS",
+    "referenceAltBuild": "PASS",
+    "brokenBuild": "PASS",
+    "projectRegression": "PASS",
+    "projectNew": "FAIL",
+    "referenceBrowser": "PASS",
+    "referenceAltBrowser": "PASS",
+    "brokenBrowser": "FAIL",
+    "modes": {
+      "project": {
+        "build": "PASS",
+        "steps": [
+          "FAIL",
+          "NOT TESTED",
+          "PASS"
+        ]
+      },
+      "reference": {
+        "build": "PASS",
+        "steps": [
+          "PASS",
+          "PASS",
+          "PASS"
+        ]
+      },
+      "reference-alt": {
+        "build": "PASS",
+        "steps": [
+          "PASS",
+          "PASS",
+          "PASS"
+        ]
+      },
+      "broken": {
+        "build": "PASS",
+        "steps": [
+          "PASS",
+          "PASS",
+          "FAIL"
+        ]
+      },
+      "reference-select-all": {
+        "build": "PASS",
+        "steps": [
+          "PASS",
+          "PASS",
+          "PASS"
+        ]
+      },
+      "reference-buttons": {
+        "build": "PASS",
+        "steps": [
+          "PASS",
+          "PASS",
+          "PASS"
+        ]
+      }
+    }
+  },
+  "files": [
+    {
+      "path": "index.html",
+      "sha256": "366e7785667cf411d36e3b5fb61dfe2ce02f5e1579d5e568a3db95f254922276"
+    },
+    {
+      "path": "package.json",
+      "sha256": "2ea7f52f4acb0b83cc6613a08562887ae382ff6c9899c6e1b46fdab754cb517b"
+    },
+    {
+      "path": "src/App.tsx",
+      "sha256": "56b315667d34e1cfe93f3459de076c9c187ad9deed5e06d0aabb89b3ad21ba31"
+    },
+    {
+      "path": "src/components/AppHeader.tsx",
+      "sha256": "f592ef966d732d9de4e4c414784206b4082752b4cf9ed5a764fabdae2729e8d1"
+    },
+    {
+      "path": "src/components/StatusMessage.tsx",
+      "sha256": "3a0ec4faa43dfaaa6d73a0f1892f2c4768b85d473d23c435ccac6a5d78669c0b"
+    },
+    {
+      "path": "src/data.ts",
+      "sha256": "f43357ff6d5436163f55f4d47f66e3e03f581d8a6babd331b9c15308b9d86a4c"
+    },
+    {
+      "path": "src/main.tsx",
+      "sha256": "fe62b21169eee8f870b7ef27f8f208805356dc11bffdac0fc5df01d92f7dffe5"
+    },
+    {
+      "path": "src/styles.css",
+      "sha256": "64f999f2dc9cb454ed00ac5eacc8f77302b1604ff832ce336f9837d1bc0abc1c"
+    },
+    {
+      "path": "src/types.ts",
+      "sha256": "f6756da70b4fbc01faca84be320afa51f63b3752e5ce0c3773e1c20bc69e078e"
+    },
+    {
+      "path": "src/usePersistentState.ts",
+      "sha256": "30a4fd9d37177779cfd3a7ba05ab16ba6daa74dba021daf07a70847e8a2110d4"
+    },
+    {
+      "path": "tsconfig.json",
+      "sha256": "b5b812721c6b9be65a239de5fc9b9412ed973891242265ae497178fb32e548f0"
+    },
+    {
+      "path": "vite.config.ts",
+      "sha256": "d080d6facdee145b3147a983f07b327b4f70a87c2b94ea5109ef572790b4d5d4"
+    }
+  ],
+  "solutionFiles": {
+    "reference": [
+      {
+        "path": "src/App.tsx",
+        "sha256": "f36ceac05446a066a76f7a094fab6dde9934d07acbbcd5deaf69d4f06acad2b7"
+      }
+    ],
+    "reference-alt": [
+      {
+        "path": "src/App.tsx",
+        "sha256": "a3bd07c7b8c65f8a8cd22ba2fe6ddaaa6decf377e5898ca0022f1c02c3ec27d4"
+      }
+    ],
+    "broken": [
+      {
+        "path": "src/App.tsx",
+        "sha256": "e1c0462a82f44406def879688455b97f1f82d18fc5c83491739c2ef2d5575670"
+      }
+    ],
+    "reference-select-all": [
+      {
+        "path": "src/App.tsx",
+        "sha256": "37eeeaac0d2befe43d2524f478c066f425e4c0e7d5aab08ef3ce7a63709aed3a"
+      }
+    ],
+    "reference-buttons": [
+      {
+        "path": "src/App.tsx",
+        "sha256": "6f3110d60d567cd00e27ebee30c3a9ad531f2b24244b56daaac18521cf1a9576"
+      }
+    ]
+  },
+  "referenceFiles": [
+    {
+      "path": "src/App.tsx",
+      "sha256": "f36ceac05446a066a76f7a094fab6dde9934d07acbbcd5deaf69d4f06acad2b7"
+    }
+  ],
+  "referenceAltFiles": [
+    {
+      "path": "src/App.tsx",
+      "sha256": "a3bd07c7b8c65f8a8cd22ba2fe6ddaaa6decf377e5898ca0022f1c02c3ec27d4"
+    }
+  ],
+  "brokenFiles": [
+    {
+      "path": "src/App.tsx",
+      "sha256": "e1c0462a82f44406def879688455b97f1f82d18fc5c83491739c2ef2d5575670"
+    }
+  ]
+}

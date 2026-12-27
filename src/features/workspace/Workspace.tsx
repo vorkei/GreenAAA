@@ -1,3 +1,4 @@
+import { useOnline } from '../../services/useOnline';
 import { useRef, useEffect, useState, useMemo } from 'react';
 import { useStore } from '../../stores/useAppStore';
 import { esc, hl } from '../../lib/utils';
@@ -305,9 +306,10 @@ export function Workspace() {
     scrollRef.current?.scrollTo?.({ top: scrollRef.current.scrollHeight });
   }, [st.messages.length]);
 
+  const online = useOnline();
   const submit = () => {
     const v = st.promptDraft.trim();
-    if (!v || st.generating || st.pendingReview) return;
+    if (!online || !v || st.generating || st.pendingReview) return;
     st.setPromptDraft('');
     st.clearInspectedElement();
     const iframe = document.getElementById('previewFrame') as HTMLIFrameElement | null;
@@ -506,7 +508,7 @@ export function Workspace() {
                     className={'send-btn' + (st.promptDraft.trim() && !st.generating && !st.pendingReview ? ' neon-cta-active' : '')}
                     id="sendBtn"
                     title="Odoslať (Ctrl+Enter)"
-                    disabled={st.generating || !!st.pendingReview || !st.promptDraft.trim()}
+                    disabled={!online || st.generating || !!st.pendingReview || !st.promptDraft.trim()}
                     onClick={submit}
                     aria-label="Odoslať (Ctrl+Enter)"
                   >

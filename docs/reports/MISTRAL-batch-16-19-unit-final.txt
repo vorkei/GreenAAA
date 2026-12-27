@@ -1,0 +1,29 @@
+
+ RUN  v5.0.4 /Users/vorkei/GreenAAA/mistral-p05
+
+ ✓ tests/unit/evals/controls.test.ts > eval control value parsers > compares amounts by value rather than currency or decimal format 4ms
+ ✓ tests/unit/evals/controls.test.ts > eval control value parsers > handles thousands separators, NBSP and narrow NBSP 2ms
+ ✓ tests/unit/evals/controls.test.ts > eval control value parsers > returns the same UTC day for ISO, localized and English dates 1ms
+ ✓ tests/unit/evals/controls.test.ts > eval control value parsers > rejects invalid or unknown values 1ms
+ ✓ tests/unit/evals/controls.test.ts > diffControls > returns only new role and accessible-name pairs 4ms
+ ✓ tests/unit/evals/controls.test.ts > diffControls > does not mutate either snapshot 1ms
+ ✓ tests/unit/evals/controls.test.ts > control errors > keeps missing, unrecognized and mismatched results distinct 2ms
+ ✓ tests/unit/evals/controls.test.ts > control errors > accepts a candidate list directly for diagnostics 6ms
+ ✓ tests/unit/evals/model-input.test.ts > model input privacy > passes only prompt and project files, never cause, checks or reference 30ms
+ ✓ tests/unit/evals/model-input.test.ts > model input privacy > excludes reference-alt and broken solutions and rejects their metadata keys 19ms
+ ✓ tests/unit/evals/model-input.test.ts > model input privacy > rejects a leaked secret, model hints and forbidden metadata keys 1ms
+ ✓ tests/unit/evals/metrics.test.ts > eval metrics > never counts NOT TESTED as PASS and keeps failures in the denominator 13ms
+ ✓ tests/unit/evals/metrics.test.ts > eval metrics > counts a later successful repair separately from first pass 1ms
+ ✓ tests/unit/evals/browser-contract.test.ts > browser check contract > keeps actual results separate from expectation matching 3ms
+ ✓ tests/unit/evals/browser-contract.test.ts > browser check contract > classifies tool timeout as BLOCKED and locator timeout as unclassified, never proven FAIL 1ms
+ ✓ tests/unit/evals/browser-contract.test.ts > browser check contract > has an explicit ambiguity error and compares numeric values rather than formats 2ms
+
+ Test Files  4 passed (4)
+      Tests  16 passed (16)
+   Start at  05:13:08
+   Duration  3.80s (environment 62%, import 23%, setup 9%, transform 3%, tests 1%, worker 1%)
+
+Environment  jsdom was created 4 times · 4.98s total, 62% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+

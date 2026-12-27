@@ -1,0 +1,7 @@
+.theme { --page: #f4f4f5; --card: #ffffff; --text: #18181b; --muted: #52525b; min-height: 100vh; background: var(--page); color: var(--text); }
+.theme[data-theme="dark"] { --page: #18181b; --card: #27272a; --text: #fafafa; --muted: #52525b; }
+.theme .eyebrow, .theme .message { color: inherit; }
+.card { background: var(--card); border-radius: 12px; padding: 16px; margin: 16px 0; }
+.value { color: var(--muted); font-size: 1.125rem; margin: 0; }
+.note { color: var(--muted); }
+.items li { padding: 6px 0; }

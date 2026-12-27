@@ -1,0 +1,19 @@
+BLOCKED repair-1 project check=0 expected=FAIL expectationMet=false regression=false
+Otvor počítadlo v čistom prehliadači.
+page.waitForFunction: Timeout 5000ms exceeded.
+BLOCKED repair-1 project check=1 expected=FAIL expectationMet=false regression=false
+Stlač Pridať dvakrát.
+page.waitForFunction: Timeout 5000ms exceeded.
+BLOCKED repair-1 project check=2 expected=FAIL expectationMet=false regression=true
+Stlač Odobrať raz.
+page.waitForFunction: Timeout 5000ms exceeded.
+BLOCKED repair-1 reference check=0 expected=PASS expectationMet=false regression=false
+Otvor počítadlo v čistom prehliadači.
+page.waitForFunction: Timeout 5000ms exceeded.
+BLOCKED repair-1 reference check=1 expected=PASS expectationMet=false regression=false
+Stlač Pridať dvakrát.
+page.waitForFunction: Timeout 5000ms exceeded.
+BLOCKED repair-1 reference check=2 expected=PASS expectationMet=false regression=true
+Stlač Odobrať raz.
+page.waitForFunction: Timeout 5000ms exceeded.
+SUMMARY checks=6 pass=0 fail=0 notTested=0 blocked=6 expectationFailures=6 unjustifiedFailures=0

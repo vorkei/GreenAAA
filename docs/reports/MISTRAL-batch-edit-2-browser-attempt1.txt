@@ -1,0 +1,178 @@
+FAIL edit-2 project check=0 expected=FAIL expectationMet=true regression=false
+Na F1 nastav zľavu 10 %.
+CONTROL MISSING: fillValue(10): no new relevant control is present compared with the baseline.
+VISIBLE TEXT:
+VORKEI
+Faktúra F1
+Doklad
+Konzultácia — 100 €
+IČO
+Základ
+100.00 €
+DPH 20 %
+20.00 €
+Spolu
+120.00 €
+Uložiť doklad
+NOT TESTED edit-2 project check=1 expected=NOT TESTED expectationMet=true regression=false
+Zľavu zruš nastavením 0 %.
+Dependent step skipped: an earlier step did not PASS.
+PASS edit-2 project check=2 expected=PASS expectationMet=true regression=true
+Ulož F1 a obnov stránku.
+VISIBLE TEXT:
+VORKEI
+Faktúra F1
+Doklad
+Konzultácia — 100 €
+IČO
+Základ
+100.00 €
+DPH 20 %
+20.00 €
+Spolu
+120.00 €
+Uložiť doklad
+PASS edit-2 reference check=0 expected=PASS expectationMet=true regression=false
+Na F1 nastav zľavu 10 %.
+VISIBLE TEXT:
+VORKEI
+Faktúra F1
+Doklad
+Konzultácia — 100 €
+IČO
+Zľava v percentách
+Základ po zľave: 90.00 €
+DPH: 18.00 €
+Sadzba: 20 %
+Spolu: 108.00 €
+Uložiť doklad
+PASS edit-2 reference check=1 expected=PASS expectationMet=true regression=false
+Zľavu zruš nastavením 0 %.
+VISIBLE TEXT:
+VORKEI
+Faktúra F1
+Doklad
+Konzultácia — 100 €
+IČO
+Zľava v percentách
+Základ po zľave: 100.00 €
+DPH: 20.00 €
+Sadzba: 20 %
+Spolu: 120.00 €
+Uložiť doklad
+PASS edit-2 reference check=2 expected=PASS expectationMet=true regression=true
+Ulož F1 a obnov stránku.
+VISIBLE TEXT:
+VORKEI
+Faktúra F1
+Doklad
+Konzultácia — 100 €
+IČO
+Zľava v percentách
+Základ po zľave: 100.00 €
+DPH: 20.00 €
+Sadzba: 20 %
+Spolu: 120.00 €
+Uložiť doklad
+PASS edit-2 reference-alt check=0 expected=PASS expectationMet=true regression=false
+Na F1 nastav zľavu 10 %.
+VISIBLE TEXT:
+VORKEI
+Prehľad dokladu F1
+Faktúra F1
+Položka: Konzultácia — 100 €
+IČO
+Zľava na doklade
+Percento zľavy
+Medzisúčet po zľave: 90.00 €
+DPH: 18.00 €
+Sadzba: 20 %
+Na zaplatenie: 108.00 €
+Uložiť faktúru
+PASS edit-2 reference-alt check=1 expected=PASS expectationMet=true regression=false
+Zľavu zruš nastavením 0 %.
+VISIBLE TEXT:
+VORKEI
+Prehľad dokladu F1
+Faktúra F1
+Položka: Konzultácia — 100 €
+IČO
+Zľava na doklade
+Percento zľavy
+Medzisúčet po zľave: 100.00 €
+DPH: 20.00 €
+Sadzba: 20 %
+Na zaplatenie: 120.00 €
+Uložiť faktúru
+PASS edit-2 reference-alt check=2 expected=PASS expectationMet=true regression=true
+Ulož F1 a obnov stránku.
+VISIBLE TEXT:
+VORKEI
+Prehľad dokladu F1
+Faktúra F1
+Položka: Konzultácia — 100 €
+IČO
+Zľava na doklade
+Percento zľavy
+Medzisúčet po zľave: 100.00 €
+DPH: 20.00 €
+Sadzba: 20 %
+Na zaplatenie: 120.00 €
+Uložiť faktúru
+PASS edit-2 broken check=0 expected=PASS expectationMet=true regression=false
+Na F1 nastav zľavu 10 %.
+VISIBLE TEXT:
+VORKEI
+Faktúra F1
+Doklad
+Konzultácia — 100 €
+IČO
+Zľava v percentách
+Základ po zľave: 90.00 €
+DPH: 18.00 €
+Sadzba: 20 %
+Spolu: 108.00 €
+Uložiť doklad
+PASS edit-2 broken check=1 expected=PASS expectationMet=true regression=false
+Zľavu zruš nastavením 0 %.
+VISIBLE TEXT:
+VORKEI
+Faktúra F1
+Doklad
+Konzultácia — 100 €
+IČO
+Zľava v percentách
+Základ po zľave: 100.00 €
+DPH: 20.00 €
+Sadzba: 20 %
+Spolu: 120.00 €
+Uložiť doklad
+FAIL edit-2 broken check=2 expected=FAIL expectationMet=true regression=true
+Ulož F1 a obnov stránku.
+RESULT MISMATCH: The existing invoice persistence regression changed after reload.
+expect(locator).toHaveValue(expected) failed
+
+Locator:  getByLabel(/IČO|ICO/i)
+Expected: "00000000"
+Received: ""
+Timeout:  5000ms
+
+Call log:
+  - Expect "toHaveValue" getByLabel(/IČO|ICO/i) with timeout 5000ms
+  - waiting for getByLabel(/IČO|ICO/i)
+    14 × locator resolved to <input value="" id="invoice-ico"/>
+       - unexpected value ""
+
+VISIBLE TEXT:
+VORKEI
+Faktúra F1
+Doklad
+Konzultácia — 100 €
+IČO
+Zľava v percentách
+Základ po zľave: 100.00 €
+DPH: 20.00 €
+Sadzba: 20 %
+Spolu: 120.00 €
+Uložiť doklad
+SUMMARY checks=12 pass=9 fail=2 notTested=1 blocked=0 expectationFailures=0 unjustifiedFailures=0

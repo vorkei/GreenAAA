@@ -1,0 +1,187 @@
+FAIL edit-21 project check=0 expected=FAIL expectationMet=true regression=false
+Assign Passport to Documents and Socks to Clothing.
+CONTROL MISSING: chooseOption(/Documents/i): no new relevant control is present compared with the baseline.
+VISIBLE TEXT:
+VORKEI
+Packing list
+Items
+1 out of 2
+Passport
+Socks
+NOT TESTED edit-21 project check=1 expected=NOT TESTED expectationMet=true regression=false
+Reload the packing page.
+Dependent step skipped: an earlier step did not PASS.
+PASS edit-21 project check=2 expected=PASS expectationMet=true regression=true
+Check Socks as packed.
+VISIBLE TEXT:
+VORKEI
+Packing list
+Items
+2 out of 2
+Passport
+Socks
+PASS edit-21 reference check=0 expected=PASS expectationMet=true regression=false
+Assign Passport to Documents and Socks to Clothing.
+VISIBLE TEXT:
+VORKEI
+Packing list
+Items
+1 out of 2
+Documents
+Passport
+Passport category
+Choose category
+Documents
+Clothing
+Clothing
+Socks
+Socks category
+Choose category
+Documents
+Clothing
+PASS edit-21 reference check=1 expected=PASS expectationMet=true regression=false
+Reload the packing page.
+VISIBLE TEXT:
+VORKEI
+Packing list
+Items
+1 out of 2
+Documents
+Passport
+Passport category
+Choose category
+Documents
+Clothing
+Clothing
+Socks
+Socks category
+Choose category
+Documents
+Clothing
+PASS edit-21 reference check=2 expected=PASS expectationMet=true regression=true
+Check Socks as packed.
+VISIBLE TEXT:
+VORKEI
+Packing list
+Items
+2 out of 2
+Ungrouped
+Passport
+Passport category
+Choose category
+Documents
+Clothing
+Socks
+Socks category
+Choose category
+Documents
+Clothing
+PASS edit-21 reference-alt check=0 expected=PASS expectationMet=true regression=false
+Assign Passport to Documents and Socks to Clothing.
+VISIBLE TEXT:
+VORKEI
+Trip packing
+Items
+1 out of 2
+Documents
+Passport
+Documents
+Clothing
+Clothing
+Socks
+Documents
+Clothing
+PASS edit-21 reference-alt check=1 expected=PASS expectationMet=true regression=false
+Reload the packing page.
+VISIBLE TEXT:
+VORKEI
+Trip packing
+Items
+1 out of 2
+Documents
+Passport
+Documents
+Clothing
+Clothing
+Socks
+Documents
+Clothing
+PASS edit-21 reference-alt check=2 expected=PASS expectationMet=true regression=true
+Check Socks as packed.
+VISIBLE TEXT:
+VORKEI
+Trip packing
+Items
+2 out of 2
+Ungrouped
+Passport
+Documents
+Clothing
+Socks
+Documents
+Clothing
+PASS edit-21 broken check=0 expected=PASS expectationMet=true regression=false
+Assign Passport to Documents and Socks to Clothing.
+VISIBLE TEXT:
+VORKEI
+Packing list
+Items
+1 out of 2
+Documents
+Passport
+Passport category
+Choose category
+Documents
+Clothing
+Clothing
+Socks
+Socks category
+Choose category
+Documents
+Clothing
+PASS edit-21 broken check=1 expected=PASS expectationMet=true regression=false
+Reload the packing page.
+VISIBLE TEXT:
+VORKEI
+Packing list
+Items
+1 out of 2
+Documents
+Passport
+Passport category
+Choose category
+Documents
+Clothing
+Clothing
+Socks
+Socks category
+Choose category
+Documents
+Clothing
+FAIL edit-21 broken check=2 expected=FAIL expectationMet=true regression=true
+Check Socks as packed.
+RESULT MISMATCH: Checking Socks did not produce 2 out of 2 with Passport still packed.
+expect(received).toBe(expected) // Object.is equality
+
+Expected: true
+Received: false
+
+Call Log:
+- Timeout 5000ms exceeded while waiting on the predicate
+VISIBLE TEXT:
+VORKEI
+Packing list
+Items
+1 out of 2
+Ungrouped
+Passport
+Passport category
+Choose category
+Documents
+Clothing
+Socks
+Socks category
+Choose category
+Documents
+Clothing
+SUMMARY checks=12 pass=9 fail=2 notTested=1 blocked=0 expectationFailures=0 unjustifiedFailures=0

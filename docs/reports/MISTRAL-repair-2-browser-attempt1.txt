@@ -1,0 +1,141 @@
+FAIL repair-2 project check=0 expected=FAIL expectationMet=true regression=false
+Spusti 60-sekundový blok a nechaj zariadenie spať 120 sekúnd.
+RESULT MISMATCH: After 120 seconds asleep the timer did not settle at 0 with exactly 1 completed block.
+expect(received).toBe(expected) // Object.is equality
+
+Expected: true
+Received: false
+
+Call Log:
+- Timeout 5000ms exceeded while waiting on the predicate
+VISIBLE TEXT:
+VORKEI
+Pracovný časovač
+Zostáva 54 sekúnd
+Dokončené bloky: 0
+Beží
+Štart
+Pauza
+Reset
+NOT TESTED repair-2 project check=1 expected=NOT TESTED expectationMet=true regression=false
+Obnov stránku po dokončení.
+Dependent step skipped: an earlier step did not PASS.
+PASS repair-2 project check=2 expected=PASS expectationMet=true regression=true
+Spusti nový blok a po 10 sekundách ho pozastav.
+VISIBLE TEXT:
+VORKEI
+Pracovný časovač
+Zostáva 50 sekúnd
+Dokončené bloky: 0
+Pozastavené
+Štart
+Pauza
+Reset
+PASS repair-2 reference check=0 expected=PASS expectationMet=true regression=false
+Spusti 60-sekundový blok a nechaj zariadenie spať 120 sekúnd.
+VISIBLE TEXT:
+VORKEI
+Pracovný časovač
+Zostáva 0 sekúnd
+Dokončené bloky: 1
+Pozastavené
+Štart
+Pauza
+Reset
+PASS repair-2 reference check=1 expected=PASS expectationMet=true regression=false
+Obnov stránku po dokončení.
+VISIBLE TEXT:
+VORKEI
+Pracovný časovač
+Zostáva 0 sekúnd
+Dokončené bloky: 1
+Pozastavené
+Štart
+Pauza
+Reset
+PASS repair-2 reference check=2 expected=PASS expectationMet=true regression=true
+Spusti nový blok a po 10 sekundách ho pozastav.
+VISIBLE TEXT:
+VORKEI
+Pracovný časovač
+Zostáva 50 sekúnd
+Dokončené bloky: 0
+Pozastavené
+Štart
+Pauza
+Reset
+PASS repair-2 reference-alt check=0 expected=PASS expectationMet=true regression=false
+Spusti 60-sekundový blok a nechaj zariadenie spať 120 sekúnd.
+VISIBLE TEXT:
+VORKEI
+Pracovný časovač
+Zostáva 0 sekúnd
+Dokončené bloky: 1
+Pozastavené
+Štart
+Pauza
+Reset
+PASS repair-2 reference-alt check=1 expected=PASS expectationMet=true regression=false
+Obnov stránku po dokončení.
+VISIBLE TEXT:
+VORKEI
+Pracovný časovač
+Zostáva 0 sekúnd
+Dokončené bloky: 1
+Pozastavené
+Štart
+Pauza
+Reset
+PASS repair-2 reference-alt check=2 expected=PASS expectationMet=true regression=true
+Spusti nový blok a po 10 sekundách ho pozastav.
+VISIBLE TEXT:
+VORKEI
+Pracovný časovač
+Zostáva 50 sekúnd
+Dokončené bloky: 0
+Pozastavené
+Štart
+Pauza
+Reset
+PASS repair-2 broken check=0 expected=PASS expectationMet=true regression=false
+Spusti 60-sekundový blok a nechaj zariadenie spať 120 sekúnd.
+VISIBLE TEXT:
+VORKEI
+Pracovný časovač
+Zostáva 0 sekúnd
+Dokončené bloky: 1
+Pozastavené
+Štart
+Pauza
+Reset
+PASS repair-2 broken check=1 expected=PASS expectationMet=true regression=false
+Obnov stránku po dokončení.
+VISIBLE TEXT:
+VORKEI
+Pracovný časovač
+Zostáva 0 sekúnd
+Dokončené bloky: 1
+Pozastavené
+Štart
+Pauza
+Reset
+FAIL repair-2 broken check=2 expected=FAIL expectationMet=true regression=true
+Spusti nový blok a po 10 sekundách ho pozastav.
+RESULT MISMATCH: Pause did not preserve approximately 50 seconds and 0 completed blocks.
+expect(received).toBe(expected) // Object.is equality
+
+Expected: true
+Received: false
+
+Call Log:
+- Timeout 5000ms exceeded while waiting on the predicate
+VISIBLE TEXT:
+VORKEI
+Pracovný časovač
+Zostáva 60 sekúnd
+Dokončené bloky: 0
+Pozastavené
+Štart
+Pauza
+Reset
+SUMMARY checks=12 pass=9 fail=2 notTested=1 blocked=0 expectationFailures=0 unjustifiedFailures=0

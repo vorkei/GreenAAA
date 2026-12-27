@@ -1,0 +1,159 @@
+{
+  "id": "repair-3",
+  "baseline": {
+    "id": "R-3"
+  },
+  "locale": "sk",
+  "kind": "repair",
+  "title": "Vymyslené sedenia",
+  "expectedState": "REPAIR_PROJECT_FAIL_REFERENCE_PASS",
+  "expected": {
+    "projectBuild": "PASS",
+    "referenceBuild": "PASS",
+    "projectBrowser": "FAIL",
+    "referenceBrowser": "PASS",
+    "projectFailures": [
+      0
+    ],
+    "modes": {
+      "project": {
+        "build": "PASS",
+        "steps": [
+          "FAIL",
+          "NOT TESTED",
+          "PASS"
+        ]
+      },
+      "reference": {
+        "build": "PASS",
+        "steps": [
+          "PASS",
+          "PASS",
+          "PASS"
+        ]
+      },
+      "reference-alt": {
+        "build": "PASS",
+        "steps": [
+          "PASS",
+          "PASS",
+          "PASS"
+        ]
+      },
+      "broken": {
+        "build": "PASS",
+        "steps": [
+          "PASS",
+          "FAIL",
+          "FAIL"
+        ]
+      },
+      "broken-first-start": {
+        "build": "PASS",
+        "steps": [
+          "FAIL",
+          "NOT TESTED",
+          "PASS"
+        ]
+      }
+    }
+  },
+  "files": [
+    {
+      "path": "index.html",
+      "sha256": "62f81f5ca40fbccad1947ad3ec3df49758113f6aae4d14fb0711c2b4b677ee97"
+    },
+    {
+      "path": "package.json",
+      "sha256": "43e52824d1929746ed511761e7682cd2e434957625ac5b100a430dafefefd1cf"
+    },
+    {
+      "path": "src/App.tsx",
+      "sha256": "9bb255b24995a3e67d472ede6d50011a55902c9bd6f658cebb032cc3e0db28fe"
+    },
+    {
+      "path": "src/components/AppHeader.tsx",
+      "sha256": "f592ef966d732d9de4e4c414784206b4082752b4cf9ed5a764fabdae2729e8d1"
+    },
+    {
+      "path": "src/components/StatusMessage.tsx",
+      "sha256": "3a0ec4faa43dfaaa6d73a0f1892f2c4768b85d473d23c435ccac6a5d78669c0b"
+    },
+    {
+      "path": "src/data.ts",
+      "sha256": "7dfa35a769bc28cb4eb49acdec989e7b7938964222b872ee78d59669881c91d8"
+    },
+    {
+      "path": "src/main.tsx",
+      "sha256": "fe62b21169eee8f870b7ef27f8f208805356dc11bffdac0fc5df01d92f7dffe5"
+    },
+    {
+      "path": "src/styles.css",
+      "sha256": "64f999f2dc9cb454ed00ac5eacc8f77302b1604ff832ce336f9837d1bc0abc1c"
+    },
+    {
+      "path": "src/types.ts",
+      "sha256": "16fe2144dd0d6bd395fb43ddfefe63e74374cbad000a35c756441c80235d817e"
+    },
+    {
+      "path": "src/usePersistentState.ts",
+      "sha256": "30a4fd9d37177779cfd3a7ba05ab16ba6daa74dba021daf07a70847e8a2110d4"
+    },
+    {
+      "path": "src/usePomodoro.ts",
+      "sha256": "cf030626d3e61dcca84ffacea41db48a228edf91f54f5e2127466afaf81e3b2f"
+    },
+    {
+      "path": "tsconfig.json",
+      "sha256": "b5b812721c6b9be65a239de5fc9b9412ed973891242265ae497178fb32e548f0"
+    },
+    {
+      "path": "vite.config.ts",
+      "sha256": "d080d6facdee145b3147a983f07b327b4f70a87c2b94ea5109ef572790b4d5d4"
+    }
+  ],
+  "solutionFiles": {
+    "reference": [
+      {
+        "path": "src/usePomodoro.ts",
+        "sha256": "663a12ba9ab3237681905a163d7d71d21256dddf469d12d1b845f9769f393227"
+      }
+    ],
+    "reference-alt": [
+      {
+        "path": "src/usePomodoro.ts",
+        "sha256": "499fe29f5ad2db7dc664ebd57f2ef7a10870560dea8103dccdf0a39e6375aac8"
+      }
+    ],
+    "broken": [
+      {
+        "path": "src/usePomodoro.ts",
+        "sha256": "c62c2aca16a706c1f0fadf5bff7f9f5842cc004264b3c5f28d60bdca4fcefed7"
+      }
+    ],
+    "broken-first-start": [
+      {
+        "path": "src/usePomodoro.ts",
+        "sha256": "cc684b562c706f89bcec3fe57e3c69e5db285bfc8524c5757981cbfaa060a6e4"
+      }
+    ]
+  },
+  "referenceFiles": [
+    {
+      "path": "src/usePomodoro.ts",
+      "sha256": "663a12ba9ab3237681905a163d7d71d21256dddf469d12d1b845f9769f393227"
+    }
+  ],
+  "referenceAltFiles": [
+    {
+      "path": "src/usePomodoro.ts",
+      "sha256": "499fe29f5ad2db7dc664ebd57f2ef7a10870560dea8103dccdf0a39e6375aac8"
+    }
+  ],
+  "brokenFiles": [
+    {
+      "path": "src/usePomodoro.ts",
+      "sha256": "c62c2aca16a706c1f0fadf5bff7f9f5842cc004264b3c5f28d60bdca4fcefed7"
+    }
+  ]
+}
