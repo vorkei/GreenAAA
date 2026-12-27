@@ -14,6 +14,7 @@ import base64
 import datetime
 import fcntl
 import hashlib
+import io
 import json
 import os
 import re
@@ -94,7 +95,7 @@ def parse(data, name, keys=None):
 
 def inspect_archive(path, role):
     """Prepočíta každý blob a vráti digesty, revíziu a SBOM. Názvom ani značkám neverí."""
-    blobs, small, index = set(), {}, None
+    blobs, small, index, legacy = set(), {}, None, None
     try:
         with tarfile.open(path, "r:") as tar:
             for member in tar:
@@ -106,8 +107,10 @@ def inspect_archive(path, role):
                     if member.name == "index.json":
                         need(index is None and member.size <= MAX_JSON, f"{role}: neplatný index.json")
                         index = tar.extractfile(member).read()
+                    elif member.name == "manifest.json":
+                        need(legacy is None and member.size <= MAX_JSON, f"{role}: neplatný manifest.json")
+                        legacy = tar.extractfile(member).read()
                     else:
-                        # manifest.json je starý formát „docker save“; Docker by mohol načítať ten namiesto overeného indexu.
                         need(member.name == "oci-layout", f"{role}: nečakaný súbor {member.name!r} v archíve")
                     continue
                 need(blob[1] not in blobs, f"{role}: blob je v archíve dvakrát")
@@ -148,7 +151,11 @@ def inspect_archive(path, role):
             if (layer.get("annotations") or {}).get("in-toto.io/predicate-type") == "https://spdx.dev/Document"
         ]
         need(len(sbom) == 1 and sbom[0][7:] in blobs, f"{role}: chýba SBOM")
+        # Klasické úložisko Dockera číta manifest.json, nie index. Musí preto ukazovať na ten istý obraz.
+        expected = legacy_manifest(manifest)
+        need(legacy in (None, expected), f"{role}: manifest.json nesedí s overeným obrazom")
         return {
+            "legacy": legacy, "expected_legacy": expected,
             "index_digest": top[0]["digest"], "manifest_digest": images[0]["digest"],
             "config_digest": manifest["config"]["digest"], "sbom_digest": sbom[0],
             "platform": f"{config['os']}/{config['architecture']}",
@@ -158,8 +165,26 @@ def inspect_archive(path, role):
         raise Deny(f"{role}: archív nemá platnú štruktúru")
 
 
+def legacy_manifest(manifest):
+    def blob(digest):
+        return "blobs/sha256/" + digest[7:]
+    entry = {"Config": blob(manifest["config"]["digest"]), "RepoTags": None, "Layers": [blob(layer["digest"]) for layer in manifest["layers"]]}
+    return json.dumps([entry], separators=(",", ":")).encode()
+
+
+def add_legacy_manifest(path, role):
+    """Iba v CI, pred výpočtom súčtu a podpisom."""
+    found = inspect_archive(path, role)
+    if found["legacy"] is None:
+        info = tarfile.TarInfo("manifest.json")
+        info.size, info.mode = len(found["expected_legacy"]), 0o644
+        with tarfile.open(path, "a:") as tar:
+            tar.addfile(info, io.BytesIO(found["expected_legacy"]))
+
+
 def describe(path, role, commit):
     found = inspect_archive(path, role)
+    need(found.pop("legacy") == found.pop("expected_legacy"), f"{role}: chýba manifest.json")
     need(found.pop("revision") == commit, f"{role}: obraz nie je z commitu {commit[:12]}")
     need(found["platform"] == "linux/amd64", f"{role}: nesprávna platforma {found['platform']}")
     return found
@@ -197,6 +222,7 @@ def command_manifest(args):
     need(matches(SHA1, args.commit), "neplatný commit")
     for role in ROLES:
         path = os.path.join(args.dir, f"{role}.tar")
+        add_legacy_manifest(path, role)
         with open_file(path, f"{role}.tar") as handle:
             images[role] = {"archive_sha256": hash_file(handle)}
         images[role].update(describe(path, role, args.commit))

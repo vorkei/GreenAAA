@@ -23,7 +23,7 @@ const iso = (seconds) => new Date(Date.now() + seconds * 1000).toISOString().rep
 const run = (args) => spawnSync('python3', ['-I', TOOL, ...args], { encoding: 'utf8' });
 
 /** Malý, ale skutočný OCI archív: index, manifest, konfigurácia a SBOM príloha. */
-function archive(dir, role, { revision = A, arch = 'amd64', sbom = true, corrupt = false } = {}) {
+function archive(dir, role, { revision = A, arch = 'amd64', sbom = true, corrupt = false, legacy } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'oci-'));
   mkdirSync(join(root, 'blobs/sha256'), { recursive: true });
   const blob = (value) => {
@@ -46,7 +46,8 @@ function archive(dir, role, { revision = A, arch = 'amd64', sbom = true, corrupt
   writeFileSync(join(root, 'index.json'), JSON.stringify({ schemaVersion: 2, manifests: [{ mediaType: 'application/vnd.oci.image.index.v1+json', ...index }] }));
   writeFileSync(join(root, 'oci-layout'), '{"imageLayoutVersion":"1.0.0"}');
   if (corrupt) writeFileSync(join(root, 'blobs/sha256', layer.digest.slice(7)), 'podvrhnutá vrstva');
-  const made = spawnSync('tar', ['-cf', join(dir, `${role}.tar`), '-C', root, 'blobs', 'index.json', 'oci-layout']);
+  if (legacy) writeFileSync(join(root, 'manifest.json'), JSON.stringify(legacy));
+  const made = spawnSync('tar', ['-cf', join(dir, `${role}.tar`), '-C', root, ...readdirSync(root)]);
   assert.equal(made.status, 0);
   rmSync(root, { recursive: true });
 }
@@ -146,6 +147,31 @@ test('platné vydanie prejde a vráti presné digesty', () => {
   assert.equal(w.current().pending.commit, A);
   assert.equal(w.finish('ok').status, 0);
   assert.equal(w.current().current.commit, A);
+});
+
+test('archív má manifest.json pre klasické úložisko Dockera a sedí s overeným obrazom', () => {
+  const w = world();
+  const dir = w.release('r1');
+  const api = JSON.parse(readFileSync(join(dir, 'release.json'), 'utf8')).images.api;
+  const out = spawnSync('tar', ['-xOf', join(dir, 'api.tar'), 'manifest.json'], { encoding: 'utf8' });
+  assert.equal(out.status, 0, out.stderr);
+  const [entry, ...rest] = JSON.parse(out.stdout);
+  assert.equal(rest.length, 0);
+  assert.equal(entry.Config, `blobs/sha256/${api.config_digest.slice(7)}`);
+  assert.equal(entry.RepoTags, null);
+  assert.equal(entry.Layers.length, 1);
+});
+
+test('podpísaný archív, z ktorého by klasický Docker načítal iný obraz', () => {
+  const w = world();
+  const dir = w.release('r1');
+  archive(dir, 'api', { legacy: [{ Config: `blobs/sha256/${'0'.repeat(64)}`, RepoTags: null, Layers: [] }] });
+  const file = join(dir, 'release.json');
+  const manifest = JSON.parse(readFileSync(file, 'utf8'));
+  manifest.images.api.archive_sha256 = sha256(readFileSync(join(dir, 'api.tar')));
+  writeFileSync(file, JSON.stringify(manifest));
+  w.approve(dir);
+  denied(w, w.begin(dir), /manifest\.json/);
 });
 
 const signatures = {
@@ -377,6 +403,7 @@ for (const [name, options, reason] of [
   ['iná platforma', { images: { api: { arch: 'arm64' } } }, /api/],
   ['chýbajúci SBOM', { images: { worker: { sbom: false } } }, /SBOM/],
   ['vrstva nesedí s digestom', { images: { api: { corrupt: true } } }, /digest/],
+  ['podvrhnutý manifest.json', { images: { api: { legacy: [{ Config: 'x', RepoTags: ['a:b'], Layers: [] }] } } }, /manifest\.json/],
   ['preskočená kontrola', { checks: { 'deploy-rehearsal': 'skipped' } }, /deploy-rehearsal/],
 ]) {
   test(`manifest nevznikne: ${name}`, () => {

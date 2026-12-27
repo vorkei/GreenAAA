@@ -73,21 +73,22 @@ store() {
   report "== úložisko: $kindname ($1)"
   for role in api runner worker; do
     archive=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["images"][sys.argv[2]]["archive"])' "$W/plan.json" $role)
-    sudo docker load -i "$archive" > "$W/load.log" 2>&1 || { cat "$W/load.log"; report "$role: docker load FAIL"; continue; }
+    sudo docker load -i "$archive" > "$W/load.log" 2>&1 || { cat "$W/load.log"; fail "$role: docker load v úložisku $kindname"; }
     works=''
     for kind in config manifest index; do
       digest=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["images"][sys.argv[2]][sys.argv[3]+"_digest"])' "$W/plan.json" $role $kind)
       [ "$(docker run --rm --pull never --network none --entrypoint node "$digest" -p 1+1 2>/dev/null)" = 2 ] && works="$works $kind"
     done
     report "$role: spustiteľné podľa:${works:- NIČOHO}"
-    [ -n "$works" ] || fail "$role sa v úložisku $kindname nedá spustiť podľa digestu"
+    # Každé úložisko pozná obraz pod iným z podpísaných digestov.
+    [ "$works" = "$([ "$kindname" = containerd ] && echo ' index' || echo ' config')" ] || fail "$role: nečakaný digest v úložisku $kindname"
   done
 }
 
 access() {
   local spool=/var/spool/vorkei-release key="$W/deploy" n=0
   sudo install -m 755 deploy/release/vorkei-intake.sh /usr/local/sbin/vorkei-intake
-  sudo useradd -m -s /bin/sh vorkei-deploy
+  sudo useradd -m -s /bin/sh -p '*' vorkei-deploy # bez hesla, ale nie uzamknutý; uzamknutý účet sshd odmietne
   sudo install -d -o root -g vorkei-deploy -m 770 "$spool"
   ssh-keygen -q -t ed25519 -N '' -f "$key"; ssh-keygen -q -t ed25519 -N '' -f "$W/host"
   sudo install -d -o root -m 755 /etc/vorkei-test
