@@ -7,8 +7,8 @@ Stav k 26. 12. 2026. Postup pre `deploy/vps-redeploy.sh`. Hodnoty tajomstiev sem
 Pokračuj, iba ak platí všetko:
 
 - CI na nasadzovanom commite je zelené (`test`, `postgres`, `sandbox-docker`, `deploy-rehearsal`). Na `main` ich spúšťa ručný `workflow_dispatch`.
-- Na disku servera sú voľné aspoň 3 GB: `df -h /`. Nasadenie 26. 12. večer zobralo približne 0,8 GB (z 3,2 na 2,4 GB). Skript po spustení ide od zostavenia až po výmenu bez zastavenia, miesto preto over pred ním.
-- Posledná záloha je z dnešného dňa a `latest.json` obsahuje `"restore_verified": true`. Overené 26. 12.: snapshot `20261226T030040Z`.
+- Na disku servera sú voľné aspoň 3 GB: `df -h /`. Nasadenie 26. 12. večer zobralo približne 0,8 GB (z 3,2 na 2,4 GB), nočné nasadenie `97c43c4` tiež (z 3,9 na 3,1 GB). Skript po spustení ide od zostavenia až po výmenu bez zastavenia, miesto preto over pred ním.
+- Posledná záloha nie je staršia než 12 hodín a `latest.json` obsahuje `"restore_verified": true`. Overené 26. 12.: snapshot `20261226T030040Z`.
 - Kópia zálohy je aj mimo servera: `deploy/ops/fetch-backup.py`. Skript volá SSH alias `hetzner-vps`, ktorý na Macu nie je nastavený. Pred spustením ho doplň do `~/.ssh/config` na `root@2.29.52.59`, alebo spusti kópiu skriptu s priamou adresou. Overené 26. 12. cez kópiu: snapshot `20261226T030040Z`, SHA-256 sedí.
 - `lov-devil-api` je `healthy`.
 
