@@ -7,6 +7,8 @@ import { injectPreviewStorage, previewStorageKey, readPreviewStorage } from './p
 
 const SETTLE_MS = 700;
 const MAX_SHOWN = 3;
+/** Rovnaký limit ako pole správy. */
+const MAX_PROMPT = 4000;
 
 /** Skontroluje zostavenú appku v skrytom okne a nálezy povie ľudsky. Nič neblokuje, samo neopravuje a neposiela nič AI. */
 export function PreviewCheckNotice({ onRepair }: { onRepair: () => void }) {
@@ -15,6 +17,7 @@ export function PreviewCheckNotice({ onRepair }: { onRepair: () => void }) {
   const crashed = useStore(s => s.runtimeCrash !== null);
   const busy = useStore(s => s.generating || s.sandboxBuilding || s.pendingReview !== null || s.viewing !== null || s.sandboxErrors.length > 0);
   const log = useStore(s => s.log);
+  const toast = useStore(s => s.toast);
   const setPromptDraft = useStore(s => s.setPromptDraft);
   const [result, setResult] = useState<{ html: string; projectId: string; issues: PreviewIssue[] } | null>(null);
   const checked = result !== null && result.html === html && result.projectId === projectId;
@@ -54,7 +57,9 @@ export function PreviewCheckNotice({ onRepair }: { onRepair: () => void }) {
   const close = () => setResult({ ...result, issues: [] });
   const repair = () => {
     const draft = useStore.getState().promptDraft.trim();
-    setPromptDraft([draft, repairPrompt(issues)].filter(Boolean).join('\n\n').slice(0, 4000));
+    const next = [draft, repairPrompt(issues)].filter(Boolean).join('\n\n');
+    if (next.length > MAX_PROMPT) return toast('Oprava sa do správy nezmestí. Najprv ju skráť alebo odošli.', 'warn');
+    setPromptDraft(next);
     close();
     onRepair();
   };

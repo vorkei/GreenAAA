@@ -43,6 +43,17 @@ test('chybu povie ľudsky a Opraviť iba pripraví správu', async ({ page }) =>
   expect(aiCalls).toEqual([]);
 });
 
+test('keď sa oprava k rozpísanej správe nezmestí, nič sa neodreže a hláška ostane', async ({ page }) => {
+  await show(page, broken);
+  await expect(notice(page)).toBeVisible();
+  const long = 'a'.repeat(3950);
+  await page.evaluate(text => window.__forgeStore.getState().setPromptDraft(text), long);
+  await notice(page).getByRole('button', { name: 'Opraviť' }).click();
+  await expect(page.getByText('Oprava sa do správy nezmestí. Najprv ju skráť alebo odošli.')).toBeVisible();
+  await expect(page.locator('#promptInput')).toHaveValue(long);
+  await expect(notice(page)).toBeVisible();
+});
+
 test('opravená verzia hlášku odstráni, zavretá sa pre tú istú verziu nevráti', async ({ page }) => {
   await show(page, broken);
   await expect(notice(page)).toBeVisible();
