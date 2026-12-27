@@ -106,6 +106,48 @@ for (const how of ['nová', 'duplikovaná'] as const) {
   });
 }
 
+for (const action of ['Obnoviť', 'Zahodiť koncept'] as const) {
+  test('stará ponuka nezničí novší text: ' + action, async ({ page, context }) => {
+    await open(page, 'draft-stale');
+    await write(page, TEXT);
+    const second = await context.newPage();
+    await open(second, 'draft-stale');
+    await expect(offer(second)).toBeVisible();
+    await write(page, TEXT + ' a galériou');
+    await page.close();
+
+    const button = (name: string) => second.getByRole('button', { name, exact: true });
+    await button(action).click();
+    if (action === 'Zahodiť koncept') {
+      // Zahodenie platilo staršej verzii; novšia sa ponúkne znova.
+      await expect(offer(second)).toBeVisible();
+      await expect(second.getByText('Text sa medzitým zmenil')).toBeVisible();
+      await button('Obnoviť').click();
+    }
+    await expect(input(second)).toHaveValue(TEXT + ' a galériou');
+    await second.reload();
+    await expect(input(second)).toHaveValue(TEXT + ' a galériou');
+  });
+}
+
+test('nezmenený text po zahodení novšej ponuky zmizne natrvalo', async ({ page, context }) => {
+  await open(page, 'draft-stale-drop');
+  await write(page, TEXT);
+  const second = await context.newPage();
+  await open(second, 'draft-stale-drop');
+  await expect(offer(second)).toBeVisible();
+  await write(page, TEXT + ' 2');
+  await page.close();
+  const drop = second.getByRole('button', { name: 'Zahodiť koncept' });
+  await drop.click();
+  await expect(second.getByText('Text sa medzitým zmenil')).toBeVisible();
+  await drop.click();
+  await expect(offer(second)).toHaveCount(0);
+  await second.reload();
+  await expect(input(second)).toHaveValue('');
+  await expect(offer(second)).toHaveCount(0);
+});
+
 test('po zatvorení karty sa text ponúkne, dá sa obnoviť aj natrvalo zahodiť', async ({ page, context }) => {
   await open(page, 'draft-closed');
   await write(page, TEXT);

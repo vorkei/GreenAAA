@@ -340,7 +340,7 @@ async function restoreHomeDraft(isCurrent: () => boolean): Promise<boolean> {
   await tabId(); // a duplicated tab gets its own identity first
   const tab = currentTab();
   if (!tab || !isCurrent()) return false;
-  const draft = findRecovery(undefined, tab), { promptDraft, projectTitle } = useStore.getState();
+  const draft = findRecovery(undefined, { tab }), { promptDraft, projectTitle } = useStore.getState();
   if (!draft?.promptDraft.trim() || promptDraft || draft.projectTitle !== projectTitle ||
     draft.changes?.snapshots.length || draft.changes?.messages.length) return false;
   useStore.setState({ promptDraft: draft.promptDraft, isPublic: draft.changes?.isPublic ?? false, recovery: null });
@@ -1209,12 +1209,21 @@ export const useStore = create<AppState>((set, get) => ({
 
   dismissRecovery: () => {
     const draft = get().recovery;
+    const latest = draft && findRecovery(draft.projectId, { key: draft.key });
+    if (draft && latest && latest.time !== draft.time) {
+      // Another tab wrote more after this offer appeared; only the older version was discarded.
+      set({ recovery: latest });
+      get().toast('Text sa medzitým zmenil. Ponúkam novšiu verziu.', 'warn');
+      return;
+    }
     if (draft) forget(draft.key);
     set({ recovery: null });
   },
   recoverDraft: () => {
-    const draft = get().recovery;
-    if (!draft) return;
+    const offered = get().recovery;
+    if (!offered) return;
+    // The tab that wrote it may have continued since the offer appeared.
+    const draft = findRecovery(offered.projectId, { key: offered.key }) ?? offered;
     if (draft.changes) {
       if (draft.projectId !== get().projectId) get().newProject();
       set({ ...draft.changes, projectId: draft.projectId, projectTitle: draft.projectTitle,

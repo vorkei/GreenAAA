@@ -100,12 +100,12 @@ export function releaseJournal(id: string) {
   } catch { /* Storage may be disabled. */ }
 }
 
-/** `tab` narrows the search to journals written by that browser tab. */
-export function findRecovery(id?: string, tab?: string): Recovery | null {
+/** `tab` narrows the search to journals written by that browser tab, `key` to a single journal. */
+export function findRecovery(id?: string, { tab, key: only }: { tab?: string; key?: string } = {}): Recovery | null {
   let latest: Recovery | null = null;
   try {
     for (const key of Object.keys(localStorage)) {
-      if (key.endsWith(':data') || !key.startsWith(prefix(id))) continue;
+      if (key.endsWith(':data') || !key.startsWith(prefix(id)) || (only && key !== only)) continue;
       let item: Recovery & { tab?: string | null };
       try { item = JSON.parse(localStorage.getItem(key) ?? 'null'); }
       catch { continue; }
