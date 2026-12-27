@@ -404,6 +404,13 @@
     color: var(--text-primary, #FAFAFA);
     background: rgba(255, 255, 255, 0.08);
   }
+  /* ---- Kontrola náhľadu: upozornenie, nie chyba ---- */
+  .preview-notice{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 12px;border:1px solid rgba(251,191,36,.45);
+    border-radius:10px;background:rgba(251,191,36,.08);font-size:13px;line-height:1.45;color:#FAFAFA}
+  .preview-notice ul{flex:1 1 150px;min-width:0;margin:0;padding:0;list-style:none;overflow-wrap:anywhere}
+  .preview-notice button{min-height:44px;padding:0 14px;border-radius:8px;border:1px solid rgba(251,191,36,.6);background:transparent;color:#FAFAFA;font:inherit;font-weight:600;cursor:pointer}
+  .preview-notice button:last-child{width:44px;padding:0;border-color:transparent;font-weight:400}
+  .preview-notice button:focus-visible{outline:2px solid #fbbf24;outline-offset:2px}
   #promptInput{width:100%;background:none;border:none;resize:none;color:var(--text);
     font-family:inherit;font-size:13.5px;line-height:1.55;min-height:44px;max-height:160px;overflow-y:auto}
   #promptInput::placeholder{color:var(--muted)}
