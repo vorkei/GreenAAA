@@ -1,5 +1,6 @@
 import type { AppState } from '../../stores/useAppStore';
 import { persistenceScope } from './db';
+import { currentTab } from '../editor/tabId';
 
 type Changes = Pick<AppState, 'snapshots' | 'messages' | 'liveId' | 'liveHtml' | 'vfs' |
   'isPublic' | 'publishedUrl' | 'localVersion' | 'remoteRevision' | 'remoteSnapshotIds'>;
@@ -66,7 +67,7 @@ export function checkpoint(s: AppState, pending = false, textEdit = false) {
     const payload = pending && !!cached?.stored;
     const partial = pending && !payload;
     const metadata = JSON.stringify({ projectId:s.projectId, time:Date.now(), promptDraft,
-      projectTitle, payload, partial, first:pending && localVersion === null });
+      projectTitle, payload, partial, first:pending && localVersion === null, tab:currentTab() });
     try {
       localStorage.setItem(key, metadata);
     } catch (error) {
@@ -90,16 +91,27 @@ export function discardOwnJournal(id: string) {
   forget(prefix(id) + owner);
 }
 
-export function findRecovery(id?: string): Recovery | null {
+/** Keeps the text recoverable, but a reload of this tab no longer brings it back by itself. */
+export function releaseJournal(id: string) {
+  const key = prefix(id) + owner;
+  try {
+    const item = JSON.parse(localStorage.getItem(key) ?? 'null');
+    if (item?.tab) localStorage.setItem(key, JSON.stringify({ ...item, tab: null }));
+  } catch { /* Storage may be disabled. */ }
+}
+
+/** `tab` narrows the search to journals written by that browser tab. */
+export function findRecovery(id?: string, tab?: string): Recovery | null {
   let latest: Recovery | null = null;
   try {
     for (const key of Object.keys(localStorage)) {
       if (key.endsWith(':data') || !key.startsWith(prefix(id))) continue;
-      let item: Recovery;
+      let item: Recovery & { tab?: string | null };
       try { item = JSON.parse(localStorage.getItem(key) ?? 'null'); }
       catch { continue; }
       if (typeof item?.promptDraft !== 'string' || typeof item.projectTitle !== 'string') continue;
       if (!Number.isFinite(item.time) || typeof item.projectId !== 'string' || !key.startsWith(prefix(item.projectId))) continue;
+      if (tab && item.tab !== tab) continue;
       if (latest && item.time <= latest.time) continue;
       const { projectId, time, promptDraft, projectTitle } = item;
       let changes: Changes | undefined;

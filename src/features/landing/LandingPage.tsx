@@ -79,8 +79,6 @@ function projectTypeLabel(kind: string): string | null {
   }
 }
 
-const PROMPT_DRAFT_KEY = 'vorkei_prompt_draft';
-
 export function LandingPage({ quota }: { quota?: QuotaInfo }) {
   const generate = useStore(s => s.generate);
   const isPublic = useStore(s => s.isPublic);
@@ -96,36 +94,6 @@ export function LandingPage({ quota }: { quota?: QuotaInfo }) {
   const storeQuota = useStore(s => (s as { quota?: QuotaInfo }).quota);
   const [projects, setProjects] = useState<StoredProject[]>([]);
   const [projectTypes, setProjectTypes] = useState<Record<string, string>>({});
-
-  // Obnova rozpracovaného promptu zo sessionStorage pri štarte
-  useEffect(() => {
-    try {
-      if (typeof window !== 'undefined' && window.sessionStorage) {
-        const saved = window.sessionStorage.getItem(PROMPT_DRAFT_KEY);
-        // Mount-only restore: read the live store value, so no reactive dependency is needed.
-        const store = useStore.getState();
-        if (saved && !store.promptDraft) {
-          store.setPromptDraft(saved);
-        }
-      }
-    } catch { /* ignore unavailable sessionStorage */ }
-  }, []);
-
-  // Automatické ukladanie rozpracovaného konceptu (debounce 300ms)
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      try {
-        if (typeof window !== 'undefined' && window.sessionStorage) {
-          if (promptDraft.trim()) {
-            window.sessionStorage.setItem(PROMPT_DRAFT_KEY, promptDraft);
-          } else {
-            window.sessionStorage.removeItem(PROMPT_DRAFT_KEY);
-          }
-        }
-      } catch { /* ignore unavailable sessionStorage */ }
-    }, 300);
-    return () => clearTimeout(timer);
-  }, [promptDraft]);
 
   useEffect(() => {
     let mounted = true;
@@ -198,11 +166,6 @@ export function LandingPage({ quota }: { quota?: QuotaInfo }) {
     const v = promptDraft.trim();
     if (!online || !v || busy) return;
     setPromptDraft('');
-    try {
-      if (typeof window !== 'undefined' && window.sessionStorage) {
-        window.sessionStorage.removeItem(PROMPT_DRAFT_KEY);
-      }
-    } catch { /* ignore unavailable sessionStorage */ }
     const st = useStore.getState();
     if (st.model !== 'Instant Draft') {
       void st.generateWithAi(v, 'auto');

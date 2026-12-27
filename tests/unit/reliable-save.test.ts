@@ -120,6 +120,44 @@ it('offers a first prompt after closing a tab before generation, only to the sam
   } finally { db.selectDatabaseScope({kind: 'pilot'}); }
 });
 
+it('returns the home page text only to the tab that wrote it', async () => {
+  const account = {kind: 'account', userId: 'home-draft'} as const;
+  // The scope change is what a reload does: AppShell starts a new project under the account.
+  const reopen = async () => {
+    db.selectDatabaseScope({kind: 'locked'});
+    state().newProject();
+    db.selectDatabaseScope(account);
+    state().newProject();
+    await state().restoreFromDb();
+  };
+  try {
+    await reopen();
+    sessionStorage.setItem('vorkei:tab', 'tab-1');
+    state().setPromptDraft('Text karty 1');
+    const id = state().projectId;
+
+    sessionStorage.setItem('vorkei:tab', 'tab-2');
+    await reopen();
+    expect(state().promptDraft).toBe('');
+    expect(state().recovery).toMatchObject({projectId: id, promptDraft: 'Text karty 1'});
+
+    sessionStorage.setItem('vorkei:tab', 'tab-1');
+    await reopen();
+    expect(state().promptDraft).toBe('Text karty 1');
+    expect(state().recovery).toBeNull();
+
+    // Leaving the text through "Nový projekt" keeps it recoverable, but only on request.
+    state().newProject();
+    await reopen();
+    expect(state().promptDraft).toBe('');
+    expect(state().recovery?.promptDraft).toBe('Text karty 1');
+    state().setMode('work');
+    state().recoverDraft();
+    expect(state().promptDraft).toBe('Text karty 1');
+    expect(state().mode).toBe('home');
+  } finally { sessionStorage.clear(); db.selectDatabaseScope({kind: 'pilot'}); }
+});
+
 it('retains the current prompt when explicitly loading a newer version', async () => {
   await state().persistNow();
   const old = state();

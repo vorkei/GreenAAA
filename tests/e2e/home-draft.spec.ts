@@ -1,0 +1,154 @@
+import { expect, test, type Page } from '@playwright/test';
+
+declare global {
+  interface Window { __forgeStore: typeof import('../../src/stores/useAppStore').useStore }
+}
+
+/* Text rozpísaný na úvodnej stránke patrí účtu a karte, v ktorej vznikol. */
+const URL = 'http://localhost:5174/';
+const TEXT = 'Web pre kaderníctvo s rezerváciou';
+const LEGACY = 'vorkei_prompt_draft';
+const input = (page: Page) => page.locator('#homeInput');
+const offer = (page: Page) => page.getByText('Našla sa rozpracovaná verzia.');
+
+async function login(page: Page, id: string) {
+  await page.unroute('**/api/auth/me');
+  await page.route('**/api/auth/me', route => route.fulfill({ json: {
+    user: { id, email: id + '@example.test', plan: 'free' }, quota: { used: 0, limit: 10, remaining: 10, plan: 'free' } } }));
+}
+async function open(page: Page, id: string) {
+  await login(page, id);
+  await page.goto(URL);
+  await expect(input(page)).toBeVisible({ timeout: 30_000 });
+}
+/** Longer than the 300 ms delay the old shared copy was written with. */
+async function write(page: Page, text: string) {
+  await input(page).fill(text);
+  await page.waitForTimeout(500);
+}
+
+for (const width of [390, 1280]) {
+  test('text sa neukáže inému účtu v tej istej karte ' + width, async ({ page }, info) => {
+    await page.setViewportSize({ width, height: 844 });
+    await open(page, 'draft-a');
+    await write(page, TEXT);
+    await login(page, 'draft-b');
+    await page.reload();
+    await expect(input(page)).toBeVisible();
+    await page.waitForTimeout(500);
+    await expect(input(page)).toHaveValue('');
+    await expect(offer(page)).toHaveCount(0);
+    await page.screenshot({ path: info.outputPath('other-account-' + width + '.png') });
+
+    await login(page, 'draft-a');
+    await page.reload();
+    await expect(input(page)).toHaveValue(TEXT);
+    await expect(offer(page)).toHaveCount(0);
+    await page.screenshot({ path: info.outputPath('own-account-' + width + '.png') });
+  });
+}
+
+test('po výmene účtu bez obnovenia stránky je pole prázdne', async ({ page }) => {
+  await open(page, 'draft-a');
+  await write(page, TEXT);
+  for (const [user, value] of [['draft-b', ''], ['draft-a', TEXT]]) {
+    await login(page, user);
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await expect(input(page)).toHaveValue(value);
+    await page.waitForTimeout(500);
+    await expect(input(page)).toHaveValue(value);
+    await expect(offer(page)).toHaveCount(0);
+  }
+});
+
+test('starý spoločný text sa zmaže a nikomu neukáže', async ({ page }) => {
+  await page.addInitScript(([key, text]) => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); sessionStorage.setItem(key, text); } }, [LEGACY, 'Cudzí text']);
+  await open(page, 'draft-legacy');
+  await page.waitForTimeout(500);
+  await expect(input(page)).toHaveValue('');
+  expect(await page.evaluate(key => sessionStorage.getItem(key), LEGACY)).toBeNull();
+});
+
+test('zmazaný text sa po obnovení nevráti', async ({ page }) => {
+  await open(page, 'draft-clear');
+  await write(page, TEXT);
+  await write(page, '');
+  await page.reload();
+  await expect(input(page)).toBeVisible();
+  await expect(input(page)).toHaveValue('');
+  await expect(offer(page)).toHaveCount(0);
+});
+
+for (const how of ['nová', 'duplikovaná'] as const) {
+  test(how + ' karta nevezme text otvorenej karte', async ({ page, context }) => {
+    await open(page, 'draft-tabs');
+    await write(page, TEXT);
+    let second: Page;
+    if (how === 'nová') { second = await context.newPage(); await open(second, 'draft-tabs'); }
+    else {
+      await context.route('**/api/auth/me', route => route.fulfill({ json: {
+        user: { id: 'draft-tabs', email: 'draft-tabs@example.test', plan: 'free' }, quota: { used: 0, limit: 10, remaining: 10, plan: 'free' } } }));
+      // window.open copies sessionStorage, exactly like "Duplicate tab"
+      [second] = await Promise.all([context.waitForEvent('page'), page.evaluate(url => { window.open(url); }, URL)]);
+    }
+    await expect(input(second)).toBeVisible({ timeout: 30_000 });
+    await expect(offer(second)).toBeVisible();
+    await expect(input(second)).toHaveValue('');
+    const ids = await Promise.all([page, second].map(p => p.evaluate(() => window.__forgeStore.getState().projectId)));
+    expect(ids[0]).not.toBe(ids[1]);
+
+    // Druhá karta píše vlastný text; prvá po obnovení dostane späť ten svoj.
+    await write(second, 'Iný nápad');
+    await page.reload();
+    await expect(input(page)).toHaveValue(TEXT);
+    await second.reload();
+    await expect(input(second)).toHaveValue('Iný nápad');
+  });
+}
+
+test('po zatvorení karty sa text ponúkne, dá sa obnoviť aj natrvalo zahodiť', async ({ page, context }) => {
+  await open(page, 'draft-closed');
+  await write(page, TEXT);
+  await page.close();
+  const next = await context.newPage();
+  await open(next, 'draft-closed');
+  await expect(offer(next)).toBeVisible();
+  await next.getByRole('button', { name: 'Zahodiť koncept' }).click();
+  await expect(input(next)).toHaveValue('');
+  await next.reload();
+  await expect(input(next)).toBeVisible();
+  await expect(input(next)).toHaveValue('');
+  await expect(offer(next)).toHaveCount(0);
+});
+
+test('text opustený cez Nový projekt sa iba ponúkne, sám sa nevráti', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, 'draft-new');
+  await write(page, TEXT);
+  await page.locator('#mobileNewBtn').click();
+  await expect(input(page)).toHaveValue('');
+  await page.reload();
+  await expect(offer(page)).toBeVisible();
+  await expect(input(page)).toHaveValue('');
+  await page.getByRole('button', { name: 'Obnoviť', exact: true }).click();
+  await expect(input(page)).toHaveValue(TEXT);
+});
+
+test('obnovenie konceptu z otvoreného projektu vráti úvodnú stránku', async ({ page }) => {
+  await open(page, 'draft-project');
+  await page.evaluate(async () => {
+    const store = window.__forgeStore;
+    store.getState().stageTemplate({ title: 'Kaderníctvo', files: [{ path: 'index.html', content: '<p>v1</p>', action: 'create' }], followups: [] } as never);
+    store.getState().approveStagedRun();
+    await store.getState().persistNow();
+    store.getState().newProject();
+    store.getState().goHome();
+  });
+  await write(page, TEXT);
+  await page.reload();
+  await expect(page.locator('#sessionTitle')).toHaveText('Kaderníctvo');
+  await expect(offer(page)).toBeVisible();
+  await page.getByRole('button', { name: 'Obnoviť', exact: true }).click();
+  await expect(input(page)).toHaveValue(TEXT);
+  await expect(page.locator('#sessionTitle')).toHaveText('Nový projekt');
+});
