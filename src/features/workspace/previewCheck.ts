@@ -33,6 +33,17 @@ function probe(token: string) {
   const root = document.documentElement;
   const all = <T extends Element = HTMLElement>(selector: string) => Array.from(document.querySelectorAll<T>(selector));
   let networkFailed = false;
+  // Kontrola beží počas písania: skrytá appka si nesmie vziať kurzor. Platí iba v tejto kópii.
+  const ignore = () => { /* zámerne nič */ };
+  HTMLElement.prototype.focus = ignore;
+  SVGElement.prototype.focus = ignore;
+  window.focus = ignore;
+  // Natívny showModal berie kurzor vždy. Náhrada dialóg otvorí a nechá ho navrchu; :where ustúpi štýlom appky.
+  const modal = document.createElement('style');
+  modal.textContent = ':where(dialog[data-check-modal]){position:fixed;inset-block:0;z-index:2147483647;max-width:calc(100% - 2em);max-height:calc(100% - 2em)}';
+  document.head.prepend(modal);
+  HTMLDialogElement.prototype.show = function () { this.setAttribute('open', ''); };
+  HTMLDialogElement.prototype.showModal = function () { this.setAttribute('data-check-modal', ''); this.setAttribute('open', ''); };
   addEventListener('error', event => { if (event.target instanceof HTMLScriptElement) networkFailed = true; }, true);
 
   const visible = (element: Element) => {
@@ -175,7 +186,12 @@ export async function checkPreview(html: string, options: PreviewCheckOptions = 
   // V ploche obrazovky, inak by prehliadač vykresľovanie v okne spomalil. Neviditeľné a bez dotyku.
   frame.style.cssText = `position:fixed;top:0;left:0;width:${widths[0]}px;height:${HEIGHT}px;border:0;opacity:0;pointer-events:none;z-index:-1`;
   const focused = document.activeElement as HTMLElement | null;
-  const keepFocus = () => { if (document.activeElement === frame) { frame.blur(); focused?.focus({ preventScroll: true }); } };
+  const keepFocus = () => {
+    if (document.activeElement !== frame) return;
+    frame.blur();
+    window.focus();
+    focused?.focus({ preventScroll: true });
+  };
 
   let stop!: (error: Stop) => void;
   const stopped = new Promise<never>((_, reject) => { stop = reject; });
@@ -235,6 +251,7 @@ export async function checkPreview(html: string, options: PreviewCheckOptions = 
   } finally {
     clearTimeout(timer);
     signal?.removeEventListener('abort', cancel);
+    keepFocus();
     window.removeEventListener('blur', keepFocus);
     frame.remove();
     if (focused?.isConnected && document.activeElement === document.body) focused.focus({ preventScroll: true });

@@ -52,6 +52,11 @@ test('otvorený dialóg oprávnene zakrýva stránku, zakryté tlačidlo v ňom 
   expect(kinds(await check(page, dialog('<div class="x"></div>')))).toEqual(['covered:Zmazať?', 'covered:Zmazať']);
 });
 
+test('natívny dialóg cez showModal je nad stránkou aj na vysokej hlavičke', async ({ page }) => {
+  const html = page_('<header><button>Menu</button></header><h1>Rezervácie</h1><dialog><h2>Zmazať?</h2><button>Zrušiť</button> <button>Zmazať</button></dialog><script>document.querySelector("dialog").showModal()</script>', 'header{position:fixed;inset:0;height:100vh;background:#123;z-index:999}');
+  expect(await check(page, html)).toEqual({ status: 'ok', issues: [] });
+});
+
 test('vlastný prepínač, skrytý prvok a okrúhle ikony nie sú chyba', async ({ page }) => {
   const html = page_(`<h1>Nastavenia</h1><label style="position:relative;display:block;width:60px;height:30px"><input type="checkbox" style="position:absolute;inset:0;width:100%;height:100%"><span style="position:absolute;inset:0;background:#ccc"></span></label><div aria-hidden="true"><button>Skryté</button></div><button style="border-radius:50%;width:48px;height:48px" aria-label="Pridať">+</button><p style="position:absolute;width:1px;height:1px;overflow:hidden"><a href="#x">Preskočiť na obsah</a></p>`);
   expect(await check(page, html)).toEqual({ status: 'ok', issues: [] });
@@ -97,6 +102,18 @@ test('po sebe nič nenechá, nevezme kurzor a nedostane sa k editoru', async ({ 
   await expect(page.locator('#homeInput')).toHaveValue('rozpísané');
   await expect(page.locator('iframe[data-preview-check]')).toHaveCount(0);
   expect(await page.title()).not.toContain('napadnuté');
+});
+
+test('písanie počas kontroly nestratí ani písmeno, aj keď si appka stále berie kurzor', async ({ page }) => {
+  const greedy = page_('<h1>Appka</h1><input autofocus aria-label="Meno"><dialog aria-label="Vitaj"><button>Zavrieť</button></dialog><script>const grab=()=>{document.querySelector("input").focus();window.focus()};grab();setInterval(grab,20);setTimeout(()=>document.querySelector("dialog").showModal(),200)</script>');
+  await page.locator('#homeInput').focus();
+  const running = check(page, greedy);
+  const text = 'Rezervačný systém pre kaderníctvo s dvoma pracovníčkami';
+  await page.keyboard.type(text, { delay: 15 });
+  expect((await running).status).toBe('ok');
+  await expect(page.locator('#homeInput')).toHaveValue(text);
+  await page.keyboard.type('!');
+  await expect(page.locator('#homeInput')).toHaveValue(text + '!');
 });
 
 test('zrušenie a časový limit skončia ako neoverené', async ({ page }) => {
