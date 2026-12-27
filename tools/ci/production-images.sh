@@ -77,6 +77,24 @@ for _ in $(seq 1 30); do curl -sf -H "Authorization: Bearer $tok" http://127.0.0
 report "runner /ready: $([ $ready = 1 ] && echo 200 || echo ZLYHAL)"
 [ $ready = 1 ] || exit 1
 
+# Štart po reštarte servera (#37): skutočná služba v systemd spustí zastavený runner. Rootless Docker a samotný reštart tu nie sú.
+UNIT=lov-sandbox-runner-boot
+sudo install -m 755 deploy/ops/$UNIT.sh /usr/local/sbin/$UNIT
+sudo install -m 644 deploy/ops/$UNIT.service /etc/systemd/system/$UNIT.service
+sudo mkdir -p "/etc/systemd/system/$UNIT.service.d"
+printf '[Service]\nEnvironment=LOV_SANDBOX_RUNNER=%s\n' "$RUN" | sudo tee "/etc/systemd/system/$UNIT.service.d/rehearsal.conf" >/dev/null
+sudo systemctl daemon-reload
+boot() { sudo systemctl start "$UNIT.service" && [ "$(docker inspect -f '{{.State.Running}}' "$RUN")" = true ]; }
+docker stop "$RUN" >/dev/null
+boot && first=ok || first=ZLYHAL
+before=$(docker inspect -f '{{.State.StartedAt}}' "$RUN")
+boot && [ "$before" = "$(docker inspect -f '{{.State.StartedAt}}' "$RUN")" ] && second=ok || second=ZLYHAL
+sudo journalctl -u "$UNIT.service" --no-pager -o cat > "$PRIV/boot.log"
+leak=$(grep -cF "$tok" "$PRIV/boot.log")
+report "služba $UNIT: zastavený runner $first, opakovanie bez zmeny $second, tajomstvo vo výpise: $leak"
+[ "$leak" = 0 ] && grep '^runner-boot:' "$PRIV/boot.log" | tee -a "$REPORT"
+[ "$first$second$leak" = okok0 ] || exit 1
+
 docker run -d --name "$API" --network "$NET" --env-file "$PRIV/env" -e AGENT_JOBS_WORKER=1 -p 127.0.0.1:18787:8787 \
   --memory 700m --pids-limit 256 --cap-drop ALL --security-opt no-new-privileges:true "$API_IMG" >/dev/null || { report 'API NEBEŽALO'; exit 1; }
 healthy=0

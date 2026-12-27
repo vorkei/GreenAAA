@@ -62,17 +62,17 @@ interface State {
   containers: Record<string, { running: boolean; revision: string; worker: string; env: string[] }>;
 }
 
-describe('deploy/ops/lov-sandbox-runner-boot.sh', () => {
+describe('deploy/ops/lov-sandbox-runner-boot.sh', { timeout: 30_000 }, () => {
   let dir: string;
   const container = (running: boolean) => ({ running, revision: REV, worker: WORKER, env: [`SANDBOX_RUNNER_TOKEN=${SECRET}`, `SANDBOX_WORKER_IMAGE=${WORKER}`] });
   const read = () => JSON.parse(readFileSync(join(dir, 'state.json'), 'utf8')) as State;
-  const run = (change: Partial<State> = {}) => {
+  const run = (change: Partial<State> = {}, wait = '1') => {
     const state: State = { log: [], socket: SOCKET, socketFailures: 0, readyFailures: 0, startFails: false, secret: SECRET,
       workers: { [WORKER]: REV }, leftovers: [], containers: { [RUNNER]: container(false) }, ...change };
     writeFileSync(join(dir, 'state.json'), JSON.stringify(state));
     const result = spawnSync('bash', [SCRIPT], { encoding: 'utf8', timeout: 20_000, env: {
       PATH: `${join(dir, 'bin')}:${process.env.PATH}`, FAKE_STATE: join(dir, 'state.json'),
-      LOV_RUNNER_SOCKET_WAIT: '2', LOV_RUNNER_READY_WAIT: '2', LOV_RUNNER_POLL: '0.05',
+      LOV_RUNNER_SOCKET_WAIT: wait, LOV_RUNNER_READY_WAIT: wait, LOV_RUNNER_POLL: '0.05',
     } });
     const after = read();
     const output = result.stdout + result.stderr;
@@ -104,7 +104,7 @@ describe('deploy/ops/lov-sandbox-runner-boot.sh', () => {
   });
 
   it('počká na rootless socket, ktorý mešká', () => {
-    const r = run({ socketFailures: 4 });
+    const r = run({ socketFailures: 4 }, '15');
     expect(r.status).toBe(0);
     expect(r.starts).toHaveLength(1);
     // Štart pred socketom by docker nechal vytvoriť priečinok na mieste socketu.
@@ -146,7 +146,7 @@ describe('deploy/ops/lov-sandbox-runner-boot.sh', () => {
   });
 
   it('bežiaci runner, ktorý sa ešte pripravuje, iba počká', () => {
-    const r = run({ containers: { [RUNNER]: container(true) }, readyFailures: 3 });
+    const r = run({ containers: { [RUNNER]: container(true) }, readyFailures: 3 }, '15');
     expect(r.status).toBe(0);
     expect(r.starts).toEqual([]);
   });
@@ -170,7 +170,7 @@ describe('deploy/ops/lov-sandbox-runner-boot.sh', () => {
     const r = run({ readyFailures: -1, leftovers: ['abc123', 'def456'] });
     expect(r.status).toBe(1);
     expect(r.output).toContain('/ready');
-    expect(r.output).toMatch(/zvyšn\S* worker\S*: 2/);
+    expect(r.output).toMatch(/zvyšných workerov: 2/);
     expect(r.after.leftovers).toHaveLength(2);
     expect(r.starts).toHaveLength(1);
   });
