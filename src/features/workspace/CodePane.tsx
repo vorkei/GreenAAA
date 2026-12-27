@@ -16,7 +16,7 @@ import {
 import {
   captureCodeEditBase,
   matchesCodeEditBase,
-  readCodeDraft,
+  loadCodeDraft,
   writeCodeDraft,
   clearCodeDraft,
   type CodeEditBase,
@@ -158,7 +158,7 @@ function CodeSession({
         mounted.current = false;
       };
     }
-    void readCodeDraft(scope, start)
+    void loadCodeDraft(scope, start)
       .then((record) => {
         if (!current || persistenceScope().epoch !== scope.epoch) return;
         if (record) {

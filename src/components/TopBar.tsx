@@ -1,5 +1,6 @@
 import { useOnline } from '../services/useOnline';
 import { AiModelMenu } from './AiModelMenu';
+import { ConnectionPanel } from './ConnectionPanel';
 import { useRef, useEffect } from 'react';
 import { useStore } from '../stores/useAppStore';
 import type { QuotaInfo } from '../services/auth';
@@ -152,7 +153,7 @@ export function TopBar({ onOpenProjects, quota }: { onOpenProjects?: () => void;
           <span className="hide-s hide-mobile-text" id="publishBtnTxt">Publikovať</span>
         </button>
         <div className="pop-wrap">
-          <button className="icon-btn" id="settingsBtn" title="Nastavenia" style={{ padding: '0 7px' }}
+          <button className="icon-btn" id="settingsBtn" title="Nastavenia" aria-expanded={st.settingsOpen} aria-controls="settingsPop" style={{ padding: '0 7px' }}
             onClick={() => st.setSettingsOpen(!st.settingsOpen)}>
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.9 2.9l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.2a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.9-2.9l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.2a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.9-2.9l.1.1a1.7 1.7 0 0 0 1.9.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.2a1.7 1.7 0 0 0 1 1.5h.1a1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.9 2.9l-.1.1a1.7 1.7 0 0 0-.3 1.9v.1a1.7 1.7 0 0 0 1.5 1h.2a2 2 0 1 1 0 4h-.2a1.7 1.7 0 0 0-1.5 1Z" /></svg>
           </button>
@@ -163,6 +164,7 @@ export function TopBar({ onOpenProjects, quota }: { onOpenProjects?: () => void;
             </div>
             <div className="set-row">Auto-save <div className="switch on"></div></div>
             <div className="set-row">Skeleton pri generovaní <div className="switch on"></div></div>
+            {st.settingsOpen && <ConnectionPanel />}
           </div>
         </div>
         <div className="avatar-chip hide-m">YH</div>
