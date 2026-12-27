@@ -1,3 +1,4 @@
+import { useOnline } from '../services/useOnline';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useStore } from '../stores/useAppStore';
 import { LoginScreen } from '../components/LoginScreen';
@@ -7,7 +8,7 @@ import { selectPersistenceScope } from '../services/persistence/projectStore';
 import { apiUrl } from '../lib/api';
 import { AiModelsSchema } from '../../shared/aiModels';
 const PublishDialog=lazy(()=>import('../features/publish/PublishDialog').then(module=>({default:module.PublishDialog})));
-const ProjectLibrary=lazy(()=>import('../features/projects/ProjectLibrary').then(module=>({default:module.ProjectLibrary})));
+import { ProjectLibrary } from '../features/projects/ProjectLibrary';
 
 /* E2E test hook */
 (window as unknown as { __forgeStore: typeof useStore }).__forgeStore = useStore;
@@ -25,15 +26,25 @@ export function AppShell() {
   const manualSnapshot = useStore(s => s.manualSnapshot);
   const restoreFromDb = useStore(s => s.restoreFromDb);
   const st = useStore();
+  const online = useOnline();
   const [libraryOpen,setLibraryOpen]=useState(false);
 
   /* WS-1: auth gate — ak server vyžaduje login a užívateľ je anonymný, zobraz LoginScreen */
   const [authState, setAuthState] = useState<AuthStatus>({ state: 'checking' });
   const authRequest = useRef({ sequence: 0 });
   const checkAuth = useCallback((hideEditor = true) => {
+    if (!hideEditor && navigator.onLine === false) return;
     const request = ++authRequest.current.sequence;
     if (hideEditor) setAuthState({ state: 'checking' });
-    void fetchAuthStatus().then(status => { if (request === authRequest.current.sequence) setAuthState(status); });
+    void fetchAuthStatus().then(status => {
+      if (request !== authRequest.current.sequence) return;
+      setAuthState(current => {
+        // Only a previously verified editor survives a transient background failure.
+        if (!hideEditor && status.state === 'unavailable' &&
+            (current.state === 'authenticated' || current.state === 'disabled')) return current;
+        return status;
+      });
+    });
   }, []);
   /* OAuth návrat: ?github=connected|error → toast + refresh stavu + vyčistiť URL. */
   useEffect(() => {
@@ -177,7 +188,7 @@ export function AppShell() {
   return (
     <>
       <TopBar onOpenProjects={()=>setLibraryOpen(true)} quota={authState.state==='authenticated'?authState.quota:undefined} />
-      {libraryOpen&&<Suspense fallback={<p role="status">Načítavam projekty…</p>}><ProjectLibrary key={accountKey} unverifiedEmail={authState.state==='authenticated'&&authState.emailVerified===false?authState.user.email:undefined} enabled={authState.state==='authenticated'} userId={authState.state==='authenticated'?authState.user.id:undefined} quota={authState.state==='authenticated'?authState.quota:undefined} onRefreshQuota={()=>checkAuth(false)} onClose={()=>setLibraryOpen(false)}/></Suspense>}
+      {libraryOpen&&<Suspense fallback={<p role="status">Načítavam projekty…</p>}><ProjectLibrary key={accountKey} unverifiedEmail={authState.state==='authenticated'&&authState.emailVerified===false?authState.user.email:undefined} enabled={online && authState.state==='authenticated'} userId={authState.state==='authenticated'?authState.user.id:undefined} quota={authState.state==='authenticated'?authState.quota:undefined} onRefreshQuota={()=>checkAuth(false)} onClose={()=>setLibraryOpen(false)}/></Suspense>}
       {st.publishModalOpen&&<Suspense fallback={<p role="status">Načítavam publikovanie…</p>}><PublishDialog key={accountKey+':'+st.projectId} userId={authState.state==='authenticated'?authState.user.id:undefined} onClose={()=>st.setPublishModalOpen(false)}/></Suspense>}
       {st.shareModalOpen && <ShareModal />}
       <MobileTabs />

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { fetchAuthStatus } from '../../src/services/auth';
 import { AppShell } from '../../src/app/AppShell';
 import { AI_QUOTA_CHANGED } from '../../src/services/ai/usage';
@@ -91,4 +91,25 @@ describe('verified authentication status', () => {
     expect(checkGh).not.toHaveBeenCalled();
     expect(fetch.mock.calls.some(([url]) => String(url).includes('/api/github'))).toBe(false);
   }, 20000);
+});
+
+it('keeps verified work on background 503 but locks it on a real 401', async () => {
+  vi.spyOn(useStore.getState(), 'restoreFromDb').mockResolvedValue(undefined);
+  let status = 200;
+  vi.stubGlobal('fetch', vi.fn(async (url:string) => url === '/api/ai-models'
+    ? Response.json({defaultId:null,models:[]})
+    : status === 200 ? Response.json(signedIn) : new Response('',{status})));
+  render(<AppShell />);
+  await screen.findByRole('button',{name:'Spotreba AI: 1 z 10 mesačných úloh'});
+  useStore.setState({projectTitle:'Keep verified work'});
+  const id = useStore.getState().projectId;
+  status = 503;
+  await act(async () => { window.dispatchEvent(new Event('focus')); });
+  expect(useStore.getState().projectId).toBe(id);
+  expect(useStore.getState().projectTitle).toBe('Keep verified work');
+  expect(document.querySelector('.topbar')).toBeTruthy();
+  status = 401;
+  await act(async () => { window.dispatchEvent(new Event('focus')); });
+  expect(document.querySelector('.topbar')).toBeNull();
+  expect(useStore.getState().projectId).not.toBe(id);
 });

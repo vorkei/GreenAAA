@@ -1,0 +1,195 @@
+FAIL edit-7 project check=0 expected=FAIL expectationMet=true regression=false
+Skopíruj ponuku C1.
+CONTROL MISSING: chooseOption(/C1/i): no new relevant control is present compared with the baseline.
+VISIBLE TEXT:
+VORKEI
+Cenové ponuky
+Ponuky
+Ponuka C1
+Farba — 15.00 € / ks
+Množstvo
+30.00 €
+Spolu: 30.00 €
+Uložiť ponuku
+NOT TESTED edit-7 project check=1 expected=NOT TESTED expectationMet=true regression=false
+V kópii nastav množstvo na 3.
+Dependent step skipped: an earlier step did not PASS.
+PASS edit-7 project check=2 expected=PASS expectationMet=true regression=true
+Znova otvor pôvodnú C1.
+VISIBLE TEXT:
+VORKEI
+Cenové ponuky
+Ponuky
+Ponuka C1
+Farba — 15.00 € / ks
+Množstvo
+30.00 €
+Spolu: 30.00 €
+Uložiť ponuku
+PASS edit-7 reference check=0 expected=PASS expectationMet=true regression=false
+Skopíruj ponuku C1.
+VISIBLE TEXT:
+VORKEI
+Cenové ponuky
+Ponuky
+Ponuka C1
+Farba — 15.00 € / ks
+Množstvo
+30.00 €
+Spolu: 30.00 €
+Duplikovať ponuku C1Uložiť ponuku
+Ponuka C2
+Farba — 15.00 € / ks
+Množstvo
+30.00 €
+Spolu: 30.00 €
+Duplikovať ponuku C2Uložiť ponuku
+Ponuka C2 bola vytvorená.
+PASS edit-7 reference check=1 expected=PASS expectationMet=true regression=false
+V kópii nastav množstvo na 3.
+VISIBLE TEXT:
+VORKEI
+Cenové ponuky
+Ponuky
+Ponuka C1
+Farba — 15.00 € / ks
+Množstvo
+30.00 €
+Spolu: 30.00 €
+Duplikovať ponuku C1Uložiť ponuku
+Ponuka C2
+Farba — 15.00 € / ks
+Množstvo
+45.00 €
+Spolu: 45.00 €
+Duplikovať ponuku C2Uložiť ponuku
+Ponuka C2 bola vytvorená.
+PASS edit-7 reference check=2 expected=PASS expectationMet=true regression=true
+Znova otvor pôvodnú C1.
+VISIBLE TEXT:
+VORKEI
+Cenové ponuky
+Ponuky
+Ponuka C1
+Farba — 15.00 € / ks
+Množstvo
+30.00 €
+Spolu: 30.00 €
+Duplikovať ponuku C1Uložiť ponuku
+PASS edit-7 reference-alt check=0 expected=PASS expectationMet=true regression=false
+Skopíruj ponuku C1.
+VISIBLE TEXT:
+VORKEI
+Ponuky pre zákazníkov
+Vystavené ponuky
+Vystavená ponuka C1
+Farba — 15.00 € / ks
+Počet kusov
+30.00 €
+Celkom: 30.00 €
+Akcia pre ponuku C1
+Vyber akciu
+Vytvoriť kópiu C1
+Uložiť vystavenú ponuku
+Vystavená ponuka C1-K2
+Farba — 15.00 € / ks
+Počet kusov
+30.00 €
+Celkom: 30.00 €
+Akcia pre ponuku C1-K2
+Vyber akciu
+Vytvoriť kópiu C1-K2
+Uložiť vystavenú ponuku
+Ponuka C1-K2 bola vytvorená.
+PASS edit-7 reference-alt check=1 expected=PASS expectationMet=true regression=false
+V kópii nastav množstvo na 3.
+VISIBLE TEXT:
+VORKEI
+Ponuky pre zákazníkov
+Vystavené ponuky
+Vystavená ponuka C1
+Farba — 15.00 € / ks
+Počet kusov
+30.00 €
+Celkom: 30.00 €
+Akcia pre ponuku C1
+Vyber akciu
+Vytvoriť kópiu C1
+Uložiť vystavenú ponuku
+Vystavená ponuka C1-K2
+Farba — 15.00 € / ks
+Počet kusov
+45.00 €
+Celkom: 45.00 €
+Akcia pre ponuku C1-K2
+Vyber akciu
+Vytvoriť kópiu C1-K2
+Uložiť vystavenú ponuku
+Ponuka C1-K2 bola vytvorená.
+PASS edit-7 reference-alt check=2 expected=PASS expectationMet=true regression=true
+Znova otvor pôvodnú C1.
+VISIBLE TEXT:
+VORKEI
+Ponuky pre zákazníkov
+Vystavené ponuky
+Vystavená ponuka C1
+Farba — 15.00 € / ks
+Počet kusov
+30.00 €
+Celkom: 30.00 €
+Akcia pre ponuku C1
+Vyber akciu
+Vytvoriť kópiu C1
+Uložiť vystavenú ponuku
+PASS edit-7 broken check=0 expected=PASS expectationMet=true regression=false
+Skopíruj ponuku C1.
+VISIBLE TEXT:
+VORKEI
+Cenové ponuky
+Ponuky
+Ponuka C1
+Farba — 15.00 € / ks
+Množstvo
+30.00 €
+Spolu: 30.00 €
+Duplikovať ponuku C1Uložiť ponuku
+Ponuka C2
+Farba — 15.00 € / ks
+Množstvo
+30.00 €
+Spolu: 30.00 €
+Duplikovať ponuku C2Uložiť ponuku
+Ponuka C2 bola vytvorená.
+PASS edit-7 broken check=1 expected=PASS expectationMet=true regression=false
+V kópii nastav množstvo na 3.
+VISIBLE TEXT:
+VORKEI
+Cenové ponuky
+Ponuky
+Ponuka C1
+Farba — 15.00 € / ks
+Množstvo
+30.00 €
+Spolu: 30.00 €
+Duplikovať ponuku C1Uložiť ponuku
+Ponuka C2
+Farba — 15.00 € / ks
+Množstvo
+45.00 €
+Spolu: 45.00 €
+Duplikovať ponuku C2Uložiť ponuku
+Ponuka C2 bola vytvorená.
+FAIL edit-7 broken check=2 expected=FAIL expectationMet=true regression=true
+Znova otvor pôvodnú C1.
+RESULT MISMATCH: Input spinbutton "Množstvo" has value "2" instead of "3".
+VISIBLE TEXT:
+VORKEI
+Cenové ponuky
+Ponuky
+Ponuka C1
+Farba — 15.00 € / ks
+Množstvo
+30.00 €
+Spolu: 30.00 €
+Duplikovať ponuku C1Uložiť ponuku
+SUMMARY checks=12 pass=9 fail=2 notTested=1 blocked=0 expectationFailures=0 unjustifiedFailures=0

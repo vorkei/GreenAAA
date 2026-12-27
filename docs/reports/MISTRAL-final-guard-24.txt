@@ -1,0 +1,49 @@
+PASS edit-1
+12 files; hashes, locale, structure and static rules OK
+PASS edit-10
+12 files; hashes, locale, structure and static rules OK
+PASS edit-11
+12 files; hashes, locale, structure and static rules OK
+PASS edit-12
+12 files; hashes, locale, structure and static rules OK
+PASS edit-13
+12 files; hashes, locale, structure and static rules OK
+PASS edit-14
+12 files; hashes, locale, structure and static rules OK
+PASS edit-15
+12 files; hashes, locale, structure and static rules OK
+PASS edit-16
+12 files; hashes, locale, structure and static rules OK
+PASS edit-17
+12 files; hashes, locale, structure and static rules OK
+PASS edit-18
+12 files; hashes, locale, structure and static rules OK
+PASS edit-19
+12 files; hashes, locale, structure and static rules OK
+PASS edit-2
+12 files; hashes, locale, structure and static rules OK
+PASS edit-20
+12 files; hashes, locale, structure and static rules OK
+PASS edit-21
+12 files; hashes, locale, structure and static rules OK
+PASS edit-22
+12 files; hashes, locale, structure and static rules OK
+PASS edit-3
+12 files; hashes, locale, structure and static rules OK
+PASS edit-4
+12 files; hashes, locale, structure and static rules OK
+PASS edit-5
+12 files; hashes, locale, structure and static rules OK
+PASS edit-6
+12 files; hashes, locale, structure and static rules OK
+PASS edit-7
+12 files; hashes, locale, structure and static rules OK
+PASS edit-8
+12 files; hashes, locale, structure and static rules OK
+PASS edit-9
+12 files; hashes, locale, structure and static rules OK
+PASS repair-1
+13 files; hashes, locale, structure and static rules OK
+PASS repair-2
+13 files; hashes, locale, structure and static rules OK
+SUMMARY fixtures=24 expected=40 failures=0 missing=16

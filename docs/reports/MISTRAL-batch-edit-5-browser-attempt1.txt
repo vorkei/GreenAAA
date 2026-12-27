@@ -1,0 +1,129 @@
+FAIL edit-5 project check=0 expected=FAIL expectationMet=true regression=false
+Do vyhľadávania zadaj sip.
+CONTROL MISSING: fillValue(sip): no new relevant control is present compared with the baseline.
+VISIBLE TEXT:
+VORKEI
+Kartotéka klientov
+Klienti
+Klient Šíp
+Poznámka
+Klient Hruška
+Poznámka
+NOT TESTED edit-5 project check=1 expected=NOT TESTED expectationMet=true regression=false
+Vymaž dopyt.
+Dependent step skipped: an earlier step did not PASS.
+PASS edit-5 project check=2 expected=PASS expectationMet=true regression=true
+Uprav poznámku Hrušku na Zajtra a obnov stránku.
+VISIBLE TEXT:
+VORKEI
+Kartotéka klientov
+Klienti
+Klient Šíp
+Poznámka
+Klient Hruška
+Poznámka
+PASS edit-5 reference check=0 expected=PASS expectationMet=true regression=false
+Do vyhľadávania zadaj sip.
+VISIBLE TEXT:
+VORKEI
+Kartotéka klientov
+Klienti
+Hľadať podľa mena
+Klient Šíp
+Poznámka
+PASS edit-5 reference check=1 expected=PASS expectationMet=true regression=false
+Vymaž dopyt.
+VISIBLE TEXT:
+VORKEI
+Kartotéka klientov
+Klienti
+Hľadať podľa mena
+Klient Šíp
+Poznámka
+Klient Hruška
+Poznámka
+PASS edit-5 reference check=2 expected=PASS expectationMet=true regression=true
+Uprav poznámku Hrušku na Zajtra a obnov stránku.
+VISIBLE TEXT:
+VORKEI
+Kartotéka klientov
+Klienti
+Hľadať podľa mena
+Klient Šíp
+Poznámka
+Klient Hruška
+Poznámka
+PASS edit-5 reference-alt check=0 expected=PASS expectationMet=true regression=false
+Do vyhľadávania zadaj sip.
+VISIBLE TEXT:
+VORKEI
+Zoznam klientov
+Filter klientov
+Klient Šíp
+Poznámka
+PASS edit-5 reference-alt check=1 expected=PASS expectationMet=true regression=false
+Vymaž dopyt.
+VISIBLE TEXT:
+VORKEI
+Zoznam klientov
+Filter klientov
+Klient Šíp
+Poznámka
+Klient Hruška
+Poznámka
+PASS edit-5 reference-alt check=2 expected=PASS expectationMet=true regression=true
+Uprav poznámku Hrušku na Zajtra a obnov stránku.
+VISIBLE TEXT:
+VORKEI
+Zoznam klientov
+Filter klientov
+Klient Šíp
+Poznámka
+Klient Hruška
+Poznámka
+PASS edit-5 broken check=0 expected=PASS expectationMet=true regression=false
+Do vyhľadávania zadaj sip.
+VISIBLE TEXT:
+VORKEI
+Kartotéka klientov
+Klienti
+Hľadať podľa mena
+Klient Šíp
+Poznámka
+PASS edit-5 broken check=1 expected=PASS expectationMet=true regression=false
+Vymaž dopyt.
+VISIBLE TEXT:
+VORKEI
+Kartotéka klientov
+Klienti
+Hľadať podľa mena
+Klient Šíp
+Poznámka
+Klient Hruška
+Poznámka
+FAIL edit-5 broken check=2 expected=FAIL expectationMet=true regression=true
+Uprav poznámku Hrušku na Zajtra a obnov stránku.
+RESULT MISMATCH: The existing client-note persistence regression changed after reload.
+expect(locator).toHaveValue(expected) failed
+
+Locator:  getByRole('heading', { name: /Hruška/i }).locator('xpath=ancestor::*[self::li or self::article][1]').getByLabel(/poznámka|poznamka|note/i)
+Expected: "Zajtra"
+Received: "Večer"
+Timeout:  5000ms
+
+Call log:
+  - Expect "toHaveValue" getByRole('heading', { name: /Hruška/i }).locator('xpath=ancestor::*[self::li or self::article][1]').getByLabel(/poznámka|poznamka|note/i) with timeout 5000ms
+  - waiting for getByRole('heading', { name: /Hruška/i }).locator('xpath=ancestor::*[self::li or self::article][1]').getByLabel(/poznámka|poznamka|note/i)
+    14 × locator resolved to <input value="Večer" id="note-hruska"/>
+       - unexpected value "Večer"
+
+VISIBLE TEXT:
+VORKEI
+Kartotéka klientov
+Klienti
+Hľadať podľa mena
+Klient Šíp
+Poznámka
+Klient Hruška
+Poznámka
+SUMMARY checks=12 pass=9 fail=2 notTested=1 blocked=0 expectationFailures=0 unjustifiedFailures=0

@@ -1,0 +1,35 @@
+{
+  "name": "vorkei-design-kit",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "tokens": "node scripts/write-tokens.mjs",
+    "typecheck": "tsc --noEmit",
+    "build": "npm run typecheck && vite build",
+    "test": "playwright test",
+    "compare": "node compare/measure.mjs"
+  },
+  "dependencies": {
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.64.1",
+    "@tailwindcss/vite": "4.3.5",
+    "@types/node": "22.10.2",
+    "@types/react": "18.3.12",
+    "@types/react-dom": "18.3.1",
+    "tailwindcss": "4.3.5",
+    "typescript": "5.6.3",
+    "vite": "6.4.6"
+  },
+  "overrides": {
+    "playwright-core": "1.64.1"
+  },
+  "imports": {
+    "#classes": "./compare/a/classes.ts"
+  }
+}

@@ -1,0 +1,54 @@
+PASS edit-1
+12 files; hashes, locale, structure and static rules OK
+PASS edit-10
+12 files; hashes, locale, structure and static rules OK
+PASS edit-11
+12 files; hashes, locale, structure and static rules OK
+PASS edit-12
+12 files; hashes, locale, structure and static rules OK
+PASS edit-13
+12 files; hashes, locale, structure and static rules OK
+PASS edit-14
+12 files; hashes, locale, structure and static rules OK
+PASS edit-15
+12 files; hashes, locale, structure and static rules OK
+PASS edit-16
+12 files; hashes, locale, structure and static rules OK
+PASS edit-17
+12 files; hashes, locale, structure and static rules OK
+PASS edit-18
+12 files; hashes, locale, structure and static rules OK
+PASS edit-19
+12 files; hashes, locale, structure and static rules OK
+PASS edit-2
+12 files; hashes, locale, structure and static rules OK
+PASS edit-20
+12 files; hashes, locale, structure and static rules OK
+PASS edit-21
+12 files; hashes, locale, structure and static rules OK
+PASS edit-22
+12 files; hashes, locale, structure and static rules OK
+PASS edit-3
+12 files; hashes, locale, structure and static rules OK
+PASS edit-4
+12 files; hashes, locale, structure and static rules OK
+PASS edit-5
+12 files; hashes, locale, structure and static rules OK
+PASS edit-6
+12 files; hashes, locale, structure and static rules OK
+PASS edit-7
+12 files; hashes, locale, structure and static rules OK
+PASS edit-8
+12 files; hashes, locale, structure and static rules OK
+PASS edit-9
+12 files; hashes, locale, structure and static rules OK
+FAIL repair-1
+browser-check uses data-testid "counter-value" absent from original project sources
+browser-check uses data-testid "counter-add" absent from original project sources
+browser-check uses data-testid "counter-remove" absent from original project sources
+FAIL repair-2
+browser-check uses data-testid "timer-start" absent from original project sources
+browser-check uses data-testid "timer-remaining" absent from original project sources
+browser-check uses data-testid "timer-completed" absent from original project sources
+browser-check uses data-testid "timer-pause" absent from original project sources
+SUMMARY fixtures=24 expected=40 failures=2 missing=16

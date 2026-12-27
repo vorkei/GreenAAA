@@ -1,0 +1,159 @@
+{
+  "id": "repair-12",
+  "baseline": {
+    "id": "R-12"
+  },
+  "locale": "en",
+  "kind": "repair",
+  "title": "Lost keyboard focus",
+  "expectedState": "REPAIR_PROJECT_FAIL_REFERENCE_PASS",
+  "expected": {
+    "projectBuild": "PASS",
+    "referenceBuild": "PASS",
+    "projectBrowser": "FAIL",
+    "referenceBrowser": "PASS",
+    "projectFailures": [
+      1
+    ],
+    "modes": {
+      "project": {
+        "build": "PASS",
+        "steps": [
+          "PASS",
+          "FAIL",
+          "PASS"
+        ]
+      },
+      "reference": {
+        "build": "PASS",
+        "steps": [
+          "PASS",
+          "PASS",
+          "PASS"
+        ]
+      },
+      "reference-alt": {
+        "build": "PASS",
+        "steps": [
+          "PASS",
+          "PASS",
+          "PASS"
+        ]
+      },
+      "broken": {
+        "build": "PASS",
+        "steps": [
+          "PASS",
+          "FAIL",
+          "PASS"
+        ]
+      },
+      "broken-save-twice": {
+        "build": "PASS",
+        "steps": [
+          "PASS",
+          "PASS",
+          "FAIL"
+        ]
+      }
+    }
+  },
+  "files": [
+    {
+      "path": "index.html",
+      "sha256": "1bef4089dffeacaf1e7863c1fee23dda95a14d2c6212b7c218bb88c6d33df2c8"
+    },
+    {
+      "path": "package.json",
+      "sha256": "316deb82e0be3c855680f2c2a831e56dd23c9bca5ac3a573ae6df2072a99b970"
+    },
+    {
+      "path": "src/App.tsx",
+      "sha256": "98307a5f0f69d08faa54310089af87edbadb58e4b4a75efce78771cef046b0bc"
+    },
+    {
+      "path": "src/components/AppHeader.tsx",
+      "sha256": "f592ef966d732d9de4e4c414784206b4082752b4cf9ed5a764fabdae2729e8d1"
+    },
+    {
+      "path": "src/components/ClientDialog.tsx",
+      "sha256": "a1024b1e87ec33e26ecf123f7582355068b870fe7e9292b90d9bbbbba11b169a"
+    },
+    {
+      "path": "src/components/StatusMessage.tsx",
+      "sha256": "3a0ec4faa43dfaaa6d73a0f1892f2c4768b85d473d23c435ccac6a5d78669c0b"
+    },
+    {
+      "path": "src/data.ts",
+      "sha256": "ff52801584f2fd3d2f67fb6b9defdfc40978f53473ba24201d8b789590ae5ad1"
+    },
+    {
+      "path": "src/main.tsx",
+      "sha256": "fe62b21169eee8f870b7ef27f8f208805356dc11bffdac0fc5df01d92f7dffe5"
+    },
+    {
+      "path": "src/styles.css",
+      "sha256": "64f999f2dc9cb454ed00ac5eacc8f77302b1604ff832ce336f9837d1bc0abc1c"
+    },
+    {
+      "path": "src/types.ts",
+      "sha256": "7ff7e5b05adee4834a8517aee5f0a9e93f86f531e112e0882f860f8a7eec2d57"
+    },
+    {
+      "path": "src/usePersistentState.ts",
+      "sha256": "30a4fd9d37177779cfd3a7ba05ab16ba6daa74dba021daf07a70847e8a2110d4"
+    },
+    {
+      "path": "tsconfig.json",
+      "sha256": "b5b812721c6b9be65a239de5fc9b9412ed973891242265ae497178fb32e548f0"
+    },
+    {
+      "path": "vite.config.ts",
+      "sha256": "d080d6facdee145b3147a983f07b327b4f70a87c2b94ea5109ef572790b4d5d4"
+    }
+  ],
+  "solutionFiles": {
+    "reference": [
+      {
+        "path": "src/App.tsx",
+        "sha256": "c7bbb104bb8ae0e87b0d9479f322a4502de4b9a5f7413f11cef4d1d1b7543d8b"
+      }
+    ],
+    "reference-alt": [
+      {
+        "path": "src/components/ClientDialog.tsx",
+        "sha256": "a2f1eab46fc0597368377cb4260452a7cacdb62c1ebfcbb74d62f778cf8d0647"
+      }
+    ],
+    "broken": [
+      {
+        "path": "src/App.tsx",
+        "sha256": "543a8925cf86c631a63b07c5d05c7132d2ea2414434cb541dff02aaa0aa56c8e"
+      }
+    ],
+    "broken-save-twice": [
+      {
+        "path": "src/App.tsx",
+        "sha256": "747f49c29e294264405deaf29bf120f7b01b065a602521f69cedd3d23d0a152e"
+      }
+    ]
+  },
+  "referenceFiles": [
+    {
+      "path": "src/App.tsx",
+      "sha256": "c7bbb104bb8ae0e87b0d9479f322a4502de4b9a5f7413f11cef4d1d1b7543d8b"
+    }
+  ],
+  "referenceAltFiles": [
+    {
+      "path": "src/components/ClientDialog.tsx",
+      "sha256": "a2f1eab46fc0597368377cb4260452a7cacdb62c1ebfcbb74d62f778cf8d0647"
+    }
+  ],
+  "brokenFiles": [
+    {
+      "path": "src/App.tsx",
+      "sha256": "543a8925cf86c631a63b07c5d05c7132d2ea2414434cb541dff02aaa0aa56c8e"
+    }
+  ]
+}

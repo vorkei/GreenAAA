@@ -1,3 +1,4 @@
+import { useOnline } from '../../services/useOnline';
 import { useEffect, useRef, useState } from 'react';
 import { useStore } from '../../stores/useAppStore';
 import { KIND_INFO, type AppKind } from '../../lib/templates';
@@ -88,6 +89,7 @@ export function LandingPage({ quota }: { quota?: QuotaInfo }) {
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const promptDraft = useStore(state => state.promptDraft);
   const setPromptDraft = useStore(state => state.setPromptDraft);
+  const online = useOnline();
   const busy = useStore(state => state.generating || state.pendingReview !== null);
   const checkGitHubAuth = useStore(s => s.checkGitHubAuth);
   const githubAuthState = useStore(s => s.githubAuthState);
@@ -194,7 +196,7 @@ export function LandingPage({ quota }: { quota?: QuotaInfo }) {
 
   const submit = () => {
     const v = promptDraft.trim();
-    if (!v || busy) return;
+    if (!online || !v || busy) return;
     setPromptDraft('');
     try {
       if (typeof window !== 'undefined' && window.sessionStorage) {
@@ -256,7 +258,7 @@ export function LandingPage({ quota }: { quota?: QuotaInfo }) {
                 key={pill.kind}
                 className="chip-pill lumen-pill"
                 data-kind={pill.kind}
-                onClick={() => generate(pill.prompt, pill.kind)}
+                disabled={!online} onClick={() => generate(pill.prompt, pill.kind)}
               >
                 {pill.icon}
                 <span className="pill-text">{pill.label}</span>
@@ -360,7 +362,7 @@ export function LandingPage({ quota }: { quota?: QuotaInfo }) {
                 <button
                   id="homeSend"
                   className={'send-btn' + (sendActive ? ' neon-cta-active' : '')}
-                  disabled={busy || !promptDraft.trim()}
+                  disabled={!online || busy || !promptDraft.trim()}
                   onClick={submit}
                   title="Odoslať (Ctrl+Enter)"
                   aria-label="Vytvoriť projekt"

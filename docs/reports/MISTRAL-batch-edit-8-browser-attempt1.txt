@@ -1,0 +1,168 @@
+FAIL edit-8 project check=0 expected=FAIL expectationMet=true regression=false
+Vyber zónu B.
+CONTROL MISSING: chooseOption(/^B$/): no new relevant control is present compared with the baseline.
+VISIBLE TEXT:
+VORKEI
+Rozvoz obedov
+Rozvozy
+R1 — zóna A — 2 obedy — Čakajúca
+Označiť za doručenú
+R2 — zóna B — 4 obedy — Čakajúca
+Označiť za doručenú
+Spolu: 6 obedov
+NOT TESTED edit-8 project check=1 expected=NOT TESTED expectationMet=true regression=false
+Vráť filter na všetky zóny.
+Dependent step skipped: an earlier step did not PASS.
+PASS edit-8 project check=2 expected=PASS expectationMet=true regression=true
+Označ R1 za doručený.
+VISIBLE TEXT:
+VORKEI
+Rozvoz obedov
+Rozvozy
+R1 — zóna A — 2 obedy — Doručená
+R2 — zóna B — 4 obedy — Čakajúca
+Označiť za doručenú
+Spolu: 6 obedov
+PASS edit-8 reference check=0 expected=PASS expectationMet=true regression=false
+Vyber zónu B.
+VISIBLE TEXT:
+VORKEI
+Rozvoz obedov
+Filter podľa zóny
+Všetky zóny
+A
+B
+Rozvozy
+R2 — zóna B — 4 obedy — Čakajúca
+Označiť za doručenú
+Spolu: 4 obedy
+PASS edit-8 reference check=1 expected=PASS expectationMet=true regression=false
+Vráť filter na všetky zóny.
+VISIBLE TEXT:
+VORKEI
+Rozvoz obedov
+Filter podľa zóny
+Všetky zóny
+A
+B
+Rozvozy
+R1 — zóna A — 2 obedy — Čakajúca
+Označiť za doručenú
+R2 — zóna B — 4 obedy — Čakajúca
+Označiť za doručenú
+Spolu: 6 obedov
+PASS edit-8 reference check=2 expected=PASS expectationMet=true regression=true
+Označ R1 za doručený.
+VISIBLE TEXT:
+VORKEI
+Rozvoz obedov
+Filter podľa zóny
+Všetky zóny
+A
+B
+Rozvozy
+R1 — zóna A — 2 obedy — Doručená
+R2 — zóna B — 4 obedy — Čakajúca
+Označiť za doručenú
+Spolu: 6 obedov
+PASS edit-8 reference-alt check=0 expected=PASS expectationMet=true regression=false
+Vyber zónu B.
+VISIBLE TEXT:
+VORKEI
+Zásielky obedov
+Zóna zásielky
+Všetky
+A
+B
+Zásielky podľa zón
+R2 — zóna B — 4 obedy — Čaká
+Dorúčiť zásielku
+Obedy celkom: 4 obedy
+PASS edit-8 reference-alt check=1 expected=PASS expectationMet=true regression=false
+Vráť filter na všetky zóny.
+VISIBLE TEXT:
+VORKEI
+Zásielky obedov
+Zóna zásielky
+Všetky
+A
+B
+Zásielky podľa zón
+R1 — zóna A — 2 obedy — Čaká
+Dorúčiť zásielku
+R2 — zóna B — 4 obedy — Čaká
+Dorúčiť zásielku
+Obedy celkom: 6 obedov
+NOT TESTED edit-8 reference-alt check=2 expected=PASS expectationMet=false regression=true
+Označ R1 za doručený.
+R1 delivery button is not unambiguous
+VISIBLE TEXT:
+VORKEI
+Zásielky obedov
+Zóna zásielky
+Všetky
+A
+B
+Zásielky podľa zón
+R1 — zóna A — 2 obedy — Čaká
+Dorúčiť zásielku
+R2 — zóna B — 4 obedy — Čaká
+Dorúčiť zásielku
+Obedy celkom: 6 obedov
+PASS edit-8 broken check=0 expected=PASS expectationMet=true regression=false
+Vyber zónu B.
+VISIBLE TEXT:
+VORKEI
+Rozvoz obedov
+Filter podľa zóny
+Všetky zóny
+A
+B
+Rozvozy
+R2 — zóna B — 4 obedy — Čakajúca
+Označiť za doručenú
+Spolu: 4 obedy
+PASS edit-8 broken check=1 expected=PASS expectationMet=true regression=false
+Vráť filter na všetky zóny.
+VISIBLE TEXT:
+VORKEI
+Rozvoz obedov
+Filter podľa zóny
+Všetky zóny
+A
+B
+Rozvozy
+R1 — zóna A — 2 obedy — Čakajúca
+Označiť za doručenú
+R2 — zóna B — 4 obedy — Čakajúca
+Označiť za doručenú
+Spolu: 6 obedov
+FAIL edit-8 broken check=2 expected=FAIL expectationMet=true regression=true
+Označ R1 za doručený.
+RESULT MISMATCH: Marking R1 delivered changed R2 or did not change R1.
+expect(locator).toContainText(expected) failed
+
+Locator: locator('li,article').filter({ hasText: /R2/i }).first()
+Expected pattern: /čak|pending|waiting/i
+Received string:  "R2 — zóna B — 4 obedy — Doručená"
+Timeout: 5000ms
+
+Call log:
+  - Expect "toContainText" locator('li,article').filter({ hasText: /R2/i }).first() with timeout 5000ms
+  - waiting for locator('li,article').filter({ hasText: /R2/i }).first()
+    14 × locator resolved to <li>…</li>
+       - unexpected value "R2 — zóna B — 4 obedy — Doručená"
+
+VISIBLE TEXT:
+VORKEI
+Rozvoz obedov
+Filter podľa zóny
+Všetky zóny
+A
+B
+Rozvozy
+R1 — zóna A — 2 obedy — Doručená
+R2 — zóna B — 4 obedy — Doručená
+Spolu: 6 obedov
+Objednávka R1 je doručená.
+SUMMARY checks=12 pass=8 fail=2 notTested=2 blocked=0 expectationFailures=1 unjustifiedFailures=0

@@ -1,0 +1,228 @@
+FAIL edit-3 project check=0 expected=FAIL expectationMet=true regression=false
+Pre Matice nastav hranicu 5 kusov.
+CONTROL MISSING: fillValue(5): no new relevant control is present compared with the baseline.
+VISIBLE TEXT:
+VORKEI
+Sklad
+Stav skladu
+Skrutky: 10 ks
+Matice: 3 ks
+Pohyb na sklade
+Položka
+Skrutky
+Matice
+Množstvo
+Príjem
+Výdaj
+NOT TESTED edit-3 project check=1 expected=NOT TESTED expectationMet=true regression=false
+Prijmi ďalšie 3 matice.
+Dependent step skipped: an earlier step did not PASS.
+PASS edit-3 project check=2 expected=PASS expectationMet=true regression=true
+Pokús sa vydať 11 skrutiek.
+VISIBLE TEXT:
+VORKEI
+Sklad
+Stav skladu
+Skrutky: 10 ks
+Matice: 3 ks
+Pohyb na sklade
+Položka
+Skrutky
+Matice
+Množstvo
+Príjem
+Výdaj
+Nedostatočný stav na sklade.
+PASS edit-3 reference check=0 expected=PASS expectationMet=true regression=false
+Pre Matice nastav hranicu 5 kusov.
+VISIBLE TEXT:
+VORKEI
+Sklad
+Stav skladu
+Skrutky: 10 ks
+Hranica pre Skrutky
+Matice: 3 ks
+Upozornenie: nízky stav položky Matice (3 ks).
+Hranica pre Matice
+Pohyb na sklade
+Položka
+Skrutky
+Matice
+Množstvo
+Príjem
+Výdaj
+PASS edit-3 reference check=1 expected=PASS expectationMet=true regression=false
+Prijmi ďalšie 3 matice.
+VISIBLE TEXT:
+VORKEI
+Sklad
+Stav skladu
+Skrutky: 10 ks
+Hranica pre Skrutky
+Matice: 6 ks
+Hranica pre Matice
+Pohyb na sklade
+Položka
+Skrutky
+Matice
+Množstvo
+Príjem
+Výdaj
+Príjem 3 ks bol zapísaný.
+PASS edit-3 reference check=2 expected=PASS expectationMet=true regression=true
+Pokús sa vydať 11 skrutiek.
+VISIBLE TEXT:
+VORKEI
+Sklad
+Stav skladu
+Skrutky: 10 ks
+Hranica pre Skrutky
+Matice: 3 ks
+Hranica pre Matice
+Pohyb na sklade
+Položka
+Skrutky
+Matice
+Množstvo
+Príjem
+Výdaj
+Nedostatočný stav na sklade.
+PASS edit-3 reference-alt check=0 expected=PASS expectationMet=true regression=false
+Pre Matice nastav hranicu 5 kusov.
+VISIBLE TEXT:
+VORKEI
+Prehľad skladu
+Zásoby
+Skrutky
+Skrutky — na sklade 10 ks
+Minimálna hranica: Skrutky
+Matice
+Matice — na sklade 3 ks
+Pozor: Matice sú pod hranicou.
+Minimálna hranica: Matice
+Pohyb tovaru
+Položka
+Skrutky
+Matice
+Množstvo
+Príjem
+Výdaj
+PASS edit-3 reference-alt check=1 expected=PASS expectationMet=true regression=false
+Prijmi ďalšie 3 matice.
+VISIBLE TEXT:
+VORKEI
+Prehľad skladu
+Zásoby
+Skrutky
+Skrutky — na sklade 10 ks
+Minimálna hranica: Skrutky
+Matice
+Matice — na sklade 6 ks
+Minimálna hranica: Matice
+Pohyb tovaru
+Položka
+Skrutky
+Matice
+Množstvo
+Príjem
+Výdaj
+Príjem 3 ks je evidovaný.
+PASS edit-3 reference-alt check=2 expected=PASS expectationMet=true regression=true
+Pokús sa vydať 11 skrutiek.
+VISIBLE TEXT:
+VORKEI
+Prehľad skladu
+Zásoby
+Skrutky
+Skrutky — na sklade 10 ks
+Minimálna hranica: Skrutky
+Matice
+Matice — na sklade 3 ks
+Minimálna hranica: Matice
+Pohyb tovaru
+Položka
+Skrutky
+Matice
+Množstvo
+Príjem
+Výdaj
+Na sklade nie je dostatok kusov.
+PASS edit-3 broken check=0 expected=PASS expectationMet=true regression=false
+Pre Matice nastav hranicu 5 kusov.
+VISIBLE TEXT:
+VORKEI
+Sklad
+Stav skladu
+Skrutky: 10 ks
+Hranica pre Skrutky
+Matice: 3 ks
+Upozornenie: nízky stav položky Matice (3 ks).
+Hranica pre Matice
+Pohyb na sklade
+Položka
+Skrutky
+Matice
+Množstvo
+Príjem
+Výdaj
+PASS edit-3 broken check=1 expected=PASS expectationMet=true regression=false
+Prijmi ďalšie 3 matice.
+VISIBLE TEXT:
+VORKEI
+Sklad
+Stav skladu
+Skrutky: 10 ks
+Hranica pre Skrutky
+Matice: 6 ks
+Hranica pre Matice
+Pohyb na sklade
+Položka
+Skrutky
+Matice
+Množstvo
+Príjem
+Výdaj
+Príjem 3 ks bol zapísaný.
+FAIL edit-3 broken check=2 expected=FAIL expectationMet=true regression=true
+Pokús sa vydať 11 skrutiek.
+RESULT MISMATCH: The existing negative-stock regression changed.
+expect(received).toMatch(expected)
+
+Expected pattern: /nedostatoč|nedostatec|nedostatok|dostatok|insufficient|not enough/i
+Received string:  "VORKEI
+Sklad
+Stav skladu
+Skrutky: -1 ks
+Upozornenie: nízky stav položky Skrutky (-1 ks).
+Hranica pre Skrutky
+Matice: 3 ks
+Hranica pre Matice
+Pohyb na sklade
+Položka
+Skrutky
+Matice
+Množstvo
+Príjem
+Výdaj
+Výdaj 11 ks bol zapísaný."
+
+Call Log:
+- Timeout 5000ms exceeded while waiting on the predicate
+VISIBLE TEXT:
+VORKEI
+Sklad
+Stav skladu
+Skrutky: -1 ks
+Upozornenie: nízky stav položky Skrutky (-1 ks).
+Hranica pre Skrutky
+Matice: 3 ks
+Hranica pre Matice
+Pohyb na sklade
+Položka
+Skrutky
+Matice
+Množstvo
+Príjem
+Výdaj
+Výdaj 11 ks bol zapísaný.
+SUMMARY checks=12 pass=9 fail=2 notTested=1 blocked=0 expectationFailures=0 unjustifiedFailures=0

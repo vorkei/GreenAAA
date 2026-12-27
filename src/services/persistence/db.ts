@@ -190,13 +190,21 @@ function sameSnapshotContent(existing: StoredSnapshot, incoming: StoredSnapshot)
   return [...keys].every(key => key === 'pinned' || Reflect.get(existing, key) === Reflect.get(incoming, key));
 }
 
+export class LocalConflict extends Error {}
+
 export async function saveProjectState(state: {
+  expectedVersion?: number | null;
   project: StoredProject;
   snapshots: StoredSnapshot[];
   files: StoredFile[];
 }): Promise<void> {
   await guarded(tx(['projects', 'snapshots', 'files', 'meta'], 'readwrite', async t => {
     const { project } = state;
+    if (state.expectedVersion !== undefined) {
+      const current = await rq(t.objectStore('projects').get(project.id) as IDBRequest<StoredProject | undefined>);
+      if ((current?.updatedAt ?? null) !== state.expectedVersion)
+        throw new LocalConflict('Projekt bol upravený v inej karte.');
+    }
     const snapshots = t.objectStore('snapshots');
     await rq(t.objectStore('projects').put(project));
     await rq(t.objectStore('meta').put({ key: 'lastProject', value: project.id } as StoredMeta));
@@ -339,7 +347,7 @@ export async function importRemoteProject(state: {project:StoredProject;snapshot
     const revision=Math.max(0,...oldFiles.map(file=>file.revision),...state.files.map(file=>file.revision))+1;
     for(const snapshot of state.snapshots){if(snapshot.projectId!==id)throw new Error('Invalid import snapshot');await rq(snapshots.add(snapshot));}
     for(const file of state.files){if(file.projectId!==id)throw new Error('Invalid import file');await rq(files.put({...file,revision}));}
-    await rq(projects.put(state.project));
+    await rq(projects.put({...state.project,updatedAt:Math.max(state.project.updatedAt,(existing?.updatedAt ?? 0)+1)}));
     await rq(t.objectStore('meta').put({key:'lastProject',value:id}));
     return backupId;
   }));

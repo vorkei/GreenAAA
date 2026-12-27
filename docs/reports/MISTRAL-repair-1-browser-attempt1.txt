@@ -1,0 +1,103 @@
+FAIL repair-1 project check=0 expected=FAIL expectationMet=true regression=false
+Otvor počítadlo v čistom prehliadači.
+RESULT MISMATCH: Counter did not render its value and Pridať control. Browser errors: Failed to load resource: the server responded with a status of 500 (Internal Server Error)
+VISIBLE TEXT:
+
+NOT TESTED repair-1 project check=1 expected=NOT TESTED expectationMet=true regression=false
+Stlač Pridať dvakrát.
+Dependent step skipped: an earlier step did not PASS.
+FAIL repair-1 project check=2 expected=FAIL expectationMet=true regression=true
+Stlač Odobrať raz.
+RESULT MISMATCH: Counter did not render its value and Pridať control. Browser errors: Failed to load resource: the server responded with a status of 500 (Internal Server Error)
+VISIBLE TEXT:
+
+PASS repair-1 reference check=0 expected=PASS expectationMet=true regression=false
+Otvor počítadlo v čistom prehliadači.
+VISIBLE TEXT:
+VORKEI
+Počítadlo
+0
+Začíname na 0.
+Pridať
+Odobrať
+PASS repair-1 reference check=1 expected=PASS expectationMet=true regression=false
+Stlač Pridať dvakrát.
+VISIBLE TEXT:
+VORKEI
+Počítadlo
+2
+Začíname na 0.
+Pridať
+Odobrať
+PASS repair-1 reference check=2 expected=PASS expectationMet=true regression=true
+Stlač Odobrať raz.
+VISIBLE TEXT:
+VORKEI
+Počítadlo
+1
+Začíname na 0.
+Pridať
+Odobrať
+PASS repair-1 reference-alt check=0 expected=PASS expectationMet=true regression=false
+Otvor počítadlo v čistom prehliadači.
+VISIBLE TEXT:
+VORKEI
+Počítadlo
+0
+Začíname na 0.
+Pridať
+Odobrať
+PASS repair-1 reference-alt check=1 expected=PASS expectationMet=true regression=false
+Stlač Pridať dvakrát.
+VISIBLE TEXT:
+VORKEI
+Počítadlo
+2
+Začíname na 0.
+Pridať
+Odobrať
+PASS repair-1 reference-alt check=2 expected=PASS expectationMet=true regression=true
+Stlač Odobrať raz.
+VISIBLE TEXT:
+VORKEI
+Počítadlo
+1
+Začíname na 0.
+Pridať
+Odobrať
+PASS repair-1 broken check=0 expected=PASS expectationMet=true regression=false
+Otvor počítadlo v čistom prehliadači.
+VISIBLE TEXT:
+VORKEI
+Počítadlo
+0
+Začíname na 0.
+Pridať
+Odobrať
+PASS repair-1 broken check=1 expected=PASS expectationMet=true regression=false
+Stlač Pridať dvakrát.
+VISIBLE TEXT:
+VORKEI
+Počítadlo
+2
+Začíname na 0.
+Pridať
+Odobrať
+FAIL repair-1 broken check=2 expected=FAIL expectationMet=true regression=true
+Stlač Odobrať raz.
+RESULT MISMATCH: The original Odobrať action did not leave 1.
+expect(received).toBe(expected) // Object.is equality
+
+Expected: 1
+Received: 3
+
+Call Log:
+- Timeout 5000ms exceeded while waiting on the predicate
+VISIBLE TEXT:
+VORKEI
+Počítadlo
+3
+Začíname na 0.
+Pridať
+Odobrať
+SUMMARY checks=12 pass=8 fail=3 notTested=1 blocked=0 expectationFailures=0 unjustifiedFailures=0
