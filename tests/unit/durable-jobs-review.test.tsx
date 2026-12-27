@@ -32,6 +32,7 @@ describe('durable jobs path with AGENT_JOBS_WORKER=1 and VITE_AGENT_JOBS_CLIENT=
    *  client give up after 600 × 10 ms instead of 20 minutes, so a slow machine lost the proposal (#57). */
   const pollEvery = (ms: number) => Object.assign(jobClientConfig, { pollIntervalMs: ms, maxPolls: client.maxPolls * client.pollIntervalMs / ms });
   const requests: string[] = [];
+  let ticks: Array<Promise<unknown>> = [];
   beforeEach(async () => {
     vi.stubGlobal('Uint8Array', new NodeTextEncoder().encode('').constructor);
     vi.stubGlobal('crypto', webcrypto);
@@ -42,7 +43,7 @@ describe('durable jobs path with AGENT_JOBS_WORKER=1 and VITE_AGENT_JOBS_CLIENT=
     const Pool = mem.adapters.createPg().Pool; pool = new Pool();
     db = dbFromPool(pool as never); await applyMigrations(db);
     await db.query('INSERT INTO users (id,email,password_hash) VALUES ($1,$2,$3)', ['alice', 'alice@example.com', 'test']);
-    requests.length = 0;
+    requests.length = 0; ticks = [];
   }, 30000);
   afterEach(async () => {
     if (timer) clearInterval(timer); timer = undefined;
@@ -60,7 +61,7 @@ describe('durable jobs path with AGENT_JOBS_WORKER=1 and VITE_AGENT_JOBS_CLIENT=
     const app = createApp({}, provider, { rateLimit: () => true, jobs: store, agentJobs: { workerEnabled: true, startWorker: false },
       auth: { db, jwtSecret: secret, quota: new InMemoryQuotaStore(), usage: new InMemoryAiUsageStore() } });
     const worker = new AgentWorker({ store, providers: new ProviderRegistry([{ id: 'default', label: 'test', provider }]), resilience: { sleep: async () => {} }, verifyBuild });
-    timer = setInterval(() => { void worker.tick().catch(() => {}); }, 5);
+    timer = setInterval(() => { ticks.push(worker.tick().catch(() => {})); }, 5);
     const token = await signToken({ sub: 'alice', email: 'alice@example.com', plan: 'free' }, secret);
     document.cookie = 'lov_csrf=sync-csrf; path=/';
     vi.stubGlobal('fetch', vi.fn().mockImplementation(async (url: string, init: RequestInit = {}) => {
@@ -78,6 +79,9 @@ describe('durable jobs path with AGENT_JOBS_WORKER=1 and VITE_AGENT_JOBS_CLIENT=
   }
 
   async function expectSentAndChargedOnce() {
+    // pg-mem shows uncommitted rows to other connections: let the worker commit before reading the counters.
+    clearInterval(timer);
+    await Promise.all(ticks);
     expect(requests.filter(r => r.startsWith('POST '))).toEqual(['POST /api/agent/jobs']);
     expect((await db.query('SELECT state FROM agent_jobs', [])).rows).toEqual([{ state: 'succeeded' }]);
     expect((await db.query('SELECT units FROM agent_job_ledger', [])).rows).toEqual([{ units: 1 }]);
