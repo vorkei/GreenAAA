@@ -23,7 +23,7 @@ cd ../lov-release
 
 ## 2. Zmeny `.env` na serveri
 
-Najprv kópia: `cp -p /opt/lov-devil/.env /root/lov-env-pred-deployom`. Hodnoty sa nevypisujú, iba názvy a to, či sú nastavené.
+Najprv kópia: `cp -p /opt/lov-devil/.env /root/lov-env-pred-<commit>`. Hodnoty sa nevypisujú, iba názvy a to, či sú nastavené.
 
 | Premenná | Hodnota | Prečo |
 |---|---|---|
@@ -50,9 +50,18 @@ Zmena modelu na serveri: `sed -i "s/^MISTRAL_MODEL=.*/MISTRAL_MODEL=mistral-larg
 Skript mení frontend skôr než API a pri návrate ho neobnoví. Najprv ho preto odlož spolu s konfiguráciou nginx:
 
 ```bash
-ssh root@2.29.52.59 'cp -a /opt/lov-devil/dist /root/lov-dist-pred-deployom && cp -p /etc/nginx/sites-available/lov-devil /root/lov-nginx-pred-deployom'
+NOVY=<prvých 7 znakov nasadzovaného commitu>
+ssh root@2.29.52.59 "
+  set -e
+  test ! -e /root/lov-dist-pred-$NOVY
+  test ! -e /root/lov-nginx-pred-$NOVY
+  cp -a /opt/lov-devil/dist /root/lov-dist-pred-$NOVY
+  cp -p /etc/nginx/sites-available/lov-devil /root/lov-nginx-pred-$NOVY
+  diff -r /opt/lov-devil/dist /root/lov-dist-pred-$NOVY"
 cd ../lov-release && ./deploy/vps-redeploy.sh root@2.29.52.59
 ```
+
+Názov zálohy obsahuje commit, ktorý sa **práve nasadzuje**. V priečinku je teda predošlá verzia. Pevný názov nepoužívaj: ak priečinok už existuje, `cp -a` vloží novú zálohu dovnútra a návrat by obnovil starý frontend. Ak kontrola `test ! -e` zlyhá, zastav a over, čo v priečinku je.
 
 Skript odloží starý obraz ako `lov-devil-api:previous`, zostaví nový obraz na serveri, urobí zálohu DB s overením obnovy, spustí migrácie a až potom vymení API s limitom `--memory 700m`. **Odhad výpadku API je 10 až 60 sekúnd.** Bežiace generácie (až 600 s) sa pri výmene prerušia. Pri neúspešnej kontrole sa predošlá verzia spustí sama.
 
@@ -71,7 +80,7 @@ Pamäť: limit 700 MB je v skripte nastavený. Meranie pamäte API s kontrolou t
 **Skript zlyhá počas výmeny:** predošlé API spustí sám. Frontend vráť ručne:
 
 ```bash
-rsync -a --delete /root/lov-dist-pred-deployom/ /opt/lov-devil/dist/
+rsync -a --delete /root/lov-dist-pred-<commit>/ /opt/lov-devil/dist/
 ```
 
 **Chyba sa ukáže až neskôr:** API, runner a worker sa vracajú spolu, aby zostali z rovnakého commitu. Najprv runner: nový zastav a premenuj, starému zastavenému vráť meno `lov-sandbox-runner-013-d9b279b56f37`, spusti ho a over `/ready` 200. Naraz beží iba jeden. Potom API z odloženého obrazu:
@@ -88,12 +97,13 @@ ssh root@2.29.52.59 '
     -v lov-devil-sessions:/data/sessions -p 127.0.0.1:8788:8787 \
     --memory 700m --pids-limit 256 --cap-drop ALL --security-opt no-new-privileges:true \
     lov-devil-api:previous
-  rsync -a --delete /root/lov-dist-pred-deployom/ /opt/lov-devil/dist/
+  rsync -a --delete /root/lov-dist-pred-<commit>/ /opt/lov-devil/dist/
   sleep 10
   curl -sf http://127.0.0.1:8788/api/health'
 ```
 
 - Prepínače musia zodpovedať funkcii `start_api` v `deploy/vps-redeploy.sh`. Bez siete `lov-sandbox-control` API nedosiahne na runner a zostavenia zlyhajú.
+- Vo všetkých príkazoch návratu je `<commit>` zlyhané nasadenie, od ktorého sa vraciaš. Pred `rsync` over, že priečinok existuje a obsahuje `index.html`, inak by `--delete` zmazal web.
 - `previous` ukazuje na verziu, ktorá bežala tesne pred posledným spustením skriptu. Pred nasadením ju označ aj vlastným menom, napr. `lov-devil-api:rollback-<commit>`, a pri návrate použi to.
 - Platí pre `1cb0dd8` a novšie, ktoré bežia ako používateľ `node`. Obrazy, ktoré ešte bežali ako root, spúšťaj bez `--cap-drop` a `--security-opt`.
 - `.env` a nginx vracaj zo zálohy iba vtedy, ak sa pri nasadení zmenili. Pred načítaním nginx vždy `nginx -t`, je spoločný aj pre ostatné weby.
