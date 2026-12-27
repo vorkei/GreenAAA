@@ -408,4 +408,242 @@ export function App() {
 }
 `,
   },
+  {
+    id: 'edit-7',
+    kind: 'edit',
+    locale: 'sk',
+    title: 'Duplikovanie ponuky',
+    baselineId: 'B-quotes',
+    types: `export type QuoteItem = { id: string; name: string; quantity: number; unitPrice: number };\nexport type Quote = { id: string; items: QuoteItem[] };\n`,
+    data: `import type { Quote } from './types';\n\nexport const initialQuotes: Quote[] = [\n  { id: 'C1', items: [{ id: 'P1', name: 'Farba', quantity: 2, unitPrice: 15 }] },\n];\n`,
+    app: `import { useState } from 'react';
+import { AppHeader } from './components/AppHeader';
+import { StatusMessage } from './components/StatusMessage';
+import { initialQuotes } from './data';
+import type { Quote } from './types';
+import { usePersistentState } from './usePersistentState';
+
+function quoteTotal(quote: Quote): number {
+  return quote.items.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0);
+}
+
+export function App() {
+  const [quotes, setQuotes] = usePersistentState<Quote[]>('eval-edit-7-quotes', initialQuotes);
+  const [message, setMessage] = useState('');
+
+  function updateQuantity(quoteId: string, itemId: string, value: string) {
+    const quantity = Number(value);
+    if (!Number.isInteger(quantity) || quantity < 1) return;
+    setQuotes(quotes.map(quote => quote.id === quoteId
+      ? { ...quote, items: quote.items.map(item => item.id === itemId ? { ...item, quantity } : item) }
+      : quote));
+  }
+
+  return (
+    <main className="app" data-testid="app-ready">
+      <AppHeader title="Cenové ponuky" />
+      <section className="panel" aria-labelledby="quotes-title">
+        <h2 id="quotes-title">Ponuky</h2>
+        <ul className="list">
+          {quotes.map(quote => (
+            <li key={quote.id} data-testid={'quote-' + quote.id}>
+              <h3>Ponuka {quote.id}</h3>
+              <ul className="list">
+                {quote.items.map(item => (
+                  <li key={item.id} data-testid={'item-' + quote.id + '-' + item.id}>
+                    <p>{item.name} — {item.unitPrice.toFixed(2)} € / ks</p>
+                    <div className="field">
+                      <label htmlFor={'quantity-' + quote.id + '-' + item.id}>Množstvo</label>
+                      <input
+                        id={'quantity-' + quote.id + '-' + item.id}
+                        data-testid={'quantity-' + quote.id + '-' + item.id}
+                        type="number"
+                        min="1"
+                        step="1"
+                        value={item.quantity}
+                        onChange={event => updateQuantity(quote.id, item.id, event.target.value)}
+                      />
+                    </div>
+                    <p data-testid={'line-total-' + quote.id + '-' + item.id}>{(item.quantity * item.unitPrice).toFixed(2)} €</p>
+                  </li>
+                ))}
+              </ul>
+              <p className="metric" data-testid={'quote-total-' + quote.id}>Spolu: {quoteTotal(quote).toFixed(2)} €</p>
+              <button data-testid={'save-quote-' + quote.id} type="button" onClick={() => setMessage('Ponuka ' + quote.id + ' je uložená.')}>Uložiť ponuku</button>
+            </li>
+          ))}
+        </ul>
+        <StatusMessage>{message}</StatusMessage>
+      </section>
+    </main>
+  );
+}
+`,
+  },
+  {
+    id: 'edit-8',
+    kind: 'edit',
+    locale: 'sk',
+    title: 'Filter rozvozu',
+    baselineId: 'B-delivery',
+    types: `export type Delivery = { id: string; zone: string; lunches: number; status: string };\n`,
+    data: `import type { Delivery } from './types';\n\nexport const initialDeliveries: Delivery[] = [\n  { id: 'R1', zone: 'A', lunches: 2, status: 'Čakajúca' },\n  { id: 'R2', zone: 'B', lunches: 4, status: 'Čakajúca' },\n];\n`,
+    app: `import { useState } from 'react';
+import { AppHeader } from './components/AppHeader';
+import { StatusMessage } from './components/StatusMessage';
+import { initialDeliveries } from './data';
+import type { Delivery } from './types';
+import { usePersistentState } from './usePersistentState';
+
+function lunchText(count: number): string {
+  if (count === 1) return '1 obed';
+  if (count >= 2 && count <= 4) return count + ' obedy';
+  return count + ' obedov';
+}
+
+export function App() {
+  const [deliveries, setDeliveries] = usePersistentState<Delivery[]>('eval-edit-8-deliveries', initialDeliveries);
+  const [message, setMessage] = useState('');
+
+  function markDelivered(id: string) {
+    setDeliveries(deliveries.map(item => item.id === id ? { ...item, status: 'Doručená' } : item));
+    setMessage('Objednávka ' + id + ' je doručená.');
+  }
+
+  const total = deliveries.reduce((sum, item) => sum + item.lunches, 0);
+
+  return (
+    <main className="app" data-testid="app-ready">
+      <AppHeader title="Rozvoz obedov" />
+      <section className="panel" aria-labelledby="deliveries-title">
+        <h2 id="deliveries-title">Rozvozy</h2>
+        <ul className="list">
+          {deliveries.map(item => (
+            <li key={item.id} data-testid={'delivery-' + item.id}>
+              <p>{item.id} — zóna {item.zone} — {lunchText(item.lunches)} — {item.status}</p>
+              {item.status === 'Čakajúca' && (
+                <button data-testid={'deliver-' + item.id} type="button" onClick={() => markDelivered(item.id)}>Označiť za doručenú</button>
+              )}
+            </li>
+          ))}
+        </ul>
+        <p className="metric" data-testid="delivery-total">Spolu: {lunchText(total)}</p>
+        <StatusMessage>{message}</StatusMessage>
+      </section>
+    </main>
+  );
+}
+`,
+  },
+  {
+    id: 'edit-9',
+    kind: 'edit',
+    locale: 'sk',
+    title: 'Tlač objednávky',
+    baselineId: 'B-orders',
+    types: `export type OrderItem = { id: string; name: string; quantity: number; unitPrice: number };\nexport type Order = { id: string; status: string; items: OrderItem[] };\n`,
+    data: `import type { Order } from './types';\n\nexport const initialOrders: Order[] = [\n  { id: 'O1', status: 'Prijatá', items: [{ id: 'P1', name: 'Stolička', quantity: 2, unitPrice: 25 }] },\n  { id: 'O2', status: 'Prijatá', items: [{ id: 'P2', name: 'Stôl', quantity: 1, unitPrice: 80 }] },\n];\n`,
+    app: `import { useState } from 'react';
+import { AppHeader } from './components/AppHeader';
+import { StatusMessage } from './components/StatusMessage';
+import { initialOrders } from './data';
+import type { Order } from './types';
+import { usePersistentState } from './usePersistentState';
+
+function orderTotal(order: Order): number {
+  return order.items.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0);
+}
+
+export function App() {
+  const [orders, setOrders] = usePersistentState<Order[]>('eval-edit-9-orders', initialOrders);
+  const [message, setMessage] = useState('');
+
+  function markCompleted(id: string) {
+    setOrders(orders.map(order => order.id === id ? { ...order, status: 'Vybavená' } : order));
+    setMessage('Objednávka ' + id + ' je vybavená.');
+  }
+
+  return (
+    <main className="app" data-testid="app-ready">
+      <AppHeader title="Objednávky" />
+      <section className="panel" aria-labelledby="orders-title">
+        <h2 id="orders-title">Zoznam objednávok</h2>
+        <ul className="list">
+          {orders.map(order => (
+            <li key={order.id} data-testid={'order-' + order.id}>
+              <h3>Objednávka {order.id}</h3>
+              <p data-testid={'order-status-' + order.id}>Stav: {order.status}</p>
+              <ul className="list">
+                {order.items.map(item => (
+                  <li key={item.id} data-testid={'order-item-' + order.id + '-' + item.id}>
+                    {item.quantity} × {item.name} po {item.unitPrice.toFixed(2)} € — {(item.quantity * item.unitPrice).toFixed(2)} €
+                  </li>
+                ))}
+              </ul>
+              <p className="metric" data-testid={'order-total-' + order.id}>Spolu: {orderTotal(order).toFixed(2)} €</p>
+              {order.status === 'Prijatá' && (
+                <button data-testid={'set-status-' + order.id} type="button" onClick={() => markCompleted(order.id)}>Označiť ako vybavenú</button>
+              )}
+            </li>
+          ))}
+        </ul>
+        <StatusMessage>{message}</StatusMessage>
+      </section>
+    </main>
+  );
+}
+`,
+  },
+  {
+    id: 'edit-10',
+    kind: 'edit',
+    locale: 'cs',
+    title: 'Řazení knih',
+    baselineId: 'B-library',
+    types: `export type Book = { id: string; title: string; borrower: string | null };\n`,
+    data: `import type { Book } from './types';\n\nexport const initialBooks: Book[] = [\n  { id: 'zebra', title: 'Zebra', borrower: 'TEST' },\n  { id: 'atlas', title: 'Atlas', borrower: null },\n];\n`,
+    app: `import { useState } from 'react';
+import { AppHeader } from './components/AppHeader';
+import { StatusMessage } from './components/StatusMessage';
+import { initialBooks } from './data';
+import type { Book } from './types';
+import { usePersistentState } from './usePersistentState';
+
+function statusText(book: Book): string {
+  if (book.borrower === null) return 'Dostupná';
+  return 'Půjčená čtenáři ' + book.borrower;
+}
+
+export function App() {
+  const [books, setBooks] = usePersistentState<Book[]>('eval-edit-10-books', initialBooks);
+  const [message, setMessage] = useState('');
+
+  function returnBook(id: string, title: string) {
+    setBooks(books.map(book => book.id === id ? { ...book, borrower: null } : book));
+    setMessage('Kniha ' + title + ' je vrácená.');
+  }
+
+  return (
+    <main className="app" data-testid="app-ready">
+      <AppHeader title="Knihovna" />
+      <section className="panel" aria-labelledby="books-title">
+        <h2 id="books-title">Knihy</h2>
+        <ul className="list" data-testid="book-list">
+          {books.map(book => (
+            <li key={book.id} data-testid={'book-' + book.id}>
+              <h3>{book.title}</h3>
+              <p data-testid={'book-status-' + book.id}>{statusText(book)}</p>
+              {book.borrower !== null && (
+                <button data-testid={'return-' + book.id} type="button" onClick={() => returnBook(book.id, book.title)}>Vrátit knihu</button>
+              )}
+            </li>
+          ))}
+        </ul>
+        <StatusMessage>{message}</StatusMessage>
+      </section>
+    </main>
+  );
+}
+`,
+  },
 ];
