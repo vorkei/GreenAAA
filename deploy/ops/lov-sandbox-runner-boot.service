@@ -1,0 +1,21 @@
+[Unit]
+Description=Start the LOV-DEVIL sandbox runner after rootless Docker
+Documentation=https://github.com/vorkei/GreenAAA/blob/main/docs/DEPLOY-RUNBOOK.md
+Requires=docker.service
+Wants=user@987.service network-online.target
+After=docker.service user@987.service network-online.target
+StartLimitIntervalSec=20min
+StartLimitBurst=4
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/lov-sandbox-runner-boot
+TimeoutStartSec=270
+Restart=on-failure
+RestartSec=20
+NoNewPrivileges=true
+ProtectSystem=full
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

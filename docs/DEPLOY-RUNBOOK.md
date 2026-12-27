@@ -113,6 +113,64 @@ ssh root@2.29.52.59 '
 
 **Codestral:** `codestral-latest` sa vypne 31. 12. 2026. Návrat na staršiu verziu s týmto modelom po tomto dátume nebude fungovať. Platným cieľom návratu zostáva `mistral-large-latest`.
 
+## 6. Štart runnera po reštarte servera
+
+Runner má restart politiku `no`, sám po reštarte nenabehne. Stará sa o to jednorazová služba `lov-sandbox-runner-boot` (`deploy/ops/`): počká na rootless Docker, overí worker obraz a zhodu revízií, spustí existujúci runner a skontroluje `/ready`. Nič nevytvára ani nemaže. Kontajner ostáva na `no`: `unless-stopped` by na rootless Docker nečakal.
+
+**Stav: na serveri nezavedené.** Zavedenie aj skúšobný reštart servera potrebujú výslovné ÁNO vlastníka. Kým služba nie je zavedená, po každom reštarte servera treba runner spustiť ručne podľa časti „Keď služba zlyhá“.
+
+### Zavedenie
+
+Skript `vps-redeploy.sh` prenesie súbory do `/opt/lov-devil/deploy/ops/`, službu ale neinštaluje.
+
+```bash
+ssh root@2.29.52.59 '
+  set -e
+  cd /opt/lov-devil/deploy/ops
+  id -u lov-sandbox        # musí byť 987, inak uprav user@987.service
+  install -m 755 lov-sandbox-runner-boot.sh /usr/local/sbin/lov-sandbox-runner-boot
+  install -m 644 lov-sandbox-runner-boot.service /etc/systemd/system/
+  systemd-analyze verify /etc/systemd/system/lov-sandbox-runner-boot.service
+  systemctl daemon-reload
+  systemctl start lov-sandbox-runner-boot.service    # pri bežiacom runneri nič nemení
+  journalctl -u lov-sandbox-runner-boot.service -n 5 --no-pager
+  systemctl enable lov-sandbox-runner-boot.service'
+```
+
+V žurnáli musí byť `/ready 200, bez zmeny`. Ak nie je, `enable` nespúšťaj. Po každom nasadení over `systemctl is-enabled lov-sandbox-runner-boot.service`. Ak sa skript v novej verzii zmenil, zopakuj oba príkazy `install` a `daemon-reload`.
+
+### Keď služba zlyhá
+
+`systemctl --failed` ju ukáže a `journalctl -u lov-sandbox-runner-boot.service` povie dôvod. Web a API bežia ďalej, nejdú iba zostavenia.
+
+| Správa | Čo spraviť |
+|---|---|
+| rootless Docker neodpovedá | over `systemctl status user@987.service`, potom službu spusti znova |
+| worker obraz chýba, revízie nesedia | nasaď runner a worker z rovnakého commitu (časť „Zhoda commitu“) |
+| beží iný runner | zisti, ktorý je správny. Naraz smie bežať iba jeden |
+| `/ready` nie je 200, zvyšné workery > 0 | zostal kontajner po prerušenom zostavení. Vypíš ho príkazom nižšie, zmaž až po kontrole a po ÁNO |
+
+```bash
+docker -H unix:///run/user/987/docker.sock ps -a --filter label=lov-devil.sandbox=ws4
+systemctl reset-failed lov-sandbox-runner-boot.service
+systemctl start lov-sandbox-runner-boot.service
+```
+
+Ručný štart bez služby: over, že rootless Docker odpovedá, a až potom `docker start lov-sandbox-runner-013-d9b279b56f37`.
+
+**Reštart samotného rootless Dockera** táto služba nerieši. Vznikne nový socket a bežiaci runner má pripojený starý, preto ho treba reštartovať: `docker restart lov-sandbox-runner-013-d9b279b56f37`.
+
+### Návrat
+
+```bash
+ssh root@2.29.52.59 '
+  systemctl disable lov-sandbox-runner-boot.service
+  rm /etc/systemd/system/lov-sandbox-runner-boot.service /usr/local/sbin/lov-sandbox-runner-boot
+  systemctl daemon-reload'
+```
+
+Runner, `.env`, siete ani obrazy sa tým nemenia.
+
 ## Zhoda commitu API, runnera a workera
 
 API, sandbox runner a sandbox worker musia byť z **rovnakého commitu**. `deploy/vps-redeploy.sh` to overí ako krok 0/7 ešte pred akoukoľvek zmenou: porovná revíziu (label `org.opencontainers.image.revision`) runnera `lov-sandbox-runner-013-d9b279b56f37` a workera, ktorého názov je v jeho `SANDBOX_WORKER_IMAGE`, s `HEAD` nasadzovaného checkoutu. Pri nezhode skript skončí s `STOP` a nič nezmení. Samotný runner a worker sa týmto skriptom nenasadzujú; najprv sa nasadia z CI artefaktu rovnakého commitu:
