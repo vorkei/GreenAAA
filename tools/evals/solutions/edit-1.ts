@@ -123,6 +123,26 @@ const brokenApp = referenceApp.replace(
 );
 if (brokenApp === referenceApp) throw new Error('edit-1 broken mutation did not apply');
 
+const selectAllApp = referenceApp.replace(
+  '        <button type="button" className="secondary" onClick={() => setFilter(\'all\')}>Zrušiť filter</button>\n',
+  '',
+);
+if (selectAllApp === referenceApp) throw new Error('edit-1 select-all mutation did not apply');
+
+const buttonsApp = selectAllApp.replace(
+  /<div className="field">\s*<label htmlFor="worker-filter">[\s\S]*?<\/select>\s*<\/div>/,
+  `        <div role="group" aria-label="Filter podľa pracovníka" className="row">
+          <button type="button" aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>Všetci</button>
+          <button type="button" aria-pressed={filter === 'A'} onClick={() => setFilter('A')}>A</button>
+          <button type="button" aria-pressed={filter === 'B'} onClick={() => setFilter('B')}>B</button>
+        </div>`,
+);
+if (buttonsApp === selectAllApp) throw new Error('edit-1 buttons mutation did not apply');
+
 export const edit1Reference = { 'src/App.tsx': referenceApp };
 export const edit1ReferenceAlt = { 'src/App.tsx': alternateApp };
 export const edit1Broken = { 'src/App.tsx': brokenApp };
+export const edit1Solutions = {
+  'reference-select-all': { files: { 'src/App.tsx': selectAllApp } },
+  'reference-buttons': { files: { 'src/App.tsx': buttonsApp } },
+};

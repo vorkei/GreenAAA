@@ -1,0 +1,171 @@
+PASS edit-1
+12 files; hashes, locale, structure and static rules OK
+FAIL edit-10
+edit broken is missing or empty
+edit reference is missing or empty
+edit reference-alt is missing or empty
+project/src/App.tsx: model hint or new-solution data-testid is forbidden
+browser-check uses data-testid "sort-select" absent from original project sources
+FAIL edit-11
+edit broken is missing or empty
+edit reference is missing or empty
+edit reference-alt is missing or empty
+project/src/App.tsx: model hint or new-solution data-testid is forbidden
+browser-check uses data-testid "course-remaining" absent from original project sources
+FAIL edit-12
+edit broken is missing or empty
+edit reference is missing or empty
+edit reference-alt is missing or empty
+project/src/App.tsx: model hint or new-solution data-testid is forbidden
+browser-check uses data-testid "wish-input" absent from original project sources
+browser-check uses data-testid "save-wish" absent from original project sources
+FAIL edit-13
+edit broken is missing or empty
+edit reference is missing or empty
+edit reference-alt is missing or empty
+project/src/App.tsx: model hint or new-solution data-testid is forbidden
+browser-check uses data-testid "status-filter" absent from original project sources
+PASS edit-14
+12 files; hashes, locale, structure and static rules OK
+FAIL edit-15
+edit broken is missing or empty
+edit reference is missing or empty
+edit reference-alt is missing or empty
+project/src/App.tsx: model hint or new-solution data-testid is forbidden
+browser-check uses data-testid "export-csv" absent from original project sources
+FAIL edit-16
+edit broken is missing or empty
+edit reference is missing or empty
+edit reference-alt is missing or empty
+project/src/App.tsx: model hint or new-solution data-testid is forbidden
+browser-check uses data-testid "confirm-dialog" absent from original project sources
+browser-check uses data-testid "cancel-delete" absent from original project sources
+browser-check uses data-testid "confirm-delete" absent from original project sources
+FAIL edit-17
+edit broken is missing or empty
+edit reference is missing or empty
+edit reference-alt is missing or empty
+project/src/App.tsx: model hint or new-solution data-testid is forbidden
+browser-check uses data-testid "rename-input-police" absent from original project sources
+browser-check uses data-testid "rename-save-police" absent from original project sources
+FAIL edit-18
+edit broken is missing or empty
+edit reference is missing or empty
+edit reference-alt is missing or empty
+project/src/App.tsx: model hint or new-solution data-testid is forbidden
+browser-check uses data-testid "priority-filter" absent from original project sources
+FAIL edit-19
+edit broken is missing or empty
+edit reference is missing or empty
+edit reference-alt is missing or empty
+project/src/App.tsx: model hint or new-solution data-testid is forbidden
+browser-check uses data-testid "streak-count" absent from original project sources
+FAIL edit-2
+edit broken is missing or empty
+edit reference is missing or empty
+edit reference-alt is missing or empty
+project/src/App.tsx: model hint or new-solution data-testid is forbidden
+sequence is missing expected mode project
+sequence is missing expected mode reference
+sequence is missing expected mode reference-alt
+sequence is missing expected mode broken
+first independent project new step 0 must be FAIL with a reason
+dependent project step 1 must be FAIL or NOT TESTED
+project regression step 2 must be PASS on a fresh app
+project needs at least one reasoned FAIL on a new check
+broken must have exactly one FAIL in a regression step
+FAIL edit-20
+edit broken is missing or empty
+edit reference is missing or empty
+edit reference-alt is missing or empty
+project/src/App.tsx: model hint or new-solution data-testid is forbidden
+browser-check uses data-testid "unit-select" absent from original project sources
+FAIL edit-21
+edit broken is missing or empty
+edit reference is missing or empty
+edit reference-alt is missing or empty
+project/src/App.tsx: model hint or new-solution data-testid is forbidden
+browser-check uses data-testid "category-passport" absent from original project sources
+browser-check uses data-testid "category-socks" absent from original project sources
+browser-check uses data-testid "group-documents" absent from original project sources
+browser-check uses data-testid "group-clothing" absent from original project sources
+FAIL edit-22
+edit broken is missing or empty
+edit reference is missing or empty
+edit reference-alt is missing or empty
+project/src/App.tsx: model hint or new-solution data-testid is forbidden
+browser-check uses data-testid "progress-bar" absent from original project sources
+browser-check uses data-testid "progress-text" absent from original project sources
+FAIL edit-3
+edit broken is missing or empty
+edit reference is missing or empty
+edit reference-alt is missing or empty
+project/src/App.tsx: model hint or new-solution data-testid is forbidden
+sequence is missing expected mode project
+sequence is missing expected mode reference
+sequence is missing expected mode reference-alt
+sequence is missing expected mode broken
+first independent project new step 0 must be FAIL with a reason
+dependent project step 1 must be FAIL or NOT TESTED
+project regression step 2 must be PASS on a fresh app
+project needs at least one reasoned FAIL on a new check
+broken must have exactly one FAIL in a regression step
+FAIL edit-4
+edit broken is missing or empty
+edit reference is missing or empty
+edit reference-alt is missing or empty
+project/src/App.tsx: model hint or new-solution data-testid is forbidden
+sequence is missing expected mode project
+sequence is missing expected mode reference
+sequence is missing expected mode reference-alt
+sequence is missing expected mode broken
+first independent project new step 0 must be FAIL with a reason
+dependent project step 1 must be FAIL or NOT TESTED
+project regression step 2 must be PASS on a fresh app
+project needs at least one reasoned FAIL on a new check
+broken must have exactly one FAIL in a regression step
+FAIL edit-5
+edit broken is missing or empty
+edit reference is missing or empty
+edit reference-alt is missing or empty
+project/src/App.tsx: model hint or new-solution data-testid is forbidden
+sequence is missing expected mode project
+sequence is missing expected mode reference
+sequence is missing expected mode reference-alt
+sequence is missing expected mode broken
+first independent project new step 0 must be FAIL with a reason
+dependent project step 1 must be FAIL or NOT TESTED
+project regression step 2 must be PASS on a fresh app
+project needs at least one reasoned FAIL on a new check
+broken must have exactly one FAIL in a regression step
+FAIL edit-6
+edit broken is missing or empty
+edit reference is missing or empty
+edit reference-alt is missing or empty
+project/src/App.tsx: model hint or new-solution data-testid is forbidden
+browser-check uses data-testid "pomodoro-pause" absent from original project sources
+browser-check uses data-testid "pomodoro-resume" absent from original project sources
+FAIL edit-7
+edit broken is missing or empty
+edit reference is missing or empty
+edit reference-alt is missing or empty
+project/src/App.tsx: model hint or new-solution data-testid is forbidden
+browser-check uses data-testid "copy-quote-C1" absent from original project sources
+FAIL edit-8
+edit broken is missing or empty
+edit reference is missing or empty
+edit reference-alt is missing or empty
+project/src/App.tsx: model hint or new-solution data-testid is forbidden
+browser-check uses data-testid "zone-filter" absent from original project sources
+PASS edit-9
+12 files; hashes, locale, structure and static rules OK
+FAIL repair-1
+browser-check uses data-testid "counter-value" absent from original project sources
+browser-check uses data-testid "counter-add" absent from original project sources
+browser-check uses data-testid "counter-remove" absent from original project sources
+FAIL repair-2
+browser-check uses data-testid "timer-start" absent from original project sources
+browser-check uses data-testid "timer-remaining" absent from original project sources
+browser-check uses data-testid "timer-completed" absent from original project sources
+browser-check uses data-testid "timer-pause" absent from original project sources
+SUMMARY fixtures=24 expected=40 failures=21 missing=16

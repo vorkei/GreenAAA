@@ -1,31 +1,13 @@
 import type { Page } from '@playwright/test';
-import type { BrowserCase } from './types';
-import { ambiguous, expect, expectNoVisibleText, expectVisibleText, open } from './helpers';
+import type { BrowserCase, BrowserCheckContext } from './types';
+import { ambiguous, expectNoVisibleText, expectVisibleText, open } from './helpers';
+import { chooseOption, clearFilter, makeContext } from './controls';
+import { verifyResult } from './result';
 
 const filterName = /filter.*pracovn|pracovn.*filter/i;
 
-async function chooseWorker(page: Page) {
-  const combo = page.getByRole('combobox', { name: filterName });
-  const group = page.getByRole('group', { name: filterName });
-  const count = await combo.count() + await group.count();
-  if (count === 0) await expect(combo.or(group).first()).toBeVisible();
-  if (count !== 1) ambiguous(`Expected one worker filter, found ${count}`);
-  if (await combo.count()) await combo.selectOption('A');
-  else {
-    const radio = group.getByRole('radio', { name: /^A$/ });
-    if (await radio.count() !== 1) ambiguous('Worker A radio is not unambiguous');
-    await radio.check();
-  }
-}
-
-async function clearWorkerFilter(page: Page) {
-  const button = page.getByRole('button', { name: /zruš.*filter|clear.*filter|reset.*filter/i });
-  const radio = page.getByRole('radio', { name: /všetci|all/i });
-  const count = await button.count() + await radio.count();
-  if (count === 0) await expect(button.or(radio).first()).toBeVisible();
-  if (count !== 1) ambiguous(`Expected one clear-filter control, found ${count}`);
-  if (await button.count()) await button.click();
-  else await radio.check();
+function controls(page: Page, context: BrowserCheckContext) {
+  return makeContext(page, context.locale, context.baseline, filterName);
 }
 
 const browserCase: BrowserCase = {
@@ -34,22 +16,23 @@ const browserCase: BrowserCase = {
   sequence: [
     {
       name: 'Vyber pracovníka A.',
-      run: async (page, baseURL) => {
+      run: async (page, baseURL, context) => {
         await open(page, baseURL, /R1/);
-        await expectVisibleText(page, 'R1');
-        await expectVisibleText(page, 'R2');
-        await chooseWorker(page);
-        await expectVisibleText(page, 'R1');
-        await expectNoVisibleText(page, /R2/);
+        await chooseOption(controls(page, context), /^A$/);
+        await verifyResult('Worker A filter did not show exactly the A reservations.', async () => {
+          await expectVisibleText(page, 'R1');
+          await expectNoVisibleText(page, /R2/);
+        });
       },
     },
     {
       name: 'Zruš filter pracovníka.',
-      run: async (page) => {
-        await expectVisibleText(page, 'R1');
-        await clearWorkerFilter(page);
-        await expectVisibleText(page, 'R1');
-        await expectVisibleText(page, 'R2');
+      run: async (page, _baseURL, context) => {
+        await clearFilter(controls(page, context), /všetci|všetky|all/i);
+        await verifyResult('Clearing the worker filter did not restore every reservation.', async () => {
+          await expectVisibleText(page, 'R1');
+          await expectVisibleText(page, 'R2');
+        });
       },
     },
     {
@@ -66,8 +49,10 @@ const browserCase: BrowserCase = {
         const submit = form.getByRole('button');
         if (await submit.count() !== 1) ambiguous('Existing reservation submit is not unambiguous');
         await submit.click();
-        await expectVisibleText(page, /obsaden|occup|collis/i);
-        await expectNoVisibleText(page, /R3/);
+        await verifyResult('The existing collision regression changed: A at 09:00 was not rejected.', async () => {
+          await expectVisibleText(page, /obsaden|occup|collis/i);
+          await expectNoVisibleText(page, /R3/);
+        });
       },
     },
   ],

@@ -22,7 +22,7 @@
         "build": "PASS",
         "steps": [
           "FAIL",
-          "FAIL",
+          "NOT TESTED",
           "PASS"
         ]
       },
@@ -49,6 +49,38 @@
           "PASS",
           "FAIL"
         ]
+      },
+      "reference-checkbox": {
+        "build": "PASS",
+        "steps": [
+          "PASS",
+          "PASS",
+          "PASS"
+        ]
+      },
+      "reference-toggle-text": {
+        "build": "PASS",
+        "steps": [
+          "PASS",
+          "PASS",
+          "PASS"
+        ]
+      },
+      "reference-web-audio": {
+        "build": "PASS",
+        "steps": [
+          "PASS",
+          "PASS",
+          "PASS"
+        ]
+      },
+      "broken-sound-off": {
+        "build": "PASS",
+        "steps": [
+          "PASS",
+          "FAIL",
+          "PASS"
+        ]
       }
     }
   },
@@ -63,7 +95,7 @@
     },
     {
       "path": "src/App.tsx",
-      "sha256": "2c4b4112b1924b9c577cd049547e280ccc457e6ee25eef636168ad765da1e15a"
+      "sha256": "af5eaa9af7cfcb1cc056505f0e020d6389b14ed8405e61391ad23f4af683053a"
     },
     {
       "path": "src/components/AppHeader.tsx",
@@ -102,6 +134,78 @@
       "sha256": "d080d6facdee145b3147a983f07b327b4f70a87c2b94ea5109ef572790b4d5d4"
     }
   ],
+  "solutionFiles": {
+    "reference": [
+      {
+        "path": "src/App.tsx",
+        "sha256": "fc3fdff181e6b34916a5792b71fbc6fdff496728890c4d5b2fc9e01a4d7b3d6c"
+      },
+      {
+        "path": "src/sound.ts",
+        "sha256": "8b44694a031f401b88805d42e21fcd71c6ec63d5c61f63a9ca387a869ee692df"
+      }
+    ],
+    "reference-alt": [
+      {
+        "path": "src/App.tsx",
+        "sha256": "23c6dca161db6736a3539631ed686b2639057994c190e95d07bcf1298f5a4cd0"
+      },
+      {
+        "path": "src/sound.ts",
+        "sha256": "8b44694a031f401b88805d42e21fcd71c6ec63d5c61f63a9ca387a869ee692df"
+      }
+    ],
+    "broken": [
+      {
+        "path": "src/App.tsx",
+        "sha256": "81b8468be98900efbd3d4dc35039c94f0d060f5553f034fbd0d0afa21dd0fd83"
+      },
+      {
+        "path": "src/sound.ts",
+        "sha256": "8b44694a031f401b88805d42e21fcd71c6ec63d5c61f63a9ca387a869ee692df"
+      }
+    ],
+    "reference-checkbox": [
+      {
+        "path": "src/App.tsx",
+        "sha256": "00848d41c1fc385d21f876427ba9035b468a0520587f6023ce965c7c55d9b811"
+      },
+      {
+        "path": "src/sound.ts",
+        "sha256": "8b44694a031f401b88805d42e21fcd71c6ec63d5c61f63a9ca387a869ee692df"
+      }
+    ],
+    "reference-toggle-text": [
+      {
+        "path": "src/App.tsx",
+        "sha256": "d4ad3ced0f66981df3355fa2916a170f462eaa50721b00f75e5e5a9d7f89a696"
+      },
+      {
+        "path": "src/sound.ts",
+        "sha256": "8b44694a031f401b88805d42e21fcd71c6ec63d5c61f63a9ca387a869ee692df"
+      }
+    ],
+    "reference-web-audio": [
+      {
+        "path": "src/App.tsx",
+        "sha256": "fc3fdff181e6b34916a5792b71fbc6fdff496728890c4d5b2fc9e01a4d7b3d6c"
+      },
+      {
+        "path": "src/sound.ts",
+        "sha256": "00e69146c9900baf5bea15868bf3517a4b7fff6beee9cc46e0a14e81cb48c2ee"
+      }
+    ],
+    "broken-sound-off": [
+      {
+        "path": "src/App.tsx",
+        "sha256": "9fa909849e5aef7b5acb7478c5bdf39118bce478a0f3f5e7fd726569541c5f60"
+      },
+      {
+        "path": "src/sound.ts",
+        "sha256": "8b44694a031f401b88805d42e21fcd71c6ec63d5c61f63a9ca387a869ee692df"
+      }
+    ]
+  },
   "referenceFiles": [
     {
       "path": "src/App.tsx",

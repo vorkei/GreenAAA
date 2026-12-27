@@ -22,7 +22,7 @@
         "build": "PASS",
         "steps": [
           "FAIL",
-          "FAIL",
+          "NOT TESTED",
           "PASS"
         ]
       },
@@ -49,6 +49,22 @@
           "PASS",
           "FAIL"
         ]
+      },
+      "reference-print-buttons": {
+        "build": "PASS",
+        "steps": [
+          "PASS",
+          "PASS",
+          "PASS"
+        ]
+      },
+      "reference-dialog": {
+        "build": "PASS",
+        "steps": [
+          "PASS",
+          "PASS",
+          "PASS"
+        ]
       }
     }
   },
@@ -63,7 +79,7 @@
     },
     {
       "path": "src/App.tsx",
-      "sha256": "424b47ce7deeac122beb5b73419058e9ac81d9e50929f81ff40ce71badebfcdd"
+      "sha256": "76039b4d00bd97fbf4b46924a12a2c6537dd8a47f05a4904d4b7ac2e2b016a37"
     },
     {
       "path": "src/components/AppHeader.tsx",
@@ -102,6 +118,38 @@
       "sha256": "d080d6facdee145b3147a983f07b327b4f70a87c2b94ea5109ef572790b4d5d4"
     }
   ],
+  "solutionFiles": {
+    "reference": [
+      {
+        "path": "src/App.tsx",
+        "sha256": "911470206d732062f6ae673e207a81f22f2a0b5e87311a3633e7a9c5cf4b2b65"
+      }
+    ],
+    "reference-alt": [
+      {
+        "path": "src/App.tsx",
+        "sha256": "687942d77b26715a5812e91d7063aa5f4c3c6b8810108c0a1b4ae64acdee4823"
+      }
+    ],
+    "broken": [
+      {
+        "path": "src/App.tsx",
+        "sha256": "58ef441245ee0049a2fd53337cbc62e9ea8df59f7230626aa96b63ca81f311b4"
+      }
+    ],
+    "reference-print-buttons": [
+      {
+        "path": "src/App.tsx",
+        "sha256": "abfea6677a16b6b68dbc74d520ff2dd2aaa80b893670094168d2d37ab41e5566"
+      }
+    ],
+    "reference-dialog": [
+      {
+        "path": "src/App.tsx",
+        "sha256": "cec28f079ad9814564a71cc617ed9677135a771041327d229067093d334e9044"
+      }
+    ]
+  },
   "referenceFiles": [
     {
       "path": "src/App.tsx",

@@ -5,12 +5,12 @@ import { useCounter } from '../hooks';
 export function App() {
   const [value, add, remove] = useCounter();
   return (
-    <main className="app" data-testid="app-ready">
+    <main className="app">
       <AppHeader title="Počítadlo" />
       <section className="panel">
-        <p className="metric" data-testid="counter-value">{value}</p>
+        <p className="metric">{value}</p>
         <p className="muted">Začíname na {initialCount}.</p>
-        <div className="row"><button data-testid="counter-add" type="button" onClick={add}>Pridať</button><button data-testid="counter-remove" className="secondary" type="button" onClick={remove}>Odobrať</button></div>
+        <div className="row"><button type="button" onClick={add}>Pridať</button><button className="secondary" type="button" onClick={remove}>Odobrať</button></div>
       </section>
     </main>
   );

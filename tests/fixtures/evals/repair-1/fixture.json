@@ -33,7 +33,7 @@
     },
     {
       "path": "src/App.tsx",
-      "sha256": "c9095dfd6df49daf6703f1109ccd873c73f5b5f83307b6899d8c037cdb374111"
+      "sha256": "d0b5a13c8d8e940824bb019dacb39c85134ddd6e5aaf86e5c1fca6f9f90a9ecf"
     },
     {
       "path": "src/components/AppHeader.tsx",
@@ -72,6 +72,14 @@
       "sha256": "2e83dc5e6063992c2ce34a35cbae5e20e8af96ec9efa2eb74e143fb57cf36a5f"
     }
   ],
+  "solutionFiles": {
+    "reference": [
+      {
+        "path": "src/App.tsx",
+        "sha256": "9ec6342afc70e13ac03e762f1e0b84e17d120bade3ae9948bc0ed679d4d67a00"
+      }
+    ]
+  },
   "referenceFiles": [
     {
       "path": "src/App.tsx",

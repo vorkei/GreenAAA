@@ -1,12 +1,14 @@
 import type { Page } from '@playwright/test';
-import type { BrowserCase } from './types';
-import { ambiguous, expect, expectNoVisibleText, expectVisibleText, numericValues, open } from './helpers';
+import type { BrowserCase, BrowserCheckContext } from './types';
+import { ambiguous, expect, expectNoVisibleText, expectVisibleText, open } from './helpers';
+import { amount, captureControls, closeView, diffControls, makeContext, openView } from './controls';
+import { verifyResult } from './result';
 
 const printButtonName = /((tlač|print|náhľad|preview|doklad).*O1|O1.*(tlač|print|náhľad|preview|doklad))/i;
 const previewName = /((tlač|print|náhľad|preview).*O1|O1.*(tlač|print|náhľad|preview)|doklad O1 na tlač)/i;
 
-function preview(page: Page) {
-  return page.getByRole('region', { name: previewName });
+function controls(page: Page, context: BrowserCheckContext, task: RegExp) {
+  return makeContext(page, context.locale, context.baseline, task);
 }
 
 async function visibleButtonCount(page: Page): Promise<number> {
@@ -25,62 +27,68 @@ async function order(page: Page, id: 'O1' | 'O2') {
   return container;
 }
 
+async function expectTotal(page: Page, locale: BrowserCheckContext['locale']): Promise<void> {
+  await expect.poll(async () => {
+    const lines = (await page.locator('body').innerText()).split('\n').filter(line => /spolu|celkom|total/i.test(line));
+    return lines.some(line => {
+      try { return Math.abs(amount(line, locale) - 50) < 0.000001; }
+      catch { return false; }
+    });
+  }).toBe(true);
+}
+
+async function openAndClosePreview(page: Page, context: BrowserCheckContext): Promise<void> {
+  const current = await captureControls(page);
+  const hasPrint = diffControls(context.baseline, current).some(entry => entry.role === 'button' && printButtonName.test(entry.name));
+  if (!hasPrint) return;
+  await openView(controls(page, context, printButtonName), previewName);
+  await closeView(controls(page, context, previewName), previewName);
+}
+
 const browserCase: BrowserCase = {
   caseId: 'edit-9',
   checks: [],
   sequence: [
     {
       name: 'Otvor tlačový náhľad O1.',
-      run: async (page, baseURL) => {
+      run: async (page, baseURL, context) => {
         await open(page, baseURL, /O1/);
-        await expectVisibleText(page, 'O1');
-        await expectVisibleText(page, 'O2');
-        await expectVisibleText(page, /Stolička|Chair/i);
-        const button = page.getByRole('button', { name: printButtonName });
-        if (await button.count() === 0) await expect(button.first()).toBeVisible();
-        if (await button.count() !== 1) ambiguous('O1 print action is not unambiguous');
-        await button.click();
-        const document = preview(page);
-        if (await document.count() !== 1) ambiguous('O1 print preview is not unambiguous');
-        await expect(document).toBeVisible();
-        await expect(document).toContainText(/Stolička|Chair/i);
-        await expect.poll(async () => numericValues(await document.innerText()).some(value => Math.abs(value - 50) < 0.000001)).toBe(true);
+        await openView(controls(page, context, printButtonName), previewName);
+        await verifyResult('O1 print view does not contain the expected order and value.', async () => {
+          await expectVisibleText(page, 'O1');
+          await expectVisibleText(page, /Stolička|Chair/i);
+          await expectTotal(page, context.locale);
+        });
       },
     },
     {
       name: 'Skontroluj tlačovú podobu O1.',
-      run: async (page) => {
-        const document = preview(page);
-        await expect(document).toBeVisible();
+      run: async (page, _baseURL, context) => {
         await page.emulateMedia({ media: 'print' });
-        await expect(document).toBeVisible();
-        await expect(document).toContainText('O1');
-        await expect(document).toContainText(/Stolička|Chair/i);
-        await expect.poll(async () => numericValues(await document.innerText()).some(value => Math.abs(value - 50) < 0.000001)).toBe(true);
-        await expectNoVisibleText(page, /O2/);
-        await expect.poll(() => visibleButtonCount(page)).toBe(0);
+        await verifyResult('Print media does not show only a readable O1 document.', async () => {
+          await expectVisibleText(page, 'O1');
+          await expectVisibleText(page, /Stolička|Chair/i);
+          await expectTotal(page, context.locale);
+          await expectNoVisibleText(page, /O2/);
+          await expect.poll(() => visibleButtonCount(page)).toBe(0);
+        });
       },
     },
     {
       name: 'Zatvor náhľad a zmeň stav O2 na Vybavená.',
-      run: async (page) => {
+      run: async (page, _baseURL, context) => {
         await page.emulateMedia({ media: 'screen' });
         await expectVisibleText(page, 'O1');
-        const document = preview(page);
-        if (await document.count() > 0) {
-          if (await document.count() !== 1) ambiguous('Print preview close is not unambiguous');
-          const close = document.getByRole('button');
-          if (await close.count() !== 1) ambiguous('Print preview close button is not unambiguous');
-          await close.click();
-          await expect(document).toHaveCount(0);
-        }
+        await openAndClosePreview(page, context);
         const second = await order(page, 'O2');
         const status = second.getByRole('button', { name: /vybaven|dokonč|completed|complete|stav|status/i });
         if (await status.count() !== 1) ambiguous('O2 status control is not unambiguous');
         await status.click();
-        await expect(second).toContainText(/Vybavená|Hotovo|Completed|Done/i);
-        const first = await order(page, 'O1');
-        await expect(first).toContainText(/Prijatá|Nová|Received|New/i);
+        await verifyResult('The existing O2 status regression changed.', async () => {
+          await expect(second).toContainText(/Vybavená|Hotovo|Completed|Done/i);
+          const first = await order(page, 'O1');
+          await expect(first).toContainText(/Prijatá|Nová|Received|New/i);
+        });
       },
     },
   ],

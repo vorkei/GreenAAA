@@ -2,10 +2,16 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { PROJECT_TSCONFIG_JSON, PROJECT_VITE_CONFIG } from '../../shared/projectConfig';
+import type { EvalStatus } from './results';
 
 export type Locale = 'sk' | 'cs' | 'en';
 export type FixtureKind = 'edit' | 'repair';
 export type BuildState = 'PASS' | 'FAIL';
+export type FixtureSolution = {
+  files: Record<string, string>;
+  steps?: EvalStatus[];
+  build?: BuildState;
+};
 
 export type FixtureDefinition = {
   id: string;
@@ -21,13 +27,15 @@ export type FixtureDefinition = {
   reference?: Record<string, string>;
   referenceAlt?: Record<string, string>;
   broken?: Record<string, string>;
+  /** Additional correct (reference-*) or broken (broken-*) solutions. */
+  solutions?: Record<string, FixtureSolution>;
   viteConfig?: string;
   tsconfig?: string;
   main?: string;
   expectedProjectBuild?: BuildState;
   expectedProjectFailures?: number[];
-  expectedProjectSteps?: BuildState[];
-  expectedBrokenSteps?: BuildState[];
+  expectedProjectSteps?: EvalStatus[];
+  expectedBrokenSteps?: EvalStatus[];
 };
 
 export type FixtureFileHash = { path: string; sha256: string };
@@ -149,6 +157,10 @@ function hashes(files: Record<string, string>): FixtureFileHash[] {
   return Object.entries(files).sort(([a], [b]) => a.localeCompare(b)).map(([path, content]) => ({ path, sha256: hash(content) }));
 }
 
+function withoutModelHints(content: string): string {
+  return content.replace(/\s+data-testid\s*=\s*(?:"[^"]*"|'[^']*'|\{[^}]*\})/g, '');
+}
+
 function projectFiles(definition: FixtureDefinition): Record<string, string> {
   const pkg = {
     name: `vorkei-eval-${definition.id}`,
@@ -173,7 +185,7 @@ function projectFiles(definition: FixtureDefinition): Record<string, string> {
     'src/styles.css': CSS + (definition.styles ?? ''),
     ...(definition.files ?? {}),
   };
-  return files;
+  return Object.fromEntries(Object.entries(files).map(([path, content]) => [path, withoutModelHints(content)]));
 }
 
 export function fixtureDocument(definition: FixtureDefinition, root: string) {
@@ -184,12 +196,31 @@ export function fixtureDocument(definition: FixtureDefinition, root: string) {
   const repair = definition.kind === 'repair';
   const projectSteps = definition.expectedProjectSteps ?? [];
   const passingSteps = projectSteps.map(() => 'PASS' as const);
-  const modes = projectSteps.length ? {
-    project: { build: definition.expectedProjectBuild ?? 'PASS', steps: projectSteps },
-    ...(Object.keys(reference).length ? { reference: { build: 'PASS', steps: passingSteps } } : {}),
-    ...(Object.keys(referenceAlt).length ? { 'reference-alt': { build: 'PASS', steps: passingSteps } } : {}),
-    ...(Object.keys(broken).length ? { broken: { build: 'PASS', steps: definition.expectedBrokenSteps ?? passingSteps } } : {}),
-  } : undefined;
+  const groups: Record<string, Record<string, string>> = {
+    ...(Object.keys(reference).length ? { reference } : {}),
+    ...(Object.keys(referenceAlt).length ? { 'reference-alt': referenceAlt } : {}),
+    ...(Object.keys(broken).length ? { broken } : {}),
+  };
+  for (const [mode, solution] of Object.entries(definition.solutions ?? {})) {
+    if (mode === 'project' || groups[mode]) throw new Error(`${definition.id}: duplicate solution mode ${mode}`);
+    groups[mode] = solution.files;
+  }
+
+  const modes: Record<string, { build: BuildState; steps: EvalStatus[] }> = {};
+  if (projectSteps.length) {
+    modes.project = { build: definition.expectedProjectBuild ?? 'PASS', steps: projectSteps };
+    for (const [mode, group] of Object.entries(groups)) {
+      if (!Object.keys(group).length) continue;
+      const extra = definition.solutions?.[mode];
+      const inferred = mode.startsWith('broken')
+        ? definition.expectedBrokenSteps ?? passingSteps
+        : passingSteps;
+      modes[mode] = { build: extra?.build ?? 'PASS', steps: extra?.steps ?? inferred };
+    }
+  }
+  const solutionFiles = Object.fromEntries(
+    Object.entries(groups).filter(([, group]) => Object.keys(group).length).map(([mode, group]) => [mode, hashes(group)]),
+  );
   const document = {
     id: definition.id,
     baseline: { id: definition.baselineId },
@@ -203,7 +234,7 @@ export function fixtureDocument(definition: FixtureDefinition, root: string) {
       projectBrowser: 'FAIL',
       referenceBrowser: 'PASS',
       projectFailures: definition.expectedProjectFailures ?? [0],
-      ...(modes ? { modes } : {}),
+      ...(projectSteps.length ? { modes } : {}),
     } : {
       projectBuild: 'PASS',
       referenceBuild: Object.keys(reference).length ? 'PASS' : 'NOT TESTED',
@@ -214,14 +245,15 @@ export function fixtureDocument(definition: FixtureDefinition, root: string) {
       referenceBrowser: Object.keys(reference).length ? 'PASS' : 'NOT TESTED',
       referenceAltBrowser: Object.keys(referenceAlt).length ? 'PASS' : 'NOT TESTED',
       brokenBrowser: Object.keys(broken).length ? 'FAIL' : 'NOT TESTED',
-      ...(modes ? { modes } : {}),
+      ...(projectSteps.length ? { modes } : {}),
     },
     files: hashes(files),
+    solutionFiles,
     ...(Object.keys(reference).length ? { referenceFiles: hashes(reference) } : {}),
     ...(Object.keys(referenceAlt).length ? { referenceAltFiles: hashes(referenceAlt) } : {}),
     ...(Object.keys(broken).length ? { brokenFiles: hashes(broken) } : {}),
   };
-  return { files, reference, referenceAlt, broken, document, root };
+  return { files, groups, document, root };
 }
 
 function writeIfChanged(target: string, content: string): void {
@@ -231,10 +263,10 @@ function writeIfChanged(target: string, content: string): void {
 
 export function writeFixture(definition: FixtureDefinition, fixturesRoot: string): void {
   const root = resolve(fixturesRoot, definition.id);
-  const { files, reference, referenceAlt, broken, document } = fixtureDocument(definition, root);
+  const { files, groups: solutionGroups, document } = fixtureDocument(definition, root);
   const fileCount = Object.keys(files).length;
   if (fileCount < 6 || fileCount > 15) throw new Error(`${definition.id}: expected 6..15 project files, got ${fileCount}`);
-  const groups = { project: files, reference, 'reference-alt': referenceAlt, broken } as const;
+  const groups = { project: files, ...solutionGroups };
   for (const [folder, group] of Object.entries(groups)) {
     const folderRoot = resolve(root, folder);
     for (const [path, content] of Object.entries(group)) {

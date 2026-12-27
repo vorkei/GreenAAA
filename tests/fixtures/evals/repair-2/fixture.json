@@ -28,7 +28,7 @@
     },
     {
       "path": "src/App.tsx",
-      "sha256": "53f6bbe34eee01116a80c88de10908df8fea33a925ee9e8fbfe26b181dee54e5"
+      "sha256": "0bb6872ff7e38d90312a8ce121c9c29b8eae923993195ed392221eee06802d84"
     },
     {
       "path": "src/components/AppHeader.tsx",
@@ -71,6 +71,14 @@
       "sha256": "d080d6facdee145b3147a983f07b327b4f70a87c2b94ea5109ef572790b4d5d4"
     }
   ],
+  "solutionFiles": {
+    "reference": [
+      {
+        "path": "src/useTimer.ts",
+        "sha256": "8d2a905f63c14496a6a407877ae6398ddc9bd7a8c439b27d16ba354d45f16780"
+      }
+    ]
+  },
   "referenceFiles": [
     {
       "path": "src/useTimer.ts",

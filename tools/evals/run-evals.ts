@@ -38,7 +38,16 @@ function runJson(script: string, args: string[]): { code: number; records: JsonR
 }
 
 function status(value: unknown): EvalStatus {
-  return value === 'PASS' || value === 'FAIL' || value === 'NOT TESTED' ? value : 'NOT TESTED';
+  return value === 'PASS' || value === 'FAIL' || value === 'NOT TESTED' || value === 'BLOCKED' ? value : 'NOT TESTED';
+}
+
+function aggregateStatus(records: JsonRecord[]): EvalStatus {
+  if (!records.length) return 'NOT TESTED';
+  const values = records.map(record => status(record.actual));
+  if (values.includes('BLOCKED')) return 'BLOCKED';
+  if (values.includes('FAIL')) return 'FAIL';
+  if (values.includes('NOT TESTED')) return 'NOT TESTED';
+  return 'PASS';
 }
 
 function referenceSecrets(id: string): string[] {
@@ -46,9 +55,11 @@ function referenceSecrets(id: string): string[] {
     const path = join(directory, entry.name);
     return entry.isDirectory() ? read(path) : [readFileSync(path, 'utf8')];
   });
-  return ['reference', 'reference-alt', 'broken'].flatMap(folder => {
-    const directory = join(fixturesRoot, id, folder);
-    return existsSync(directory) ? read(directory) : [];
+  const fixtureRoot = join(fixturesRoot, id);
+  if (!existsSync(fixtureRoot)) return [];
+  return readdirSync(fixtureRoot, { withFileTypes: true }).flatMap(entry => {
+    if (!entry.isDirectory() || entry.name === 'project') return [];
+    return read(join(fixtureRoot, entry.name));
   });
 }
 
@@ -68,14 +79,18 @@ function mockAttempt(id: string): { attempt: AttemptRecord; inputSha256: string 
   const buildPass = buildRecord?.typecheck === 'PASS' && buildRecord?.build === 'PASS';
   const regressionChecks = checks.filter(record => record.regression === true);
   const newChecks = checks.filter(record => record.regression === false);
-  const allActual = (records: JsonRecord[]) => records.length > 0 && records.every(record => record.actual === 'PASS');
-  const regressionStatus: EvalStatus = regressionChecks.length === 0 ? 'NOT TESTED' : allActual(regressionChecks) ? 'PASS' : 'FAIL';
-  const newFeatureStatus: EvalStatus = newChecks.length === 0 ? 'NOT TESTED' : allActual(newChecks) ? 'PASS' : 'FAIL';
+  const regressionStatus = aggregateStatus(regressionChecks);
+  const newFeatureStatus = aggregateStatus(newChecks);
   const complete = checks.length === caseItem.checks.length && build.records.length > 0;
-  const behavioralPass = caseItem.kind === 'edit'
-    ? allActual(newChecks) && allActual(regressionChecks)
-    : allActual(checks);
-  const attemptStatus: EvalStatus = !complete ? 'NOT TESTED' : buildPass && behavioralPass ? 'PASS' : 'FAIL';
+  const toolBlocked = [build.output, browser.output].some(output => /BLOCKED/.test(output))
+    || aggregateStatus(checks) === 'BLOCKED';
+  const behavioralStatus = caseItem.kind === 'edit'
+    ? aggregateStatus([...newChecks, ...regressionChecks])
+    : aggregateStatus(checks);
+  const attemptStatus: EvalStatus = toolBlocked ? 'BLOCKED'
+    : !complete ? 'NOT TESTED'
+      : !buildPass ? 'FAIL'
+        : behavioralStatus;
   const output = [`build exit=${build.code}`, build.output, `browser exit=${browser.code}`, browser.output].join('\n').slice(0, 12_000);
   return {
     inputSha256,
@@ -121,7 +136,7 @@ function escapeHtml(value: unknown): string {
 function htmlReport(mode: string, attempts: AttemptRecord[], metrics: ReturnType<typeof summarizeAttempts>, inputs: { caseId: string; inputSha256: string }[]): string {
   const rows = attempts.map(attempt => `<tr><td>${escapeHtml(attempt.caseId)}</td><td>${escapeHtml(attempt.kind)}</td><td>${attempt.attempt}</td><td>${escapeHtml(attempt.status)}</td><td>${escapeHtml(attempt.regressionStatus)}</td><td>${escapeHtml(attempt.newFeatureStatus)}</td><td>${escapeHtml(attempt.durationMs)}</td></tr>`).join('');
   const inputRows = inputs.map(input => `<tr><td>${escapeHtml(input.caseId)}</td><td><code>${escapeHtml(input.inputSha256)}</code></td></tr>`).join('');
-  return `<!doctype html><html lang="sk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>VORKEI eval ${escapeHtml(mode)}</title><style>body{font-family:system-ui,sans-serif;margin:2rem;color:#18181b}table{border-collapse:collapse;width:100%;margin:1rem 0}th,td{border:1px solid #d4d4d8;padding:.5rem;text-align:left}th{background:#f4f4f5}.metric{font-weight:700}</style></head><body><h1>VORKEI eval — ${escapeHtml(mode)}</h1><p>Mock je deterministický no-op model, nie meranie kvality AI. NOT TESTED sa nikdy nepočíta ako PASS.</p><h2>Metriky</h2><ul><li class="metric">First-pass: ${metrics.firstPass.pass}/${metrics.firstPass.total}</li><li class="metric">After repair: ${metrics.afterRepair.pass}/${metrics.afterRepair.total}</li><li class="metric">Edit without regression: ${metrics.editWithoutRegression.pass}/${metrics.editWithoutRegression.total}</li><li>Failed cases: ${metrics.failedCases}; NOT TESTED cases: ${metrics.notTestedCases}</li><li>Time p50/p95: ${metrics.p50Ms ?? 'NOT TESTED'} / ${metrics.p95Ms ?? 'NOT TESTED'} ms</li></ul><h2>Pokusy</h2><table><thead><tr><th>Case</th><th>Kind</th><th>Attempt</th><th>Status</th><th>Regression</th><th>New feature</th><th>ms</th></tr></thead><tbody>${rows}</tbody></table><h2>Model input SHA-256</h2><table><thead><tr><th>Case</th><th>Digest</th></tr></thead><tbody>${inputRows}</tbody></table></body></html>`;
+  return `<!doctype html><html lang="sk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>VORKEI eval ${escapeHtml(mode)}</title><style>body{font-family:system-ui,sans-serif;margin:2rem;color:#18181b}table{border-collapse:collapse;width:100%;margin:1rem 0}th,td{border:1px solid #d4d4d8;padding:.5rem;text-align:left}th{background:#f4f4f5}.metric{font-weight:700}</style></head><body><h1>VORKEI eval — ${escapeHtml(mode)}</h1><p>Mock je deterministický no-op model, nie meranie kvality AI. PASS, FAIL, NOT TESTED a BLOCKED sa vykazujú zvlášť; NOT TESTED a BLOCKED sa nikdy nepočítajú ako PASS ani ako chyba AI.</p><h2>Metriky</h2><ul><li class="metric">First-pass: ${metrics.firstPass.pass}/${metrics.firstPass.total}</li><li class="metric">After repair: ${metrics.afterRepair.pass}/${metrics.afterRepair.total}</li><li class="metric">Edit without regression: ${metrics.editWithoutRegression.pass}/${metrics.editWithoutRegression.total}</li><li>Failed cases: ${metrics.failedCases}; NOT TESTED cases: ${metrics.notTestedCases}; BLOCKED cases: ${metrics.blockedCases}</li><li>Time p50/p95: ${metrics.p50Ms ?? 'NOT TESTED'} / ${metrics.p95Ms ?? 'NOT TESTED'} ms</li></ul><h2>Pokusy</h2><table><thead><tr><th>Case</th><th>Kind</th><th>Attempt</th><th>Status</th><th>Regression</th><th>New feature</th><th>ms</th></tr></thead><tbody>${rows}</tbody></table><h2>Model input SHA-256</h2><table><thead><tr><th>Case</th><th>Digest</th></tr></thead><tbody>${inputRows}</tbody></table></body></html>`;
 }
 
 function writeReports(mode: string, attempts: AttemptRecord[], inputs: { caseId: string; inputSha256: string }[], outputArg?: string) {
@@ -164,5 +179,5 @@ async function main() {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename)) {
-  main().catch(error => { console.error(`FAIL ${error instanceof Error ? error.message : String(error)}`); process.exitCode = 1; });
+  main().catch(error => { console.error(`BLOCKED ${error instanceof Error ? error.message : String(error)}`); process.exitCode = 1; });
 }

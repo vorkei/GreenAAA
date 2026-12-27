@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
+import type { EvalStatus } from './results';
 
 type Case = {
   id: string;
@@ -18,6 +19,7 @@ type Fixture = {
   referenceFiles?: { path: string; sha256: string }[];
   referenceAltFiles?: { path: string; sha256: string }[];
   brokenFiles?: { path: string; sha256: string }[];
+  solutionFiles?: Record<string, { path: string; sha256: string }[]>;
   expected: {
     projectBuild: string;
     referenceBuild: string;
@@ -30,7 +32,7 @@ type Fixture = {
     referenceBrowser?: string;
     referenceAltBrowser?: string;
     brokenBrowser?: string;
-    modes?: Partial<Record<'project' | 'reference' | 'reference-alt' | 'broken', { build: string; steps: string[] }>>;
+    modes?: Record<string, { build: string; steps: EvalStatus[] }>;
   };
 };
 type Finding = { id: string; status: 'PASS' | 'FAIL'; output: string };
@@ -58,7 +60,7 @@ function sha(path: string): string {
   return createHash('sha256').update(readFileSync(path)).digest('hex');
 }
 
-function checkHashes(fixtureRoot: string, folder: 'project' | 'reference' | 'reference-alt' | 'broken', expected: { path: string; sha256: string }[]): string[] {
+function checkHashes(fixtureRoot: string, folder: string, expected: { path: string; sha256: string }[]): string[] {
   const errors: string[] = [];
   const directory = join(fixtureRoot, folder);
   const actualPaths = walk(directory).map(path => relative(directory, path).split('\\').join('/')).sort();
@@ -111,27 +113,55 @@ function sequenceErrors(fixture: Fixture, caseItem: Case, browserCheck: string):
   if (!/\bsequence\s*:/.test(source)) return [];
   const errors: string[] = [];
   if (/getByTestId|data-testid|app-ready/.test(source)) errors.push('sequence must use user-visible locators, not data-testid/app-ready');
+  if (/from ['"]\.\/controls['"]/.test(source)) {
+    const controlsPath = join(root, 'tools/evals/browser-checks/controls.ts');
+    if (!existsSync(controlsPath)) errors.push('sequence imports the missing shared controls library');
+    else if (/getByTestId|data-testid/.test(readFileSync(controlsPath, 'utf8'))) errors.push('shared controls library must not use data-testid');
+  }
   const modes = fixture.expected.modes;
   for (const mode of ['project', 'reference', 'reference-alt', 'broken'] as const) {
-    const expectation = modes?.[mode];
-    if (!expectation) { errors.push(`sequence is missing expected mode ${mode}`); continue; }
+    if (!modes?.[mode]) errors.push(`sequence is missing expected mode ${mode}`);
+  }
+  for (const [mode, expectation] of Object.entries(modes ?? {})) {
     if (expectation.build !== 'PASS') errors.push(`${mode} build must be PASS`);
     if (expectation.steps.length !== caseItem.checks.length) errors.push(`${mode} steps length differs from cases.json`);
+    if (expectation.steps.some(status => !['PASS', 'FAIL', 'NOT TESTED', 'BLOCKED'].includes(status))) errors.push(`${mode} has an invalid step status`);
+    if (mode === 'project' || mode === 'reference' || mode === 'reference-alt' || mode === 'broken' || /^(reference|broken)-/.test(mode)) continue;
+    errors.push(`unknown solution mode ${mode}; use reference-* or broken-*`);
   }
   const project = modes?.project?.steps ?? [];
+  let firstNew = true;
+  let proofFailures = 0;
   caseItem.checks.forEach((check, index) => {
-    const expected = check.regression ? 'PASS' : 'FAIL';
-    if (project[index] !== expected) errors.push(`project step ${index} must be ${expected}`);
+    const actual = project[index];
+    if (check.regression) {
+      if (actual !== 'PASS') errors.push(`project regression step ${index} must be PASS on a fresh app`);
+      return;
+    }
+    if (firstNew) {
+      if (actual !== 'FAIL') errors.push(`first independent project new step ${index} must be FAIL with a reason`);
+      else proofFailures += 1;
+      firstNew = false;
+    } else if (actual === 'FAIL') proofFailures += 1;
+    else if (actual !== 'NOT TESTED') errors.push(`dependent project step ${index} must be FAIL or NOT TESTED`);
   });
-  for (const mode of ['reference', 'reference-alt'] as const) {
-    const steps = modes?.[mode]?.steps ?? [];
-    steps.forEach((status, index) => { if (status !== 'PASS') errors.push(`${mode} step ${index} must be PASS`); });
+  if (!proofFailures) errors.push('project needs at least one reasoned FAIL on a new check');
+  for (const [mode, expectation] of Object.entries(modes ?? {})) {
+    if (mode === 'project' || mode === 'broken' || mode.startsWith('broken-')) continue;
+    expectation.steps.forEach((status, index) => { if (status !== 'PASS') errors.push(`${mode} step ${index} must be PASS`); });
   }
   const broken = modes?.broken?.steps ?? [];
   const failures = broken.map((status, index) => ({ status, index })).filter(item => item.status === 'FAIL');
   const failureIndex = failures[0]?.index;
   if (failures.length !== 1 || failureIndex === undefined || !caseItem.checks[failureIndex]?.regression) errors.push('broken must have exactly one FAIL in a regression step');
   broken.forEach((status, index) => { if (status !== 'FAIL' && status !== 'PASS') errors.push(`broken step ${index} has invalid status`); });
+  for (const [mode, expectation] of Object.entries(modes ?? {})) {
+    if (!mode.startsWith('broken-')) continue;
+    if (!expectation.steps.includes('FAIL')) errors.push(`${mode} negative control must declare a FAIL`);
+    expectation.steps.forEach((status, index) => {
+      if (status !== 'FAIL' && status !== 'PASS') errors.push(`${mode} step ${index} must be PASS or FAIL, not ${status}`);
+    });
+  }
   return errors;
 }
 
@@ -152,36 +182,47 @@ function checkOne(id: string): Finding {
   for (const required of requiredFiles) if (!projectFiles.includes(required)) errors.push(`missing ${required}`);
   if (!projectFiles.some(path => path.startsWith('src/components/') && path.endsWith('.tsx'))) errors.push('missing meaningful components');
   errors.push(...checkHashes(fixtureRoot, 'project', fixture.files));
-  if (fixture.kind === 'repair') {
-    if (!existsSync(join(fixtureRoot, 'reference'))) errors.push('repair reference is missing');
-    else {
-      errors.push(...checkHashes(fixtureRoot, 'reference', fixture.referenceFiles ?? []));
-      if (!fixture.referenceFiles?.length) errors.push('repair reference is empty');
-      for (const file of fixture.referenceFiles ?? []) {
-        if (file.path === 'fixture.json' || file.path.startsWith('reference/')) errors.push(`invalid reference file ${file.path}`);
-      }
+  const requiredSolutions = fixture.kind === 'repair' ? ['reference'] : ['reference', 'reference-alt', 'broken'];
+  const actualSolutions = readdirSync(fixtureRoot, { withFileTypes: true })
+    .filter(entry => entry.isDirectory() && entry.name !== 'project')
+    .map(entry => entry.name);
+  const legacyManifests: Record<string, { path: string; sha256: string }[] | undefined> = {
+    reference: fixture.referenceFiles,
+    'reference-alt': fixture.referenceAltFiles,
+    broken: fixture.brokenFiles,
+  };
+  const solutionFolders = [...new Set([
+    ...requiredSolutions,
+    ...actualSolutions,
+    ...Object.keys(fixture.solutionFiles ?? {}),
+    ...Object.entries(legacyManifests).filter(([, manifest]) => Boolean(manifest?.length)).map(([folder]) => folder),
+  ])].sort();
+  for (const folder of solutionFolders) {
+    const files = walk(join(fixtureRoot, folder));
+    const manifest = fixture.solutionFiles?.[folder] ?? legacyManifests[folder] ?? [];
+    if (files.length === 0) {
+      errors.push(`${fixture.kind} ${folder} is missing or empty`);
+      continue;
     }
+    errors.push(...checkHashes(fixtureRoot, folder, manifest));
+    if (manifest.length === 0) errors.push(`${fixture.kind} ${folder} has no manifest hashes`);
+    for (const file of manifest) {
+      if (file.path === 'fixture.json' || file.path.startsWith(`${folder}/`) || file.path.includes('..')) errors.push(`invalid ${folder} file ${file.path}`);
+    }
+  }
+  if (fixture.kind === 'repair') {
     if (!fixture.expected.projectFailures?.length) errors.push('repair must declare at least one expected project failure');
     if (fixture.expected.referenceBuild !== 'PASS' || fixture.expected.projectBrowser !== 'FAIL' || fixture.expected.referenceBrowser !== 'PASS') errors.push('repair expected states are invalid');
-  } else {
-    for (const folder of ['reference', 'reference-alt', 'broken'] as const) {
-      const files = walk(join(fixtureRoot, folder));
-      if (files.length === 0) errors.push(`edit ${folder} is missing or empty`);
-      else {
-        const manifest = folder === 'reference' ? fixture.referenceFiles ?? [] : folder === 'reference-alt' ? fixture.referenceAltFiles ?? [] : fixture.brokenFiles ?? [];
-        errors.push(...checkHashes(fixtureRoot, folder, manifest));
-        if (manifest.length === 0) errors.push(`edit ${folder} has no manifest hashes`);
-      }
-    }
   }
   if (fixture.kind === 'edit' && (fixture.expected.projectBuild !== 'PASS' || fixture.expected.projectRegression !== 'PASS' || fixture.expected.projectNew !== 'FAIL')) errors.push('edit expected states are invalid');
   const pkg = JSON.parse(readFileSync(join(projectRoot, 'package.json'), 'utf8')) as { dependencies?: unknown; devDependencies?: unknown; scripts?: { build?: string } };
   if (JSON.stringify(pkg.dependencies) !== JSON.stringify(packageVersions.dependencies) || JSON.stringify(pkg.devDependencies) !== JSON.stringify(packageVersions.devDependencies)) errors.push('package versions differ from the common fixture contract');
   if (pkg.scripts?.build !== 'tsc --noEmit && vite build') errors.push('build script differs from shared project config');
-  const allFiles = [...projectPaths, ...walk(join(fixtureRoot, 'reference')), ...walk(join(fixtureRoot, 'reference-alt')), ...walk(join(fixtureRoot, 'broken'))];
+  const allFiles = [...projectPaths, ...solutionFolders.flatMap(folder => walk(join(fixtureRoot, folder)))];
   for (const path of allFiles) {
     const content = readFileSync(path, 'utf8');
     const name = relative(fixtureRoot, path).split('\\').join('/');
+    if (/data-testid|app-ready/.test(content) && (name.startsWith('project/') || fixture.kind === 'edit')) errors.push(`${name}: model hint or new-solution data-testid is forbidden`);
     if (/\b(window\s*\.\s*)?(confirm|alert|prompt)\s*\(/.test(content)) errors.push(`${name}: native confirm/alert/prompt call`);
     if (content.includes('localStorage') && (!content.includes('try') || !content.includes('catch'))) errors.push(`${name}: localStorage is not guarded`);
     const comments = content.match(/\/\*[\s\S]*?\*\/|\/\/[^\n]*|<!--[\s\S]*?-->/g) ?? [];

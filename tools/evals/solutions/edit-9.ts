@@ -126,6 +126,25 @@ const brokenApp = referenceApp.replace(
 );
 if (brokenApp === referenceApp) throw new Error('edit-9 broken mutation did not apply');
 
+const printButtonsApp = referenceApp.replace(
+  '          <button type="button" onClick={() => setPrintId(null)}>Zatvoriť náhľad</button>',
+  `          <button type="button" onClick={() => window.print()}>Tlačiť</button>
+          <button type="button" onClick={() => setPrintId(null)}>Zavrieť</button>`,
+);
+if (printButtonsApp === referenceApp) throw new Error('edit-9 print-buttons mutation did not apply');
+
+const dialogApp = referenceApp
+  .replace(
+    '        <section id="print-document" className="panel" aria-label={\'Tlačový náhľad \' + selected.id}>',
+    '        <div id="print-document" role="dialog" aria-modal="true" className="panel" aria-label={\'Tlačový náhľad \' + selected.id}>',
+  )
+  .replace('        </section>\n      )}', '        </div>\n      )}');
+if (dialogApp === referenceApp || !dialogApp.includes('role="dialog"')) throw new Error('edit-9 dialog mutation did not apply');
+
 export const edit9Reference = { 'src/App.tsx': referenceApp };
 export const edit9ReferenceAlt = { 'src/App.tsx': alternateApp };
 export const edit9Broken = { 'src/App.tsx': brokenApp };
+export const edit9Solutions = {
+  'reference-print-buttons': { files: { 'src/App.tsx': printButtonsApp } },
+  'reference-dialog': { files: { 'src/App.tsx': dialogApp } },
+};

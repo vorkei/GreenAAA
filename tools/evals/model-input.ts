@@ -22,15 +22,18 @@ export function createModelInput(prompt: string, projectRoot: string): ModelInpu
 }
 
 export function assertModelInputSafe(input: ModelInput, secrets: string[] = []): void {
-  const forbiddenKeys = new Set(['baseline', 'cause', 'checks', 'reference', 'referenceFiles', 'reference-alt', 'referenceAlt', 'referenceAltFiles', 'broken', 'brokenFiles', 'expected', 'expectedState', 'fixture']);
+  const forbiddenKeys = new Set(['baseline', 'cause', 'checks', 'reference', 'referenceFiles', 'reference-alt', 'referenceAlt', 'referenceAltFiles', 'broken', 'brokenFiles', 'solutions', 'solutionFiles', 'expected', 'expectedState', 'fixture']);
   const visit = (value: unknown): void => {
     if (!value || typeof value !== 'object') return;
     for (const [key, child] of Object.entries(value)) {
-      if (forbiddenKeys.has(key)) throw new Error(`Model input contains forbidden field: ${key}`);
+      if (forbiddenKeys.has(key) || /^(reference|broken)(-|[A-Z]|$)/.test(key)) throw new Error(`Model input contains forbidden field: ${key}`);
       visit(child);
     }
   };
   visit(input);
+  for (const file of input.files) {
+    if (/data-testid|app-ready/.test(file.content)) throw new Error(`Model input contains a test marker in ${file.path}`);
+  }
   const serialized = JSON.stringify(input);
   for (const secret of secrets) {
     if (secret && serialized.includes(secret)) throw new Error('Model input contains protected baseline or reference text');

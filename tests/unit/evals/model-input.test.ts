@@ -22,18 +22,19 @@ describe('model input privacy', () => {
 
   it('excludes reference-alt and broken solutions and rejects their metadata keys', () => {
     const input = createModelInput('Pridaj filter', join(root, 'tests/fixtures/evals/edit-1/project'));
-    const secrets = ['reference', 'reference-alt', 'broken'].map(folder => readFileSync(join(root, `tests/fixtures/evals/edit-1/${folder}/src/App.tsx`), 'utf8'));
+    const secrets = ['reference', 'reference-alt', 'broken', 'reference-buttons', 'reference-select-all'].map(folder => readFileSync(join(root, `tests/fixtures/evals/edit-1/${folder}/src/App.tsx`), 'utf8'));
     expect(() => assertModelInputSafe(input, secrets)).not.toThrow();
     expect(JSON.stringify(input)).not.toContain('Rezervačný prehľad');
     expect(JSON.stringify(input)).not.toContain('reservations.some(() => false)');
-    for (const key of ['reference-alt', 'broken']) {
+    for (const key of ['reference-alt', 'reference-buttons', 'broken', 'solutions', 'solutionFiles']) {
       const leaked = { prompt: 'p', files: [], [key]: { 'src/App.tsx': 'secret' } } as unknown as ModelInput;
       expect(() => assertModelInputSafe(leaked)).toThrow(/forbidden field/);
     }
   });
 
-  it('rejects a leaked secret and forbidden metadata keys', () => {
+  it('rejects a leaked secret, model hints and forbidden metadata keys', () => {
     expect(() => assertModelInputSafe({ prompt: 'p', files: [{ path: 'App.tsx', content: 'secret-cause' }] }, ['secret-cause'])).toThrow(/protected/);
+    expect(() => assertModelInputSafe({ prompt: 'p', files: [{ path: 'App.tsx', content: '<main data-testid="app-ready">' }] })).toThrow(/test marker/);
     const leaked = { prompt: 'p', files: [], baseline: { cause: 'secret' } } as unknown as ModelInput;
     expect(() => assertModelInputSafe(leaked)).toThrow(/forbidden field/);
   });

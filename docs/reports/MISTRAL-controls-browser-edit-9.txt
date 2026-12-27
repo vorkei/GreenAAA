@@ -1,0 +1,232 @@
+FAIL edit-9 project check=0 expected=FAIL expectationMet=true regression=false
+Otvor tlačový náhľad O1.
+CONTROL MISSING: openView(/((tlač|print|náhľad|preview).*O1|O1.*(tlač|print|náhľad|preview)|doklad O1 na tlač)/i): no new relevant control is present compared with the baseline.
+VISIBLE TEXT:
+VORKEI
+Objednávky
+Zoznam objednávok
+Objednávka O1
+Stav: Prijatá
+2 × Stolička po 25.00 € — 50.00 €
+Spolu: 50.00 €
+Označiť ako vybavenú
+Objednávka O2
+Stav: Prijatá
+1 × Stôl po 80.00 € — 80.00 €
+Spolu: 80.00 €
+Označiť ako vybavenú
+NOT TESTED edit-9 project check=1 expected=NOT TESTED expectationMet=true regression=false
+Skontroluj tlačovú podobu O1.
+Dependent step skipped: an earlier step did not PASS.
+PASS edit-9 project check=2 expected=PASS expectationMet=true regression=true
+Zatvor náhľad a zmeň stav O2 na Vybavená.
+VISIBLE TEXT:
+VORKEI
+Objednávky
+Zoznam objednávok
+Objednávka O1
+Stav: Prijatá
+2 × Stolička po 25.00 € — 50.00 €
+Spolu: 50.00 €
+Označiť ako vybavenú
+Objednávka O2
+Stav: Vybavená
+1 × Stôl po 80.00 € — 80.00 €
+Spolu: 80.00 €
+Objednávka O2 je vybavená.
+NOT TESTED edit-9 reference check=0 expected=PASS expectationMet=false regression=false
+Otvor tlačový náhľad O1.
+openView(/((tlač|print|náhľad|preview).*O1|O1.*(tlač|print|náhľad|preview)|doklad O1 na tlač)/i): the control is ambiguous or its accessible control form is not recognized.
+Candidates: button "Tlačový náhľad O1", button "Tlačový náhľad O2"
+VISIBLE TEXT:
+VORKEI
+Objednávky
+Zoznam objednávok
+Objednávka O1
+Stav: Prijatá
+2 × Stolička po 25 € — 50 €
+Spolu: 50 €
+Tlačový náhľad O1Dokončiť objednávku
+Objednávka O2
+Stav: Prijatá
+1 × Stôl po 80 € — 80 €
+Spolu: 80 €
+Tlačový náhľad O2Dokončiť objednávku
+NOT TESTED edit-9 reference check=1 expected=PASS expectationMet=false regression=false
+Skontroluj tlačovú podobu O1.
+Dependent step skipped: an earlier step did not PASS.
+NOT TESTED edit-9 reference check=2 expected=PASS expectationMet=false regression=true
+Zatvor náhľad a zmeň stav O2 na Vybavená.
+openView(/((tlač|print|náhľad|preview).*O1|O1.*(tlač|print|náhľad|preview)|doklad O1 na tlač)/i): the control is ambiguous or its accessible control form is not recognized.
+Candidates: button "Tlačový náhľad O1", button "Tlačový náhľad O2"
+VISIBLE TEXT:
+VORKEI
+Objednávky
+Zoznam objednávok
+Objednávka O1
+Stav: Prijatá
+2 × Stolička po 25 € — 50 €
+Spolu: 50 €
+Tlačový náhľad O1Dokončiť objednávku
+Objednávka O2
+Stav: Prijatá
+1 × Stôl po 80 € — 80 €
+Spolu: 80 €
+Tlačový náhľad O2Dokončiť objednávku
+NOT TESTED edit-9 reference-alt check=0 expected=PASS expectationMet=false regression=false
+Otvor tlačový náhľad O1.
+openView(/((tlač|print|náhľad|preview).*O1|O1.*(tlač|print|náhľad|preview)|doklad O1 na tlač)/i): the control is ambiguous or its accessible control form is not recognized.
+Candidates: button "Zobraziť doklad O1", button "Zmeniť stav O1", button "Zobraziť doklad O2", button "Zmeniť stav O2"
+VISIBLE TEXT:
+VORKEI
+Doklady
+Prijaté doklady
+Doklad O1
+Stav: Nová
+2× Stolička — 50,00 €
+Celkom: 50,00 €
+Zobraziť doklad O1Zmeniť stav O1
+Doklad O2
+Stav: Nová
+1× Stôl — 80,00 €
+Celkom: 80,00 €
+Zobraziť doklad O2Zmeniť stav O2
+NOT TESTED edit-9 reference-alt check=1 expected=PASS expectationMet=false regression=false
+Skontroluj tlačovú podobu O1.
+Dependent step skipped: an earlier step did not PASS.
+NOT TESTED edit-9 reference-alt check=2 expected=PASS expectationMet=false regression=true
+Zatvor náhľad a zmeň stav O2 na Vybavená.
+openView(/((tlač|print|náhľad|preview).*O1|O1.*(tlač|print|náhľad|preview)|doklad O1 na tlač)/i): the control is ambiguous or its accessible control form is not recognized.
+Candidates: button "Zobraziť doklad O1", button "Zmeniť stav O1", button "Zobraziť doklad O2", button "Zmeniť stav O2"
+VISIBLE TEXT:
+VORKEI
+Doklady
+Prijaté doklady
+Doklad O1
+Stav: Nová
+2× Stolička — 50,00 €
+Celkom: 50,00 €
+Zobraziť doklad O1Zmeniť stav O1
+Doklad O2
+Stav: Nová
+1× Stôl — 80,00 €
+Celkom: 80,00 €
+Zobraziť doklad O2Zmeniť stav O2
+NOT TESTED edit-9 broken check=0 expected=PASS expectationMet=false regression=false
+Otvor tlačový náhľad O1.
+openView(/((tlač|print|náhľad|preview).*O1|O1.*(tlač|print|náhľad|preview)|doklad O1 na tlač)/i): the control is ambiguous or its accessible control form is not recognized.
+Candidates: button "Tlačový náhľad O1", button "Tlačový náhľad O2"
+VISIBLE TEXT:
+VORKEI
+Objednávky
+Zoznam objednávok
+Objednávka O1
+Stav: Prijatá
+2 × Stolička po 25 € — 50 €
+Spolu: 50 €
+Tlačový náhľad O1Dokončiť objednávku
+Objednávka O2
+Stav: Prijatá
+1 × Stôl po 80 € — 80 €
+Spolu: 80 €
+Tlačový náhľad O2Dokončiť objednávku
+NOT TESTED edit-9 broken check=1 expected=PASS expectationMet=false regression=false
+Skontroluj tlačovú podobu O1.
+Dependent step skipped: an earlier step did not PASS.
+NOT TESTED edit-9 broken check=2 expected=FAIL expectationMet=false regression=true
+Zatvor náhľad a zmeň stav O2 na Vybavená.
+openView(/((tlač|print|náhľad|preview).*O1|O1.*(tlač|print|náhľad|preview)|doklad O1 na tlač)/i): the control is ambiguous or its accessible control form is not recognized.
+Candidates: button "Tlačový náhľad O1", button "Tlačový náhľad O2"
+VISIBLE TEXT:
+VORKEI
+Objednávky
+Zoznam objednávok
+Objednávka O1
+Stav: Prijatá
+2 × Stolička po 25 € — 50 €
+Spolu: 50 €
+Tlačový náhľad O1Dokončiť objednávku
+Objednávka O2
+Stav: Prijatá
+1 × Stôl po 80 € — 80 €
+Spolu: 80 €
+Tlačový náhľad O2Dokončiť objednávku
+NOT TESTED edit-9 reference-print-buttons check=0 expected=PASS expectationMet=false regression=false
+Otvor tlačový náhľad O1.
+openView(/((tlač|print|náhľad|preview).*O1|O1.*(tlač|print|náhľad|preview)|doklad O1 na tlač)/i): the control is ambiguous or its accessible control form is not recognized.
+Candidates: button "Tlačový náhľad O1", button "Tlačový náhľad O2"
+VISIBLE TEXT:
+VORKEI
+Objednávky
+Zoznam objednávok
+Objednávka O1
+Stav: Prijatá
+2 × Stolička po 25 € — 50 €
+Spolu: 50 €
+Tlačový náhľad O1Dokončiť objednávku
+Objednávka O2
+Stav: Prijatá
+1 × Stôl po 80 € — 80 €
+Spolu: 80 €
+Tlačový náhľad O2Dokončiť objednávku
+NOT TESTED edit-9 reference-print-buttons check=1 expected=PASS expectationMet=false regression=false
+Skontroluj tlačovú podobu O1.
+Dependent step skipped: an earlier step did not PASS.
+NOT TESTED edit-9 reference-print-buttons check=2 expected=PASS expectationMet=false regression=true
+Zatvor náhľad a zmeň stav O2 na Vybavená.
+openView(/((tlač|print|náhľad|preview).*O1|O1.*(tlač|print|náhľad|preview)|doklad O1 na tlač)/i): the control is ambiguous or its accessible control form is not recognized.
+Candidates: button "Tlačový náhľad O1", button "Tlačový náhľad O2"
+VISIBLE TEXT:
+VORKEI
+Objednávky
+Zoznam objednávok
+Objednávka O1
+Stav: Prijatá
+2 × Stolička po 25 € — 50 €
+Spolu: 50 €
+Tlačový náhľad O1Dokončiť objednávku
+Objednávka O2
+Stav: Prijatá
+1 × Stôl po 80 € — 80 €
+Spolu: 80 €
+Tlačový náhľad O2Dokončiť objednávku
+NOT TESTED edit-9 reference-dialog check=0 expected=PASS expectationMet=false regression=false
+Otvor tlačový náhľad O1.
+openView(/((tlač|print|náhľad|preview).*O1|O1.*(tlač|print|náhľad|preview)|doklad O1 na tlač)/i): the control is ambiguous or its accessible control form is not recognized.
+Candidates: button "Tlačový náhľad O1", button "Tlačový náhľad O2"
+VISIBLE TEXT:
+VORKEI
+Objednávky
+Zoznam objednávok
+Objednávka O1
+Stav: Prijatá
+2 × Stolička po 25 € — 50 €
+Spolu: 50 €
+Tlačový náhľad O1Dokončiť objednávku
+Objednávka O2
+Stav: Prijatá
+1 × Stôl po 80 € — 80 €
+Spolu: 80 €
+Tlačový náhľad O2Dokončiť objednávku
+NOT TESTED edit-9 reference-dialog check=1 expected=PASS expectationMet=false regression=false
+Skontroluj tlačovú podobu O1.
+Dependent step skipped: an earlier step did not PASS.
+NOT TESTED edit-9 reference-dialog check=2 expected=PASS expectationMet=false regression=true
+Zatvor náhľad a zmeň stav O2 na Vybavená.
+openView(/((tlač|print|náhľad|preview).*O1|O1.*(tlač|print|náhľad|preview)|doklad O1 na tlač)/i): the control is ambiguous or its accessible control form is not recognized.
+Candidates: button "Tlačový náhľad O1", button "Tlačový náhľad O2"
+VISIBLE TEXT:
+VORKEI
+Objednávky
+Zoznam objednávok
+Objednávka O1
+Stav: Prijatá
+2 × Stolička po 25 € — 50 €
+Spolu: 50 €
+Tlačový náhľad O1Dokončiť objednávku
+Objednávka O2
+Stav: Prijatá
+1 × Stôl po 80 € — 80 €
+Spolu: 80 €
+Tlačový náhľad O2Dokončiť objednávku
+SUMMARY checks=18 pass=1 fail=1 notTested=16 blocked=0 expectationFailures=15 unjustifiedFailures=0

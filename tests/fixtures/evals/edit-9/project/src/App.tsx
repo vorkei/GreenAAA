@@ -19,25 +19,25 @@ export function App() {
   }
 
   return (
-    <main className="app" data-testid="app-ready">
+    <main className="app">
       <AppHeader title="Objednávky" />
       <section className="panel" aria-labelledby="orders-title">
         <h2 id="orders-title">Zoznam objednávok</h2>
         <ul className="list">
           {orders.map(order => (
-            <li key={order.id} data-testid={'order-' + order.id}>
+            <li key={order.id}>
               <h3>Objednávka {order.id}</h3>
-              <p data-testid={'order-status-' + order.id}>Stav: {order.status}</p>
+              <p>Stav: {order.status}</p>
               <ul className="list">
                 {order.items.map(item => (
-                  <li key={item.id} data-testid={'order-item-' + order.id + '-' + item.id}>
+                  <li key={item.id}>
                     {item.quantity} × {item.name} po {item.unitPrice.toFixed(2)} € — {(item.quantity * item.unitPrice).toFixed(2)} €
                   </li>
                 ))}
               </ul>
-              <p className="metric" data-testid={'order-total-' + order.id}>Spolu: {orderTotal(order).toFixed(2)} €</p>
+              <p className="metric">Spolu: {orderTotal(order).toFixed(2)} €</p>
               {order.status === 'Prijatá' && (
-                <button data-testid={'set-status-' + order.id} type="button" onClick={() => markCompleted(order.id)}>Označiť ako vybavenú</button>
+                <button type="button" onClick={() => markCompleted(order.id)}>Označiť ako vybavenú</button>
               )}
             </li>
           ))}

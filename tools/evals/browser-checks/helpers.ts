@@ -41,8 +41,7 @@ export async function expectNumericLine(page: Page, label: RegExp, expected: num
 }
 
 async function ready(page: Page, expected?: string | RegExp) {
-  if (expected) return expectVisibleText(page, expected);
-  return page.getByTestId('app-ready').waitFor({ state: 'visible' });
+  return expectVisibleText(page, expected ?? /\S/);
 }
 
 export async function open(page: Page, baseURL: string, expected?: string | RegExp) {

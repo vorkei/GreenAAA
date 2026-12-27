@@ -1,11 +1,11 @@
 import type { FixtureDefinition } from './fixture-factory';
-import { edit1Broken, edit1Reference, edit1ReferenceAlt } from './solutions/edit-1';
+import { edit1Broken, edit1Reference, edit1ReferenceAlt, edit1Solutions } from './solutions/edit-1';
 import { edit2Broken, edit2Reference, edit2ReferenceAlt } from './solutions/edit-2';
 import { edit3Broken, edit3Reference, edit3ReferenceAlt } from './solutions/edit-3';
 import { edit4Broken, edit4Reference, edit4ReferenceAlt } from './solutions/edit-4';
 import { edit5Broken, edit5Reference, edit5ReferenceAlt } from './solutions/edit-5';
-import { edit9Broken, edit9Reference, edit9ReferenceAlt } from './solutions/edit-9';
-import { edit14Broken, edit14Reference, edit14ReferenceAlt } from './solutions/edit-14';
+import { edit9Broken, edit9Reference, edit9ReferenceAlt, edit9Solutions } from './solutions/edit-9';
+import { edit14Broken, edit14Reference, edit14ReferenceAlt, edit14Solutions } from './solutions/edit-14';
 
 export const definitions: FixtureDefinition[] = [
   {
@@ -66,7 +66,8 @@ export function App() {
     reference: edit1Reference,
     referenceAlt: edit1ReferenceAlt,
     broken: edit1Broken,
-    expectedProjectSteps: ['FAIL', 'FAIL', 'PASS'],
+    solutions: edit1Solutions,
+    expectedProjectSteps: ['FAIL', 'NOT TESTED', 'PASS'],
     expectedBrokenSteps: ['PASS', 'PASS', 'FAIL'],
   },
   {
@@ -628,7 +629,8 @@ export function App() {
     reference: edit9Reference,
     referenceAlt: edit9ReferenceAlt,
     broken: edit9Broken,
-    expectedProjectSteps: ['FAIL', 'FAIL', 'PASS'],
+    solutions: edit9Solutions,
+    expectedProjectSteps: ['FAIL', 'NOT TESTED', 'PASS'],
     expectedBrokenSteps: ['PASS', 'PASS', 'FAIL'],
   },
   {
@@ -928,7 +930,8 @@ export function App() {
     reference: edit14Reference,
     referenceAlt: edit14ReferenceAlt,
     broken: edit14Broken,
-    expectedProjectSteps: ['FAIL', 'FAIL', 'PASS'],
+    solutions: edit14Solutions,
+    expectedProjectSteps: ['FAIL', 'NOT TESTED', 'PASS'],
     expectedBrokenSteps: ['PASS', 'PASS', 'FAIL'],
   },
   {

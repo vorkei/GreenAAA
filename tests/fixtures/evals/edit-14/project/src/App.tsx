@@ -41,19 +41,19 @@ export function App() {
   const minutes = Math.ceil(state.remaining / 60);
 
   return (
-    <main className="app" data-testid="app-ready">
+    <main className="app">
       <AppHeader title="Přestávka" />
       <section className="panel" aria-label="Časovač přestávky">
-        <p className="metric" data-testid="break-remaining">Zbývá {minutes} {minuteText(minutes)}</p>
-        <p className="muted" data-testid="break-state">{state.running ? 'Probíhá' : state.remaining === 0 ? 'Dokončená' : 'Připravená'}</p>
+        <p className="metric">Zbývá {minutes} {minuteText(minutes)}</p>
+        <p className="muted">{state.running ? 'Probíhá' : state.remaining === 0 ? 'Dokončená' : 'Připravená'}</p>
         <div className="row">
-          <button data-testid="break-start" type="button" onClick={start}>Spustit přestávku</button>
+          <button type="button" onClick={start}>Spustit přestávku</button>
         </div>
       </section>
       <section className="panel" aria-labelledby="notifications-title">
         <h2 id="notifications-title">Oznámení</h2>
-        <ul className="list" data-testid="break-notifications">
-          {state.notifications.map((entry, index) => <li key={index} data-testid="break-notification">{entry}</li>)}
+        <ul className="list">
+          {state.notifications.map((entry, index) => <li key={index}>{entry}</li>)}
         </ul>
       </section>
     </main>

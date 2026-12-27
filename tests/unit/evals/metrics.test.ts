@@ -9,10 +9,12 @@ describe('eval metrics', () => {
       attempt({ caseId: 'edit-1', kind: 'edit', attempt: 1, status: 'PASS', regressionStatus: 'PASS', newFeatureStatus: 'PASS', durationMs: 10 }),
       attempt({ caseId: 'edit-2', kind: 'edit', attempt: 1, status: 'FAIL', regressionStatus: 'PASS', newFeatureStatus: 'FAIL', durationMs: 20 }),
       attempt({ caseId: 'repair-1', kind: 'repair', attempt: 1, status: 'NOT TESTED' }),
+      attempt({ caseId: 'repair-2', kind: 'repair', attempt: 1, status: 'BLOCKED' }),
     ]);
-    expect(metrics.firstPass).toEqual({ pass: 1, total: 3, rate: 1 / 3 });
+    expect(metrics.firstPass).toEqual({ pass: 1, total: 4, rate: 1 / 4 });
     expect(metrics.failedCases).toBe(1);
     expect(metrics.notTestedCases).toBe(1);
+    expect(metrics.blockedCases).toBe(1);
     expect(metrics.editWithoutRegression).toEqual({ pass: 1, total: 2, rate: 0.5 });
   });
 

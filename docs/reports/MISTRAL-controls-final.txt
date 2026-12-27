@@ -1,0 +1,28 @@
+PASS captureControls reads accessible roles, names and visible text
+PASS chooseOption select
+PASS chooseOption radio
+PASS chooseOption buttons
+PASS chooseOption cards
+PASS chooseOption checkbox
+PASS clearFilter localized All radio
+PASS clearFilter All select option
+PASS clearFilter clear button
+PASS clearFilter repeated active filter click
+PASS toggleState native checked
+PASS toggleState aria-checked switch
+PASS toggleState aria-pressed button
+PASS toggleState Zapnúť and Vypnúť text
+PASS toggleState broken result is ResultMismatchError
+PASS openView and closeView dialog with Print and Close
+PASS openView and closeView panel with Späť
+PASS openView and closeView with Escape and without clicking Print
+PASS openView and closeView popup
+PASS soundPlayed HTMLMediaElement.play
+PASS soundPlayed OscillatorNode.start
+PASS soundPlayed AudioBufferSourceNode.start
+PASS soundPlayed without probe is ControlUnrecognizedError
+PASS amount and dateValue compare values in visible samples
+PASS missing new control is ControlMissingError
+PASS new unknown control is ControlUnrecognizedError with role and name
+PASS ambiguous candidates are ControlUnrecognizedError
+PASS count=27/27
