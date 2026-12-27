@@ -109,7 +109,7 @@ access() {
     local name=$1; shift; n=$((n + 1))
     if "$@" < /dev/null > "$W/out" 2>&1; then cat "$W/out"; fail "prešlo, čo nemalo: $name"; fi
     grep -qE 'uid=|root:x:' "$W/out" && fail "únik výstupu: $name"
-    report "odmietnuté: $name"
+    report "odmietnuté: $name ($(grep -v '^$' "$W/out" | tail -1 | tr -d '\r' | cut -c1-90))"
   }
   refuse 'iný príkaz' go id
   refuse 'shell bez príkazu' go
@@ -122,6 +122,8 @@ access() {
   refuse 'scp' timeout 20 scp -O -P 2222 "${opts[@]}" vorkei-deploy@127.0.0.1:/etc/passwd "$W/stolen"
   refuse 'sftp' timeout 20 scp -s -P 2222 "${opts[@]}" vorkei-deploy@127.0.0.1:/etc/passwd "$W/stolen"
   refuse 'presmerovanie portu' go -W 127.0.0.1:22
+  # Bez tejto kontroly by odmietnutím vyzeral aj server, ktorý prestal odpovedať.
+  echo '{}' | go put release.json | grep -q 'prijaté release.json' || fail 'po pokusoch už neprešiel ani povolený príkaz'
   refuse 'prihlásenie ako root rovnakým kľúčom' timeout 20 ssh -p 2222 "${opts[@]}" root@127.0.0.1 id
   sudo -u vorkei-deploy test -w /etc/vorkei-test/deploy_keys && fail 'používateľ si vie zmeniť kľúče'
   sudo -u vorkei-deploy sudo -n true 2>/dev/null && fail 'používateľ má sudo'
