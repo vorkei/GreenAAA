@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { z } from 'zod';
-import { createModelInput, assertModelInputSafe, modelInputDigest } from './model-input';
+import { createModelInput, assertModelInputSafe, modelInputDigest, type FileHash } from './model-input';
 import { publicAttempt, summarizeAttempts, type AttemptRecord, type EvalStatus } from './metrics';
 
 type Case = {
@@ -67,7 +67,8 @@ function referenceSecrets(id: string): string[] {
 function mockAttempt(id: string): { attempt: AttemptRecord; inputSha256: string } {
   const caseItem = cases.find(item => item.id === id);
   if (!caseItem) throw new Error(`Unknown case ${id}`);
-  const input = createModelInput(caseItem.prompt, join(fixturesRoot, id, 'project'));
+  const manifest = JSON.parse(readFileSync(join(fixturesRoot, id, 'fixture.json'), 'utf8')) as { files: FileHash[] };
+  const input = createModelInput(caseItem.prompt, join(fixturesRoot, id, 'project'), manifest.files);
   const secrets = [caseItem.baseline?.cause ?? '', ...caseItem.checks.flatMap(check => [check.action, check.expect]), ...referenceSecrets(id)];
   assertModelInputSafe(input, secrets);
   const inputSha256 = modelInputDigest(input);
