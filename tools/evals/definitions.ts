@@ -1,5 +1,9 @@
 import type { FixtureDefinition } from './fixture-factory';
 import { edit1Broken, edit1Reference, edit1ReferenceAlt } from './solutions/edit-1';
+import { edit2Broken, edit2Reference, edit2ReferenceAlt } from './solutions/edit-2';
+import { edit3Broken, edit3Reference, edit3ReferenceAlt } from './solutions/edit-3';
+import { edit4Broken, edit4Reference, edit4ReferenceAlt } from './solutions/edit-4';
+import { edit5Broken, edit5Reference, edit5ReferenceAlt } from './solutions/edit-5';
 import { edit9Broken, edit9Reference, edit9ReferenceAlt } from './solutions/edit-9';
 import { edit14Broken, edit14Reference, edit14ReferenceAlt } from './solutions/edit-14';
 
@@ -105,6 +109,11 @@ export function App() {
   );
 }
 `,
+    reference: edit2Reference,
+    referenceAlt: edit2ReferenceAlt,
+    broken: edit2Broken,
+    expectedProjectSteps: ['FAIL', 'FAIL', 'PASS'],
+    expectedBrokenSteps: ['PASS', 'PASS', 'FAIL'],
   },
   {
     id: 'repair-1',
@@ -228,6 +237,11 @@ export function App() {
   );
 }
 `,
+    reference: edit3Reference,
+    referenceAlt: edit3ReferenceAlt,
+    broken: edit3Broken,
+    expectedProjectSteps: ['FAIL', 'FAIL', 'PASS'],
+    expectedBrokenSteps: ['PASS', 'PASS', 'FAIL'],
   },
   {
     id: 'edit-4',
@@ -295,6 +309,11 @@ export function App() {
   );
 }
 `,
+    reference: edit4Reference,
+    referenceAlt: edit4ReferenceAlt,
+    broken: edit4Broken,
+    expectedProjectSteps: ['FAIL', 'FAIL', 'PASS'],
+    expectedBrokenSteps: ['PASS', 'PASS', 'FAIL'],
   },
   {
     id: 'edit-5',
@@ -342,6 +361,11 @@ export function App() {
   );
 }
 `,
+    reference: edit5Reference,
+    referenceAlt: edit5ReferenceAlt,
+    broken: edit5Broken,
+    expectedProjectSteps: ['FAIL', 'FAIL', 'PASS'],
+    expectedBrokenSteps: ['PASS', 'PASS', 'FAIL'],
   },
   {
     id: 'edit-6',
