@@ -30,6 +30,10 @@ for (const width of [390, 1024, 1280]) {
       const nav = page.locator(mobile ? '.mtabs' : '.canvas-tabs');
       const rect = await bar.boundingBox();
       expect(rect!.y + rect!.height).toBeLessThanOrEqual((await nav.boundingBox())!.y + 0.5);
+      if (!mobile) {
+        const tabs = page.locator('#ctTabs');
+        expect.soft(await tabs.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+      }
       await page.screenshot({path:info.outputPath(mode+'-'+width+'.png')});
       if (process.env.GITHUB_EVENT_NAME === 'pull_request') {
         const data = (await page.screenshot({clip:{x:0,y:0,width,height:260},type:'jpeg',quality:60})).toString('base64');

@@ -2441,3 +2441,7 @@ button[aria-busy="true"]{cursor:progress}
 .reload-dialog::backdrop { background:rgba(0,0,0,.65); }
 .reload-dialog p { margin:12px 0; }
 .reload-dialog button { margin:4px; }
+@media (max-width: 1150px) {
+  .canvas-tabs .ct-tabs { flex-shrink:0; max-width:100%; }
+  .canvas-tabs .ct-tab { padding-inline:8px; }
+}
