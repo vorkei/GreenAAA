@@ -889,4 +889,200 @@ export function App() {
 }
 `,
   },
+  {
+    id: 'edit-15',
+    kind: 'edit',
+    locale: 'cs',
+    title: 'CSV výdajů',
+    baselineId: 'B-expenses-cz',
+    types: `export type Expense = { id: string; name: string; category: string; amount: number };\n`,
+    data: `import type { Expense } from './types';\n\nexport const initialExpenses: Expense[] = [\n  { id: 'E1', name: 'Dřevo', category: 'Materiál', amount: 125.5 },\n  { id: 'E2', name: 'Doprava', category: 'Doprava', amount: 74.5 },\n];\n`,
+    app: `import { useState } from 'react';
+import { AppHeader } from './components/AppHeader';
+import { initialExpenses } from './data';
+
+function formatCzk(amount: number): string {
+  return amount.toFixed(2).replace('.', ',') + ' Kč';
+}
+
+export function App() {
+  const [category, setCategory] = useState('all');
+  const visible = category === 'all' ? initialExpenses : initialExpenses.filter(expense => expense.category === category);
+  const total = initialExpenses.reduce((sum, expense) => sum + expense.amount, 0);
+
+  return (
+    <main className="app" data-testid="app-ready">
+      <AppHeader title="Výdaje" />
+      <section className="panel" aria-labelledby="expenses-title">
+        <h2 id="expenses-title">Výdaje</h2>
+        <div className="field">
+          <label htmlFor="category-filter">Kategorie</label>
+          <select id="category-filter" data-testid="category-filter" value={category} onChange={event => setCategory(event.target.value)}>
+            <option value="all">Všechny kategorie</option>
+            <option value="Materiál">Materiál</option>
+            <option value="Doprava">Doprava</option>
+          </select>
+        </div>
+        <ul className="list" data-testid="expense-list">
+          {visible.map(expense => (
+            <li key={expense.id} data-testid={'expense-' + expense.id}>
+              {expense.name} — {expense.category} — {formatCzk(expense.amount)}
+            </li>
+          ))}
+        </ul>
+        <p className="metric" data-testid="expense-total">Celkem: {formatCzk(total)}</p>
+      </section>
+    </main>
+  );
+}
+`,
+  },
+  {
+    id: 'edit-16',
+    kind: 'edit',
+    locale: 'cs',
+    title: 'Potvrzení reklamace',
+    baselineId: 'B-claims',
+    types: `export type Claim = { id: string; documentNumber: string; note: string; status: string };\n`,
+    data: `import type { Claim } from './types';\n\nexport const initialClaims: Claim[] = [\n  { id: 'R1', documentNumber: '2026-001', note: 'Poškozený obal', status: 'Otevřená' },\n  { id: 'R2', documentNumber: '2026-002', note: 'Vadný zip', status: 'Otevřená' },\n];\n`,
+    app: `import { useState } from 'react';
+import { AppHeader } from './components/AppHeader';
+import { StatusMessage } from './components/StatusMessage';
+import { initialClaims } from './data';
+import type { Claim } from './types';
+import { usePersistentState } from './usePersistentState';
+
+export function App() {
+  const [claims, setClaims] = usePersistentState<Claim[]>('eval-edit-16-claims', initialClaims);
+  const [detailId, setDetailId] = useState<string | null>(null);
+  const [message, setMessage] = useState('');
+
+  function removeClaim(id: string) {
+    setClaims(claims.filter(claim => claim.id !== id));
+    setDetailId(detailId === id ? null : detailId);
+    setMessage('Reklamace ' + id + ' byla smazána.');
+  }
+
+  return (
+    <main className="app" data-testid="app-ready">
+      <AppHeader title="Reklamace" />
+      <section className="panel" aria-labelledby="claims-title">
+        <h2 id="claims-title">Reklamace</h2>
+        <ul className="list" data-testid="claim-list">
+          {claims.map(claim => (
+            <li key={claim.id} data-testid={'claim-' + claim.id}>
+              <h3>{claim.id} — {claim.status}</h3>
+              <div className="row">
+                <button data-testid={'detail-' + claim.id} className="secondary" type="button" aria-expanded={detailId === claim.id} onClick={() => setDetailId(detailId === claim.id ? null : claim.id)}>Detail</button>
+                <button data-testid={'delete-' + claim.id} type="button" onClick={() => removeClaim(claim.id)}>Smazat</button>
+              </div>
+              {detailId === claim.id && (
+                <div data-testid={'claim-detail-' + claim.id}>
+                  <p data-testid={'claim-document-' + claim.id}>Číslo dokladu: {claim.documentNumber}</p>
+                  <p data-testid={'claim-note-' + claim.id}>Poznámka: {claim.note}</p>
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+        <StatusMessage>{message}</StatusMessage>
+      </section>
+    </main>
+  );
+}
+`,
+  },
+  {
+    id: 'edit-17',
+    kind: 'edit',
+    locale: 'cs',
+    title: 'Přejmenování zakázky',
+    baselineId: 'B-workboard-cz',
+    types: `export type ColumnId = 'ceka' | 'rozpracovano' | 'hotovo';\nexport type Task = { id: string; name: string; column: ColumnId };\n`,
+    data: `import type { ColumnId, Task } from './types';\n\nexport const initialTasks: Task[] = [\n  { id: 'police', name: 'Police', column: 'rozpracovano' },\n  { id: 'stul', name: 'Stůl', column: 'ceka' },\n];\n\nexport const columnLabels: Record<ColumnId, string> = {\n  ceka: 'Čeká',\n  rozpracovano: 'Rozpracováno',\n  hotovo: 'Hotovo',\n};\n`,
+    app: `import { AppHeader } from './components/AppHeader';
+import { columnLabels, initialTasks } from './data';
+import type { ColumnId, Task } from './types';
+import { usePersistentState } from './usePersistentState';
+
+const columns: ColumnId[] = ['ceka', 'rozpracovano', 'hotovo'];
+
+export function App() {
+  const [tasks, setTasks] = usePersistentState<Task[]>('eval-edit-17-tasks', initialTasks);
+
+  function moveTask(id: string, column: ColumnId) {
+    setTasks(tasks.map(task => task.id === id ? { ...task, column } : task));
+  }
+
+  return (
+    <main className="app" data-testid="app-ready">
+      <AppHeader title="Zakázky" />
+      <div className="row">
+        {columns.map(column => (
+          <section key={column} className="panel" data-testid={'column-' + column} aria-label={columnLabels[column]}>
+            <h2>{columnLabels[column]}</h2>
+            <ul className="list">
+              {tasks.filter(task => task.column === column).map(task => (
+                <li key={task.id} data-testid={'task-' + task.id}>
+                  <p data-testid={'task-name-' + task.id}>{task.name}</p>
+                  {columns.filter(target => target !== column).map(target => (
+                    <button key={target} data-testid={'move-' + task.id + '-' + target} className="secondary" type="button" onClick={() => moveTask(task.id, target)}>
+                      Přesunout do {columnLabels[target]}
+                    </button>
+                  ))}
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
+    </main>
+  );
+}
+`,
+  },
+  {
+    id: 'edit-18',
+    kind: 'edit',
+    locale: 'en',
+    title: 'Ticket priority',
+    baselineId: 'B-support',
+    types: `export type Ticket = { id: string; subject: string; priority: 'high' | 'low'; status: 'open' | 'closed' };\n`,
+    data: `import type { Ticket } from './types';\n\nexport const initialTickets: Ticket[] = [\n  { id: 'T1', subject: 'Login page returns an error', priority: 'high', status: 'open' },\n  { id: 'T2', subject: 'Question about an invoice', priority: 'low', status: 'open' },\n  { id: 'T3', subject: 'Broken link in the footer', priority: 'high', status: 'closed' },\n];\n`,
+    app: `import { useState } from 'react';
+import { AppHeader } from './components/AppHeader';
+import { initialTickets } from './data';
+
+export function App() {
+  const [status, setStatus] = useState('all');
+  const visible = status === 'all' ? initialTickets : initialTickets.filter(ticket => ticket.status === status);
+
+  return (
+    <main className="app" data-testid="app-ready">
+      <AppHeader title="Support queue" />
+      <section className="panel" aria-labelledby="tickets-title">
+        <h2 id="tickets-title">Tickets</h2>
+        <div className="field">
+          <label htmlFor="status-filter">Status</label>
+          <select id="status-filter" data-testid="status-filter" value={status} onChange={event => setStatus(event.target.value)}>
+            <option value="all">All</option>
+            <option value="open">Open</option>
+            <option value="closed">Closed</option>
+          </select>
+        </div>
+        <ul className="list" data-testid="ticket-list">
+          {visible.map(ticket => (
+            <li key={ticket.id} data-testid={'ticket-' + ticket.id}>
+              <h3>{ticket.id} — {ticket.subject}</h3>
+              <p data-testid={'ticket-priority-' + ticket.id}>Priority: {ticket.priority}</p>
+              <p data-testid={'ticket-status-' + ticket.id}>Status: {ticket.status}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </main>
+  );
+}
+`,
+  },
 ];
