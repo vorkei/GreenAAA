@@ -138,7 +138,7 @@ Kým platí čo i len jeden riadok, podpis je **iba dohoda, nie ochrana**.
 | Cesta | Prečo stačí | Uzavretie |
 |---|---|---|
 | root SSH kľúč na Macu | úplná kontrola servera | M5 |
-| **hodinová záloha z Macu** (`fetch-backup.py`, LaunchAgent) | používa rootové SSH; root kľúč sa preto nedá len tak zrušiť | M2: vlastný kľúč iba na čítanie záloh |
+| **kópia zálohy na Mac** (`fetch-backup.py`) | používa rootové SSH, dnes iba pri ručnom spustení; hodinová úloha z `deploy/ops/README.md` na Macu nie je nainštalovaná | M2: vlastný kľúč iba na čítanie záloh |
 | ručné postupy v runbooku (`docker run`, zmena `.env`) | zmena bez brány | M4 |
 | `apply-oauth-env.py` | cez Docker socket vytvorí nový kontajner | M4 |
 | skripty, ktoré root spúšťa z nahraného repa | nahranie súboru znamená práva roota | M3 |
@@ -157,7 +157,7 @@ Každý krok je samostatné ÁNO. Root prístup sa ruší **posledný**.
 |---|---|---|---|
 | **M0** | iba čítanie: kľúče, skupina `docker`, časovače, verzia Dockera a OpenSSH, úložisko | netreba | úplný zoznam ciest |
 | **M1** | dva hardvérové kľúče, skúška podpisu a prihlásenia na stagingu | netreba | oba fungujú, druhý je uložený inde |
-| **M2** | oddelený kľúč iba na čítanie záloh, prepnutie LaunchAgenta | vrátiť starý alias | 48 h úspešných záloh |
+| **M2** | oddelený kľúč iba na čítanie záloh, inštalácia hodinovej úlohy s ním | odstrániť úlohu, sťahovať ručne | 48 h úspešných záloh |
 | **M3** | brána, pravidlá a obmedzený kľúč na produkcii, **iba skúšobne** vedľa starej cesty | odstrániť nové súbory | 3 vydania vyhodnotené správne |
 | **M4** | nasadenie iba cez bránu; `vps-redeploy.sh` a ručné postupy sa vyradia | stará cesta cez root | 2 nasadenia a 1 skúška návratu |
 | **M5** | root iba s hardvérovým kľúčom; odobrať root kľúč z Macu | konzola poskytovateľa | overené z druhého, stále otvoreného spojenia |
@@ -190,7 +190,7 @@ Núdzový vstup má iba vlastník. Každé použitie sa zapíše mimo servera a 
 | R7 | nástroj na podpis so zobrazením zmien | R5 | porovná SHA-256 s behom CI |
 | R8 | obmedzený kľúč, priečinok a kvóta | R6 | matica prístupov PASS na stagingu |
 | R9 | kópia auditu mimo servera | R5 | zmena alebo skrátenie sa zistí |
-| R10 | oddelený kľúč na zálohy | M0 | LaunchAgent bez rootu |
+| R10 | oddelený kľúč na zálohy | M0 | hodinová úloha beží bez rootu |
 | R11 | platnosť schválených artefaktov 30 dní, rozpočet miesta | R2 | návrat má z čoho čerpať |
 | R12 | migrácia M1 až M6 | R5–R10, staging | podmienky v časti 6 |
 
