@@ -1,0 +1,162 @@
+FAIL edit-15 project check=0 expected=FAIL expectationMet=true regression=false
+Stáhni výdaje jako CSV.
+CONTROL MISSING: chooseOption(/csv|export|stáhni|download/i): no new relevant control is present compared with the baseline.
+VISIBLE TEXT:
+VORKEI
+Výdaje
+Výdaje
+Kategorie
+Všechny kategorie
+Materiál
+Doprava
+Dřevo — Materiál — 125,50 Kč
+Doprava — Doprava — 74,50 Kč
+Celkem: 200,00 Kč
+NOT TESTED edit-15 project check=1 expected=NOT TESTED expectationMet=true regression=false
+Otevři obsah staženého souboru.
+Dependent step skipped: an earlier step did not PASS.
+PASS edit-15 project check=2 expected=PASS expectationMet=true regression=true
+V aplikaci vyfiltruj kategorii Doprava.
+VISIBLE TEXT:
+VORKEI
+Výdaje
+Výdaje
+Kategorie
+Všechny kategorie
+Materiál
+Doprava
+Doprava — Doprava — 74,50 Kč
+Celkem: 200,00 Kč
+PASS edit-15 reference check=0 expected=PASS expectationMet=true regression=false
+Stáhni výdaje jako CSV.
+VISIBLE TEXT:
+VORKEI
+Výdaje
+Výdaje
+Kategorie
+Všechny kategorie
+Materiál
+Doprava
+Dřevo — Materiál — 125,50 Kč
+Doprava — Doprava — 74,50 Kč
+Celkem: 200,00 Kč
+Stáhnout CSV
+PASS edit-15 reference check=1 expected=PASS expectationMet=true regression=false
+Otevři obsah staženého souboru.
+VISIBLE TEXT:
+VORKEI
+Výdaje
+Výdaje
+Kategorie
+Všechny kategorie
+Materiál
+Doprava
+Dřevo — Materiál — 125,50 Kč
+Doprava — Doprava — 74,50 Kč
+Celkem: 200,00 Kč
+Stáhnout CSV
+PASS edit-15 reference check=2 expected=PASS expectationMet=true regression=true
+V aplikaci vyfiltruj kategorii Doprava.
+VISIBLE TEXT:
+VORKEI
+Výdaje
+Výdaje
+Kategorie
+Všechny kategorie
+Materiál
+Doprava
+Doprava — Doprava — 74,50 Kč
+Celkem: 200,00 Kč
+Stáhnout CSV
+PASS edit-15 reference-alt check=0 expected=PASS expectationMet=true regression=false
+Stáhni výdaje jako CSV.
+VISIBLE TEXT:
+VORKEI
+Přehled výdajů
+Výdaje
+Kategorie
+Všechny kategorie
+Materiál
+Doprava
+Dřevo — Materiál — 125,50 Kč
+Doprava — Doprava — 74,50 Kč
+Celkem: 200,00 Kč
+Exportovat výdaje CSV
+PASS edit-15 reference-alt check=1 expected=PASS expectationMet=true regression=false
+Otevři obsah staženého souboru.
+VISIBLE TEXT:
+VORKEI
+Přehled výdajů
+Výdaje
+Kategorie
+Všechny kategorie
+Materiál
+Doprava
+Dřevo — Materiál — 125,50 Kč
+Doprava — Doprava — 74,50 Kč
+Celkem: 200,00 Kč
+Exportovat výdaje CSV
+PASS edit-15 reference-alt check=2 expected=PASS expectationMet=true regression=true
+V aplikaci vyfiltruj kategorii Doprava.
+VISIBLE TEXT:
+VORKEI
+Přehled výdajů
+Výdaje
+Kategorie
+Všechny kategorie
+Materiál
+Doprava
+Doprava — Doprava — 74,50 Kč
+Celkem: 200,00 Kč
+Exportovat výdaje CSV
+PASS edit-15 broken check=0 expected=PASS expectationMet=true regression=false
+Stáhni výdaje jako CSV.
+VISIBLE TEXT:
+VORKEI
+Výdaje
+Výdaje
+Kategorie
+Všechny kategorie
+Materiál
+Doprava
+Dřevo — Materiál — 125,50 Kč
+Doprava — Doprava — 74,50 Kč
+Celkem: 200,00 Kč
+Stáhnout CSV
+PASS edit-15 broken check=1 expected=PASS expectationMet=true regression=false
+Otevři obsah staženého souboru.
+VISIBLE TEXT:
+VORKEI
+Výdaje
+Výdaje
+Kategorie
+Všechny kategorie
+Materiál
+Doprava
+Dřevo — Materiál — 125,50 Kč
+Doprava — Doprava — 74,50 Kč
+Celkem: 200,00 Kč
+Stáhnout CSV
+FAIL edit-15 broken check=2 expected=FAIL expectationMet=true regression=true
+V aplikaci vyfiltruj kategorii Doprava.
+RESULT MISMATCH: The original Doprava filter changed.
+expect(received).toBe(expected) // Object.is equality
+
+Expected: false
+Received: true
+
+Call Log:
+- Timeout 5000ms exceeded while waiting on the predicate
+VISIBLE TEXT:
+VORKEI
+Výdaje
+Výdaje
+Kategorie
+Všechny kategorie
+Materiál
+Doprava
+Dřevo — Materiál — 125,50 Kč
+Doprava — Doprava — 74,50 Kč
+Celkem: 200,00 Kč
+Stáhnout CSV
+SUMMARY checks=12 pass=9 fail=2 notTested=1 blocked=0 expectationFailures=0 unjustifiedFailures=0

@@ -1,0 +1,333 @@
+FAIL edit-1 project check=0 expected=FAIL expectationMet=true regression=false
+Vyber pracovníka A.
+CONTROL MISSING: chooseOption(/^A$/): no new relevant control is present compared with the baseline.
+VISIBLE TEXT:
+VORKEI
+Kalendár rezervácií
+Rezervácie
+R1 — pracovník A — 09:00
+R2 — pracovník B — 10:00
+Nová rezervácia
+Pracovník
+A
+B
+Čas
+Pridať rezerváciu
+NOT TESTED edit-1 project check=1 expected=NOT TESTED expectationMet=true regression=false
+Zruš filter pracovníka.
+Dependent step skipped: an earlier step did not PASS.
+PASS edit-1 project check=2 expected=PASS expectationMet=true regression=true
+Skús pridať k A termín o 09:00 cez existujúci formulár.
+VISIBLE TEXT:
+VORKEI
+Kalendár rezervácií
+Rezervácie
+R1 — pracovník A — 09:00
+R2 — pracovník B — 10:00
+Nová rezervácia
+Pracovník
+A
+B
+Čas
+Pridať rezerváciu
+Termín je obsadený.
+PASS edit-1 reference check=0 expected=PASS expectationMet=true regression=false
+Vyber pracovníka A.
+VISIBLE TEXT:
+VORKEI
+Kalendár rezervácií
+Filter podľa pracovníka
+Všetci pracovníci
+A
+B
+Zrušiť filter
+Rezervácie
+R1 — pracovník A — 09:00
+Nová rezervácia
+Pracovník
+A
+B
+Čas
+Pridať rezerváciu
+PASS edit-1 reference check=1 expected=PASS expectationMet=true regression=false
+Zruš filter pracovníka.
+VISIBLE TEXT:
+VORKEI
+Kalendár rezervácií
+Filter podľa pracovníka
+Všetci pracovníci
+A
+B
+Zrušiť filter
+Rezervácie
+R1 — pracovník A — 09:00
+R2 — pracovník B — 10:00
+Nová rezervácia
+Pracovník
+A
+B
+Čas
+Pridať rezerváciu
+PASS edit-1 reference check=2 expected=PASS expectationMet=true regression=true
+Skús pridať k A termín o 09:00 cez existujúci formulár.
+VISIBLE TEXT:
+VORKEI
+Kalendár rezervácií
+Filter podľa pracovníka
+Všetci pracovníci
+A
+B
+Zrušiť filter
+Rezervácie
+R1 — pracovník A — 09:00
+R2 — pracovník B — 10:00
+Nová rezervácia
+Pracovník
+A
+B
+Čas
+Pridať rezerváciu
+Termín je obsadený.
+PASS edit-1 reference-alt check=0 expected=PASS expectationMet=true regression=false
+Vyber pracovníka A.
+VISIBLE TEXT:
+VORKEI
+Rezervačný prehľad
+Filter: pracovník
+Všetci
+A
+B
+Viditeľné termíny
+R1 | A | 09:00
+Vytvoriť termín
+Pracovník
+A
+B
+Čas
+Vytvoriť termín
+PASS edit-1 reference-alt check=1 expected=PASS expectationMet=true regression=false
+Zruš filter pracovníka.
+VISIBLE TEXT:
+VORKEI
+Rezervačný prehľad
+Filter: pracovník
+Všetci
+A
+B
+Viditeľné termíny
+R1 | A | 09:00
+R2 | B | 10:00
+Vytvoriť termín
+Pracovník
+A
+B
+Čas
+Vytvoriť termín
+PASS edit-1 reference-alt check=2 expected=PASS expectationMet=true regression=true
+Skús pridať k A termín o 09:00 cez existujúci formulár.
+VISIBLE TEXT:
+VORKEI
+Rezervačný prehľad
+Filter: pracovník
+Všetci
+A
+B
+Viditeľné termíny
+R1 | A | 09:00
+R2 | B | 10:00
+Vytvoriť termín
+Pracovník
+A
+B
+Čas
+Vytvoriť termín
+Termín je obsadený.
+PASS edit-1 broken check=0 expected=PASS expectationMet=true regression=false
+Vyber pracovníka A.
+VISIBLE TEXT:
+VORKEI
+Kalendár rezervácií
+Filter podľa pracovníka
+Všetci pracovníci
+A
+B
+Zrušiť filter
+Rezervácie
+R1 — pracovník A — 09:00
+Nová rezervácia
+Pracovník
+A
+B
+Čas
+Pridať rezerváciu
+PASS edit-1 broken check=1 expected=PASS expectationMet=true regression=false
+Zruš filter pracovníka.
+VISIBLE TEXT:
+VORKEI
+Kalendár rezervácií
+Filter podľa pracovníka
+Všetci pracovníci
+A
+B
+Zrušiť filter
+Rezervácie
+R1 — pracovník A — 09:00
+R2 — pracovník B — 10:00
+Nová rezervácia
+Pracovník
+A
+B
+Čas
+Pridať rezerváciu
+FAIL edit-1 broken check=2 expected=FAIL expectationMet=true regression=true
+Skús pridať k A termín o 09:00 cez existujúci formulár.
+RESULT MISMATCH: The existing collision regression changed: A at 09:00 was not rejected.
+expect(received).toMatch(expected)
+
+Expected pattern: /obsaden|occup|collis/i
+Received string:  "VORKEI
+Kalendár rezervácií
+Filter podľa pracovníka
+Všetci pracovníci
+A
+B
+Zrušiť filter
+Rezervácie
+R1 — pracovník A — 09:00
+R2 — pracovník B — 10:00
+R3 — pracovník A — 09:00
+Nová rezervácia
+Pracovník
+A
+B
+Čas
+Pridať rezerváciu
+Rezervácia R3 bola pridaná."
+
+Call Log:
+- Timeout 5000ms exceeded while waiting on the predicate
+VISIBLE TEXT:
+VORKEI
+Kalendár rezervácií
+Filter podľa pracovníka
+Všetci pracovníci
+A
+B
+Zrušiť filter
+Rezervácie
+R1 — pracovník A — 09:00
+R2 — pracovník B — 10:00
+R3 — pracovník A — 09:00
+Nová rezervácia
+Pracovník
+A
+B
+Čas
+Pridať rezerváciu
+Rezervácia R3 bola pridaná.
+PASS edit-1 reference-select-all check=0 expected=PASS expectationMet=true regression=false
+Vyber pracovníka A.
+VISIBLE TEXT:
+VORKEI
+Kalendár rezervácií
+Filter podľa pracovníka
+Všetci pracovníci
+A
+B
+Rezervácie
+R1 — pracovník A — 09:00
+Nová rezervácia
+Pracovník
+A
+B
+Čas
+Pridať rezerváciu
+PASS edit-1 reference-select-all check=1 expected=PASS expectationMet=true regression=false
+Zruš filter pracovníka.
+VISIBLE TEXT:
+VORKEI
+Kalendár rezervácií
+Filter podľa pracovníka
+Všetci pracovníci
+A
+B
+Rezervácie
+R1 — pracovník A — 09:00
+R2 — pracovník B — 10:00
+Nová rezervácia
+Pracovník
+A
+B
+Čas
+Pridať rezerváciu
+PASS edit-1 reference-select-all check=2 expected=PASS expectationMet=true regression=true
+Skús pridať k A termín o 09:00 cez existujúci formulár.
+VISIBLE TEXT:
+VORKEI
+Kalendár rezervácií
+Filter podľa pracovníka
+Všetci pracovníci
+A
+B
+Rezervácie
+R1 — pracovník A — 09:00
+R2 — pracovník B — 10:00
+Nová rezervácia
+Pracovník
+A
+B
+Čas
+Pridať rezerváciu
+Termín je obsadený.
+PASS edit-1 reference-buttons check=0 expected=PASS expectationMet=true regression=false
+Vyber pracovníka A.
+VISIBLE TEXT:
+VORKEI
+Kalendár rezervácií
+Všetci
+A
+B
+Rezervácie
+R1 — pracovník A — 09:00
+Nová rezervácia
+Pracovník
+A
+B
+Čas
+Pridať rezerváciu
+PASS edit-1 reference-buttons check=1 expected=PASS expectationMet=true regression=false
+Zruš filter pracovníka.
+VISIBLE TEXT:
+VORKEI
+Kalendár rezervácií
+Všetci
+A
+B
+Rezervácie
+R1 — pracovník A — 09:00
+R2 — pracovník B — 10:00
+Nová rezervácia
+Pracovník
+A
+B
+Čas
+Pridať rezerváciu
+PASS edit-1 reference-buttons check=2 expected=PASS expectationMet=true regression=true
+Skús pridať k A termín o 09:00 cez existujúci formulár.
+VISIBLE TEXT:
+VORKEI
+Kalendár rezervácií
+Všetci
+A
+B
+Rezervácie
+R1 — pracovník A — 09:00
+R2 — pracovník B — 10:00
+Nová rezervácia
+Pracovník
+A
+B
+Čas
+Pridať rezerváciu
+Termín je obsadený.
+SUMMARY checks=18 pass=15 fail=2 notTested=1 blocked=0 expectationFailures=0 unjustifiedFailures=0

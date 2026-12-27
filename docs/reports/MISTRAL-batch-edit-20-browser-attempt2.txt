@@ -1,0 +1,155 @@
+FAIL edit-20 project check=0 expected=FAIL expectationMet=true regression=false
+Select kilograms for Rice.
+CONTROL MISSING: chooseOption(/kilograms?|kg/i): no new relevant control is present compared with the baseline.
+VISIBLE TEXT:
+VORKEI
+Recipe
+Rice
+Serves 2
+500 grams
+Original: 500 grams for 2 servings
+Servings
+NOT TESTED edit-20 project check=1 expected=NOT TESTED expectationMet=true regression=false
+Change servings to 4.
+Dependent step skipped: an earlier step did not PASS.
+PASS edit-20 project check=2 expected=PASS expectationMet=true regression=true
+Switch back to grams and 2 servings.
+VISIBLE TEXT:
+VORKEI
+Recipe
+Rice
+Serves 2
+500 grams
+Original: 500 grams for 2 servings
+Servings
+PASS edit-20 reference check=0 expected=PASS expectationMet=true regression=false
+Select kilograms for Rice.
+VISIBLE TEXT:
+VORKEI
+Recipe
+Rice
+Serves 2
+0.5 kilograms
+Original: 500 grams for 2 servings
+Unit
+Grams
+Kilograms
+Servings
+PASS edit-20 reference check=1 expected=PASS expectationMet=true regression=false
+Change servings to 4.
+VISIBLE TEXT:
+VORKEI
+Recipe
+Rice
+Serves 4
+1 kilogram
+Original: 500 grams for 2 servings
+Unit
+Grams
+Kilograms
+Servings
+PASS edit-20 reference check=2 expected=PASS expectationMet=true regression=true
+Switch back to grams and 2 servings.
+VISIBLE TEXT:
+VORKEI
+Recipe
+Rice
+Serves 2
+500 grams
+Original: 500 grams for 2 servings
+Unit
+Grams
+Kilograms
+Servings
+PASS edit-20 reference-alt check=0 expected=PASS expectationMet=true regression=false
+Select kilograms for Rice.
+VISIBLE TEXT:
+VORKEI
+Rice converter
+Rice
+Serves 2
+0.5 kg
+Base: 500 grams for 2 servings
+Weight unit
+Grams (g) Kilograms (kg)
+Servings
+PASS edit-20 reference-alt check=1 expected=PASS expectationMet=true regression=false
+Change servings to 4.
+VISIBLE TEXT:
+VORKEI
+Rice converter
+Rice
+Serves 4
+1 kg
+Base: 500 grams for 2 servings
+Weight unit
+Grams (g) Kilograms (kg)
+Servings
+PASS edit-20 reference-alt check=2 expected=PASS expectationMet=true regression=true
+Switch back to grams and 2 servings.
+VISIBLE TEXT:
+VORKEI
+Rice converter
+Rice
+Serves 2
+500 g
+Base: 500 grams for 2 servings
+Weight unit
+Grams (g) Kilograms (kg)
+Servings
+PASS edit-20 broken check=0 expected=PASS expectationMet=true regression=false
+Select kilograms for Rice.
+VISIBLE TEXT:
+VORKEI
+Recipe
+Rice
+Serves 2
+0.5 kilograms
+Original: 500 grams for 2 servings
+Unit
+Grams
+Kilograms
+Servings
+FAIL edit-20 broken check=1 expected=PASS expectationMet=false regression=false
+Change servings to 4.
+RESULT MISMATCH: Four servings did not scale the kilogram quantity to 1.
+expect(received).toBe(expected) // Object.is equality
+
+Expected: true
+Received: false
+
+Call Log:
+- Timeout 5000ms exceeded while waiting on the predicate
+VISIBLE TEXT:
+VORKEI
+Recipe
+Rice
+Serves 4
+1 kilogram
+Original: 1000 grams for 4 servings
+Unit
+Grams
+Kilograms
+Servings
+FAIL edit-20 broken check=2 expected=FAIL expectationMet=true regression=true
+Switch back to grams and 2 servings.
+RESULT MISMATCH: Scaling to 4 servings no longer gives 1000 grams or changes the original.
+expect(received).toBe(expected) // Object.is equality
+
+Expected: true
+Received: false
+
+Call Log:
+- Timeout 5000ms exceeded while waiting on the predicate
+VISIBLE TEXT:
+VORKEI
+Recipe
+Rice
+Serves 4
+1000 grams
+Original: 1000 grams for 4 servings
+Unit
+Grams
+Kilograms
+Servings
+SUMMARY checks=12 pass=8 fail=3 notTested=1 blocked=0 expectationFailures=1 unjustifiedFailures=0

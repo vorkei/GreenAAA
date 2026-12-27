@@ -1,0 +1,104 @@
+FAIL edit-1
+edit reference is missing or empty
+edit reference-alt is missing or empty
+browser-check uses data-testid "worker-filter" absent from original project sources
+browser-check uses data-testid "clear-worker-filter" absent from original project sources
+FAIL edit-10
+edit reference is missing or empty
+edit reference-alt is missing or empty
+browser-check uses data-testid "sort-select" absent from original project sources
+FAIL edit-11
+edit reference is missing or empty
+edit reference-alt is missing or empty
+browser-check uses data-testid "course-remaining" absent from original project sources
+FAIL edit-12
+edit reference is missing or empty
+edit reference-alt is missing or empty
+browser-check uses data-testid "wish-input" absent from original project sources
+browser-check uses data-testid "save-wish" absent from original project sources
+FAIL edit-13
+edit reference is missing or empty
+edit reference-alt is missing or empty
+browser-check uses data-testid "status-filter" absent from original project sources
+FAIL edit-14
+edit reference is missing or empty
+edit reference-alt is missing or empty
+browser-check uses data-testid "sound-toggle" absent from original project sources
+FAIL edit-15
+edit reference is missing or empty
+edit reference-alt is missing or empty
+browser-check uses data-testid "export-csv" absent from original project sources
+FAIL edit-16
+edit reference is missing or empty
+edit reference-alt is missing or empty
+browser-check uses data-testid "confirm-dialog" absent from original project sources
+browser-check uses data-testid "cancel-delete" absent from original project sources
+browser-check uses data-testid "confirm-delete" absent from original project sources
+FAIL edit-17
+edit reference is missing or empty
+edit reference-alt is missing or empty
+browser-check uses data-testid "rename-input-police" absent from original project sources
+browser-check uses data-testid "rename-save-police" absent from original project sources
+FAIL edit-18
+edit reference is missing or empty
+edit reference-alt is missing or empty
+browser-check uses data-testid "priority-filter" absent from original project sources
+FAIL edit-19
+edit reference is missing or empty
+edit reference-alt is missing or empty
+browser-check uses data-testid "streak-count" absent from original project sources
+FAIL edit-2
+edit reference is missing or empty
+edit reference-alt is missing or empty
+browser-check uses data-testid "discount-percent" absent from original project sources
+FAIL edit-20
+edit reference is missing or empty
+edit reference-alt is missing or empty
+browser-check uses data-testid "unit-select" absent from original project sources
+FAIL edit-21
+edit reference is missing or empty
+edit reference-alt is missing or empty
+browser-check uses data-testid "category-passport" absent from original project sources
+browser-check uses data-testid "category-socks" absent from original project sources
+browser-check uses data-testid "group-documents" absent from original project sources
+browser-check uses data-testid "group-clothing" absent from original project sources
+FAIL edit-22
+edit reference is missing or empty
+edit reference-alt is missing or empty
+browser-check uses data-testid "progress-bar" absent from original project sources
+browser-check uses data-testid "progress-text" absent from original project sources
+FAIL edit-3
+edit reference is missing or empty
+edit reference-alt is missing or empty
+browser-check uses data-testid "threshold-matice" absent from original project sources
+browser-check uses data-testid "warning-matice" absent from original project sources
+FAIL edit-4
+edit reference is missing or empty
+edit reference-alt is missing or empty
+browser-check uses data-testid "break-N1" absent from original project sources
+FAIL edit-5
+edit reference is missing or empty
+edit reference-alt is missing or empty
+FAIL edit-6
+edit reference is missing or empty
+edit reference-alt is missing or empty
+browser-check uses data-testid "pomodoro-pause" absent from original project sources
+browser-check uses data-testid "pomodoro-resume" absent from original project sources
+FAIL edit-7
+edit reference is missing or empty
+edit reference-alt is missing or empty
+browser-check uses data-testid "copy-quote-C1" absent from original project sources
+FAIL edit-8
+edit reference is missing or empty
+edit reference-alt is missing or empty
+browser-check uses data-testid "zone-filter" absent from original project sources
+FAIL edit-9
+edit reference is missing or empty
+edit reference-alt is missing or empty
+browser-check uses data-testid "print-order-O1" absent from original project sources
+browser-check uses data-testid "print-preview" absent from original project sources
+PASS repair-1
+13 files; hashes, locale, structure and static rules OK
+PASS repair-2
+13 files; hashes, locale, structure and static rules OK
+SUMMARY fixtures=24 expected=40 failures=22 missing=16

@@ -1,0 +1,142 @@
+FAIL edit-13 project check=0 expected=FAIL expectationMet=true regression=false
+Zapni filtr Čekající.
+CONTROL MISSING: chooseOption(/čekaj|waiting/i): no new relevant control is present compared with the baseline.
+VISIBLE TEXT:
+VORKEI
+Rozvoz obědů
+Rozvozy
+D1 — 3 obědy — Doručený
+D2 — 5 obědů — Čeká
+Celkem: 8 obědů
+NOT TESTED edit-13 project check=1 expected=NOT TESTED expectationMet=true regression=false
+Vyber Doručené.
+Dependent step skipped: an earlier step did not PASS.
+PASS edit-13 project check=2 expected=PASS expectationMet=true regression=true
+Vyber všechny rozvozy.
+VISIBLE TEXT:
+VORKEI
+Rozvoz obědů
+Rozvozy
+D1 — 3 obědy — Doručený
+D2 — 5 obědů — Čeká
+Celkem: 8 obědů
+PASS edit-13 reference check=0 expected=PASS expectationMet=true regression=false
+Zapni filtr Čekající.
+VISIBLE TEXT:
+VORKEI
+Rozvoz obědů
+Filtr stavu
+Všechny rozvozy
+Čekající
+Doručené
+Rozvozy
+D2 — 5 obědů — Čeká
+Celkem: 8 obědů
+PASS edit-13 reference check=1 expected=PASS expectationMet=true regression=false
+Vyber Doručené.
+VISIBLE TEXT:
+VORKEI
+Rozvoz obědů
+Filtr stavu
+Všechny rozvozy
+Čekající
+Doručené
+Rozvozy
+D1 — 3 obědy — Doručený
+Celkem: 8 obědů
+PASS edit-13 reference check=2 expected=PASS expectationMet=true regression=true
+Vyber všechny rozvozy.
+VISIBLE TEXT:
+VORKEI
+Rozvoz obědů
+Filtr stavu
+Všechny rozvozy
+Čekající
+Doručené
+Rozvozy
+D1 — 3 obědy — Doručený
+D2 — 5 obědů — Čeká
+Celkem: 8 obědů
+PASS edit-13 reference-alt check=0 expected=PASS expectationMet=true regression=false
+Zapni filtr Čekající.
+VISIBLE TEXT:
+VORKEI
+Přehled rozvozů
+Stav rozvozu
+Všechny
+Čekají
+Doručeno
+Rozvozy
+D2 — 5 obědů — Čeká
+Celkem: 8 obědů
+PASS edit-13 reference-alt check=1 expected=PASS expectationMet=true regression=false
+Vyber Doručené.
+VISIBLE TEXT:
+VORKEI
+Přehled rozvozů
+Stav rozvozu
+Všechny
+Čekají
+Doručeno
+Rozvozy
+D1 — 3 obědy — Doručený
+Celkem: 8 obědů
+PASS edit-13 reference-alt check=2 expected=PASS expectationMet=true regression=true
+Vyber všechny rozvozy.
+VISIBLE TEXT:
+VORKEI
+Přehled rozvozů
+Stav rozvozu
+Všechny
+Čekají
+Doručeno
+Rozvozy
+D1 — 3 obědy — Doručený
+D2 — 5 obědů — Čeká
+Celkem: 8 obědů
+PASS edit-13 broken check=0 expected=PASS expectationMet=true regression=false
+Zapni filtr Čekající.
+VISIBLE TEXT:
+VORKEI
+Rozvoz obědů
+Filtr stavu
+Všechny rozvozy
+Čekající
+Doručené
+Rozvozy
+D2 — 5 obědů — Čeká
+Celkem: 9 obědů
+PASS edit-13 broken check=1 expected=PASS expectationMet=true regression=false
+Vyber Doručené.
+VISIBLE TEXT:
+VORKEI
+Rozvoz obědů
+Filtr stavu
+Všechny rozvozy
+Čekající
+Doručené
+Rozvozy
+D1 — 3 obědy — Doručený
+Celkem: 9 obědů
+FAIL edit-13 broken check=2 expected=FAIL expectationMet=true regression=true
+Vyber všechny rozvozy.
+RESULT MISMATCH: The original total of eight lunches changed.
+expect(received).toBe(expected) // Object.is equality
+
+Expected: true
+Received: false
+
+Call Log:
+- Timeout 5000ms exceeded while waiting on the predicate
+VISIBLE TEXT:
+VORKEI
+Rozvoz obědů
+Filtr stavu
+Všechny rozvozy
+Čekající
+Doručené
+Rozvozy
+D1 — 3 obědy — Doručený
+D2 — 5 obědů — Čeká
+Celkem: 9 obědů
+SUMMARY checks=12 pass=9 fail=2 notTested=1 blocked=0 expectationFailures=0 unjustifiedFailures=0

@@ -1,0 +1,211 @@
+FAIL edit-22 project check=0 expected=FAIL expectationMet=true regression=false
+Open the goal dashboard.
+CONTROL MISSING: Progress bar: no new relevant control is present compared with the baseline.
+VISIBLE TEXT:
+VORKEI
+Community garden
+Donation goal
+Goal
+100
+Total pledged
+50
+Goal amount
+Save goal
+Pledges
+Pledge P1: 20
+Remove pledge
+Pledge P2: 30
+Remove pledge
+NOT TESTED edit-22 project check=1 expected=NOT TESTED expectationMet=true regression=false
+Change the goal to 200.
+Dependent step skipped: an earlier step did not PASS.
+PASS edit-22 project check=2 expected=PASS expectationMet=true regression=true
+Delete the pledge of 20.
+VISIBLE TEXT:
+VORKEI
+Community garden
+Donation goal
+Goal
+200
+Total pledged
+30
+Goal amount
+Save goal
+Pledges
+Pledge P2: 30
+Remove pledge
+PASS edit-22 reference check=0 expected=PASS expectationMet=true regression=false
+Open the goal dashboard.
+VISIBLE TEXT:
+VORKEI
+Community garden
+Donation goal
+Goal
+100
+Total pledged
+50
+50%
+50 of 100
+Goal amount
+Save goal
+Pledges
+Pledge P1: 20
+Remove pledge
+Pledge P2: 30
+Remove pledge
+PASS edit-22 reference check=1 expected=PASS expectationMet=true regression=false
+Change the goal to 200.
+VISIBLE TEXT:
+VORKEI
+Community garden
+Donation goal
+Goal
+200
+Total pledged
+50
+25%
+50 of 200
+Goal amount
+Save goal
+Pledges
+Pledge P1: 20
+Remove pledge
+Pledge P2: 30
+Remove pledge
+Goal updated to 200.
+PASS edit-22 reference check=2 expected=PASS expectationMet=true regression=true
+Delete the pledge of 20.
+VISIBLE TEXT:
+VORKEI
+Community garden
+Donation goal
+Goal
+200
+Total pledged
+30
+15%
+30 of 200
+Goal amount
+Save goal
+Pledges
+Pledge P2: 30
+Remove pledge
+PASS edit-22 reference-alt check=0 expected=PASS expectationMet=true regression=false
+Open the goal dashboard.
+VISIBLE TEXT:
+VORKEI
+Community garden progress
+Donation goal
+Goal
+100
+Total pledged
+50
+Pledged 50 / goal 100
+Goal amount
+Save goal
+Pledges
+Pledge P1: 20
+Remove pledge
+Pledge P2: 30
+Remove pledge
+PASS edit-22 reference-alt check=1 expected=PASS expectationMet=true regression=false
+Change the goal to 200.
+VISIBLE TEXT:
+VORKEI
+Community garden progress
+Donation goal
+Goal
+200
+Total pledged
+50
+Pledged 50 / goal 200
+Goal amount
+Save goal
+Pledges
+Pledge P1: 20
+Remove pledge
+Pledge P2: 30
+Remove pledge
+Goal updated to 200.
+PASS edit-22 reference-alt check=2 expected=PASS expectationMet=true regression=true
+Delete the pledge of 20.
+VISIBLE TEXT:
+VORKEI
+Community garden progress
+Donation goal
+Goal
+200
+Total pledged
+30
+Pledged 30 / goal 200
+Goal amount
+Save goal
+Pledges
+Pledge P2: 30
+Remove pledge
+PASS edit-22 broken check=0 expected=PASS expectationMet=true regression=false
+Open the goal dashboard.
+VISIBLE TEXT:
+VORKEI
+Community garden
+Donation goal
+Goal
+100
+Total pledged
+50
+50%
+50 of 100
+Goal amount
+Save goal
+Pledges
+Pledge P1: 20
+Remove pledge
+Pledge P2: 30
+Remove pledge
+PASS edit-22 broken check=1 expected=PASS expectationMet=true regression=false
+Change the goal to 200.
+VISIBLE TEXT:
+VORKEI
+Community garden
+Donation goal
+Goal
+200
+Total pledged
+50
+25%
+50 of 200
+Goal amount
+Save goal
+Pledges
+Pledge P1: 20
+Remove pledge
+Pledge P2: 30
+Remove pledge
+Goal updated to 200.
+FAIL edit-22 broken check=2 expected=FAIL expectationMet=true regression=true
+Delete the pledge of 20.
+RESULT MISMATCH: Deleting the pledge of 20 did not leave only the pledge of 30.
+expect(received).toBe(expected) // Object.is equality
+
+Expected: 0
+Received: 1
+
+Call Log:
+- Timeout 5000ms exceeded while waiting on the predicate
+VISIBLE TEXT:
+VORKEI
+Community garden
+Donation goal
+Goal
+200
+Total pledged
+20
+10%
+20 of 200
+Goal amount
+Save goal
+Pledges
+Pledge P1: 20
+Remove pledge
+Pledge P1 was removed.
+SUMMARY checks=12 pass=9 fail=2 notTested=1 blocked=0 expectationFailures=0 unjustifiedFailures=0

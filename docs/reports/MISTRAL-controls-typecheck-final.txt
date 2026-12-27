@@ -1,0 +1,6 @@
+$ npm run typecheck
+
+> lov-devil-builder@1.0.0 typecheck
+> tsc --noEmit
+
+$ strict tsc tools/evals

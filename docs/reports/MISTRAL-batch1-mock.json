@@ -1,0 +1,48 @@
+{
+  "mode": "mock",
+  "model": "mock-no-op",
+  "generatedAt": "2026-12-27T01:43:18.714Z",
+  "metrics": {
+    "totalCases": 1,
+    "firstPass": {
+      "pass": 0,
+      "total": 1,
+      "rate": 0
+    },
+    "afterRepair": {
+      "pass": 0,
+      "total": 1,
+      "rate": 0
+    },
+    "editWithoutRegression": {
+      "pass": 0,
+      "total": 1,
+      "rate": 0
+    },
+    "failedCases": 0,
+    "notTestedCases": 1,
+    "timedAttempts": 1,
+    "averageMs": 218569,
+    "p50Ms": 218569,
+    "p95Ms": 218569
+  },
+  "attempts": [
+    {
+      "caseId": "edit-1",
+      "kind": "edit",
+      "attempt": 1,
+      "status": "NOT TESTED",
+      "regressionStatus": "NOT TESTED",
+      "newFeatureStatus": "NOT TESTED",
+      "durationMs": 218569,
+      "mode": "mock",
+      "output": "build exit=0\n{\"caseId\":\"edit-1\",\"mode\":\"project\",\"typecheck\":\"PASS\",\"build\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"command\":\"tsc --noEmit && vite build (cwd: temporary project copy)\",\"output\":\"$ tsc --noEmit\\n(no output)\\n$ vite build\\nvite v6.4.6 building for production...\\ntransforming...\\n✓ 31 modules transformed.\\nrendering chunks...\\ncomputing gzip size...\\ndist/index.html                   0.41 kB │ gzip:  0.28 kB\\ndist/assets/index-CrAeJUsq.css    2.06 kB │ gzip:  0.94 kB\\ndist/assets/index-TqwZK6Y0.js   145.81 kB │ gzip: 46.99 kB\\n✓ built in 2.64s\"}\nbrowser exit=1\nBLOCKED browserType.launch: Timeout 180000ms exceeded.\nCall log:\n\u001b[2m  - <launching> /Applications/Google Chrome.app/Contents/MacOS/Google Chrome --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-client-side-phishing-detection --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,BlockOriginHeaderModificationOnRedirect,Translate,AutoDeElevate,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --export-tagged-pdf --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --edge-skip-compat-layer-relaunch --disable-infobars --disable-search-engine-choice-screen --disable-sync --enable-unsafe-swiftshader --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --no-sandbox --user-data-dir=/var/folders/xx/m10r88j91t1d9m24x1dx3bh40000gn/T/playwright_chromiumdev_profile-7A0C5b --remote-debugging-pipe --no-startup-window\u001b[22m\n\u001b[2m  - <launched> pid=65198\u001b[22m"
+    }
+  ],
+  "inputs": [
+    {
+      "caseId": "edit-1",
+      "inputSha256": "e8aed601ccbebd3e301442cafcec7973f1e61bc2ed56dc6f7b449cb6b4a746d6"
+    }
+  ]
+}

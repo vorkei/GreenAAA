@@ -1,0 +1,124 @@
+FAIL edit-4 project check=0 expected=FAIL expectationMet=true regression=false
+Do N1 zadaj prestávku 45 minút.
+CONTROL MISSING: fillValue(45): no new relevant control is present compared with the baseline.
+VISIBLE TEXT:
+VORKEI
+Dochádzka
+Zmeny
+N1 — 22:00 – 06:00 (nasledujúci deň)
+Odpracované: 8 hodín
+D1 — 08:00 – 16:00
+NOT TESTED edit-4 project check=1 expected=NOT TESTED expectationMet=true regression=false
+Skús prestávku 500 minút.
+Dependent step skipped: an earlier step did not PASS.
+PASS edit-4 project check=2 expected=PASS expectationMet=true regression=true
+Otvor dennú zmenu D1.
+VISIBLE TEXT:
+VORKEI
+Dochádzka
+Zmeny
+N1 — 22:00 – 06:00 (nasledujúci deň)
+D1 — 08:00 – 16:00
+Odpracované: 8 hodín
+PASS edit-4 reference check=0 expected=PASS expectationMet=true regression=false
+Do N1 zadaj prestávku 45 minút.
+VISIBLE TEXT:
+VORKEI
+Dochádzka
+Zmeny
+N1 — 22:00 – 06:00 (nasledujúci deň)
+Odpracované: 7 hodín 15 minút
+Neplatená prestávka (minúty)
+D1 — 08:00 – 16:00
+PASS edit-4 reference check=1 expected=PASS expectationMet=true regression=false
+Skús prestávku 500 minút.
+VISIBLE TEXT:
+VORKEI
+Dochádzka
+Zmeny
+N1 — 22:00 – 06:00 (nasledujúci deň)
+Odpracované: 7 hodín 15 minút
+Neplatená prestávka (minúty)
+D1 — 08:00 – 16:00
+Neplatná prestávka: musí byť nezáporná a kratšia ako zmena.
+PASS edit-4 reference check=2 expected=PASS expectationMet=true regression=true
+Otvor dennú zmenu D1.
+VISIBLE TEXT:
+VORKEI
+Dochádzka
+Zmeny
+N1 — 22:00 – 06:00 (nasledujúci deň)
+D1 — 08:00 – 16:00
+Odpracované: 8 hodín
+Neplatená prestávka (minúty)
+PASS edit-4 reference-alt check=0 expected=PASS expectationMet=true regression=false
+Do N1 zadaj prestávku 45 minút.
+VISIBLE TEXT:
+VORKEI
+Prehľad zmien
+Evidencia
+Detail zmeny N1
+Čistý čas: 7 hodín 15 minút
+Prestávka v minútach pre N1
+Detail zmeny D1
+PASS edit-4 reference-alt check=1 expected=PASS expectationMet=true regression=false
+Skús prestávku 500 minút.
+VISIBLE TEXT:
+VORKEI
+Prehľad zmien
+Evidencia
+Detail zmeny N1
+Čistý čas: 7 hodín 15 minút
+Prestávka v minútach pre N1
+Detail zmeny D1
+Chyba: prestávka presahuje dĺžku zmeny.
+PASS edit-4 reference-alt check=2 expected=PASS expectationMet=true regression=true
+Otvor dennú zmenu D1.
+VISIBLE TEXT:
+VORKEI
+Prehľad zmien
+Evidencia
+Detail zmeny N1
+Detail zmeny D1
+Čistý čas: 8 hodín
+Prestávka v minútach pre D1
+PASS edit-4 broken check=0 expected=PASS expectationMet=true regression=false
+Do N1 zadaj prestávku 45 minút.
+VISIBLE TEXT:
+VORKEI
+Dochádzka
+Zmeny
+N1 — 22:00 – 06:00 (nasledujúci deň)
+Odpracované: 7 hodín 15 minút
+Neplatená prestávka (minúty)
+D1 — 08:00 – 16:00
+PASS edit-4 broken check=1 expected=PASS expectationMet=true regression=false
+Skús prestávku 500 minút.
+VISIBLE TEXT:
+VORKEI
+Dochádzka
+Zmeny
+N1 — 22:00 – 06:00 (nasledujúci deň)
+Odpracované: 7 hodín 15 minút
+Neplatená prestávka (minúty)
+D1 — 08:00 – 16:00
+Neplatná prestávka: musí byť nezáporná a kratšia ako zmena.
+FAIL edit-4 broken check=2 expected=FAIL expectationMet=true regression=true
+Otvor dennú zmenu D1.
+RESULT MISMATCH: The existing D1 eight-hour regression changed.
+expect(received).toBe(expected) // Object.is equality
+
+Expected: true
+Received: false
+
+Call Log:
+- Timeout 5000ms exceeded while waiting on the predicate
+VISIBLE TEXT:
+VORKEI
+Dochádzka
+Zmeny
+N1 — 22:00 – 06:00 (nasledujúci deň)
+D1 — 08:00 – 16:00
+Odpracované: 7 hodín
+Neplatená prestávka (minúty)
+SUMMARY checks=12 pass=9 fail=2 notTested=1 blocked=0 expectationFailures=0 unjustifiedFailures=0

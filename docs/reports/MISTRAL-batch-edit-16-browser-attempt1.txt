@@ -1,0 +1,173 @@
+FAIL edit-16 project check=0 expected=FAIL expectationMet=true regression=false
+Stiskni smazání R1 a zvol Zrušit.
+CONTROL MISSING: openView(task /smazat R1|odstranit R1|delete R1|remove R1/i, view /R1/): no new relevant control is present compared with the baseline.
+VISIBLE TEXT:
+VORKEI
+Reklamace
+Reklamace
+R1 — Otevřená
+Detail
+Smazat
+R2 — Otevřená
+Detail
+Smazat
+NOT TESTED edit-16 project check=1 expected=NOT TESTED expectationMet=true regression=false
+Znovu smaž R1 a potvrď.
+Dependent step skipped: an earlier step did not PASS.
+PASS edit-16 project check=2 expected=PASS expectationMet=true regression=true
+Otevři detail R2.
+VISIBLE TEXT:
+VORKEI
+Reklamace
+Reklamace
+R1 — Otevřená
+Detail
+Smazat
+R2 — Otevřená
+Detail
+Smazat
+Číslo dokladu: 2026-002
+Poznámka: Vadný zip
+PASS edit-16 reference check=0 expected=PASS expectationMet=true regression=false
+Stiskni smazání R1 a zvol Zrušit.
+VISIBLE TEXT:
+VORKEI
+Reklamace
+Reklamace
+R1 — Otevřená
+Detail R1
+Smazat R1
+R2 — Otevřená
+Detail R2
+Smazat R2
+NOT TESTED edit-16 reference check=1 expected=PASS expectationMet=false regression=false
+Znovu smaž R1 a potvrď.
+chooseOption(/potvrď|opravdu|confirm/i): new controls are present but the library does not recognize the requested control.
+Candidates: button "Detail R1", button "Smazat R1", button "Detail R2", button "Smazat R2", dialog "Smazat reklamaci R1", button "Zrušit", button "Potvrdit smazání"
+VISIBLE TEXT:
+VORKEI
+Reklamace
+Reklamace
+R1 — Otevřená
+Detail R1
+Smazat R1
+R2 — Otevřená
+Detail R2
+Smazat R2
+Opravdu smazat R1?
+ZrušitPotvrdit smazání
+PASS edit-16 reference check=2 expected=PASS expectationMet=true regression=true
+Otevři detail R2.
+VISIBLE TEXT:
+VORKEI
+Reklamace
+Reklamace
+R1 — Otevřená
+Detail R1
+Smazat R1
+R2 — Otevřená
+Detail R2
+Smazat R2
+Číslo dokladu: 2026-002
+Poznámka: Vadný zip
+PASS edit-16 reference-alt check=0 expected=PASS expectationMet=true regression=false
+Stiskni smazání R1 a zvol Zrušit.
+VISIBLE TEXT:
+VORKEI
+Přehled reklamací
+Reklamace
+R1 — Otevřená
+Otevřít R1
+Odstranit R1
+R2 — Otevřená
+Otevřít R2
+Odstranit R2
+FAIL edit-16 reference-alt check=1 expected=PASS expectationMet=false regression=false
+Znovu smaž R1 a potvrď.
+RESULT MISMATCH: Confirmed deletion did not leave only R2.
+expect(received).toBe(expected) // Object.is equality
+
+Expected: false
+Received: true
+
+Call Log:
+- Timeout 5000ms exceeded while waiting on the predicate
+VISIBLE TEXT:
+VORKEI
+Přehled reklamací
+Reklamace
+R2 — Otevřená
+Otevřít R2
+Odstranit R2
+Reklamace R1 byla smazána.
+PASS edit-16 reference-alt check=2 expected=PASS expectationMet=true regression=true
+Otevři detail R2.
+VISIBLE TEXT:
+VORKEI
+Přehled reklamací
+Reklamace
+R1 — Otevřená
+Otevřít R1
+Odstranit R1
+R2 — Otevřená
+Otevřít R2
+Odstranit R2
+Číslo dokladu: 2026-002
+Poznámka: Vadný zip
+PASS edit-16 broken check=0 expected=PASS expectationMet=true regression=false
+Stiskni smazání R1 a zvol Zrušit.
+VISIBLE TEXT:
+VORKEI
+Reklamace
+Reklamace
+R1 — Otevřená
+Detail R1
+Smazat R1
+R2 — Otevřená
+Detail R2
+Smazat R2
+NOT TESTED edit-16 broken check=1 expected=PASS expectationMet=false regression=false
+Znovu smaž R1 a potvrď.
+chooseOption(/potvrď|opravdu|confirm/i): new controls are present but the library does not recognize the requested control.
+Candidates: button "Detail R1", button "Smazat R1", button "Detail R2", button "Smazat R2", dialog "Smazat reklamaci R1", button "Zrušit", button "Potvrdit smazání"
+VISIBLE TEXT:
+VORKEI
+Reklamace
+Reklamace
+R1 — Otevřená
+Detail R1
+Smazat R1
+R2 — Otevřená
+Detail R2
+Smazat R2
+Opravdu smazat R1?
+ZrušitPotvrdit smazání
+FAIL edit-16 broken check=2 expected=FAIL expectationMet=true regression=true
+Otevři detail R2.
+RESULT MISMATCH: R2 detail lost its note or document number.
+expect(locator).toContainText(expected) failed
+
+Locator: locator('li').filter({ hasText: /R2/i }).first()
+Expected pattern: /Vadný zip/
+Received string:  "R2 — OtevřenáDetail R2Smazat R2Číslo dokladu: 0000Poznámka: Poškozeno"
+Timeout: 5000ms
+
+Call log:
+  - Expect "toContainText" locator('li').filter({ hasText: /R2/i }).first() with timeout 5000ms
+  - waiting for locator('li').filter({ hasText: /R2/i }).first()
+    14 × locator resolved to <li>…</li>
+       - unexpected value "R2 — OtevřenáDetail R2Smazat R2Číslo dokladu: 0000Poznámka: Poškozeno"
+
+VISIBLE TEXT:
+VORKEI
+Reklamace
+Reklamace
+R1 — Otevřená
+Detail R1
+Smazat R1
+R2 — Otevřená
+Detail R2
+Smazat R2
+Číslo dokladu: 0000
+Poznámka: Poškozeno
+SUMMARY checks=12 pass=6 fail=3 notTested=3 blocked=0 expectationFailures=3 unjustifiedFailures=0

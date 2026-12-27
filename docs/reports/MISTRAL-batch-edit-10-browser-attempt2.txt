@@ -1,0 +1,170 @@
+FAIL edit-10 project check=0 expected=FAIL expectationMet=true regression=false
+Zapni řazení podle názvu vzestupně.
+CONTROL MISSING: chooseOption(/vzostupne|vzestupně|od A do Z|ascending|asc|A–Z/i): no new relevant control is present compared with the baseline.
+VISIBLE TEXT:
+VORKEI
+Knihovna
+Knihy
+Zebra
+Půjčená čtenáři TEST
+Vrátit knihu
+Atlas
+Dostupná
+NOT TESTED edit-10 project check=1 expected=NOT TESTED expectationMet=true regression=false
+Přepni řazení sestupně.
+Dependent step skipped: an earlier step did not PASS.
+PASS edit-10 project check=2 expected=PASS expectationMet=true regression=true
+Vrať půjčenou Zebru.
+VISIBLE TEXT:
+VORKEI
+Knihovna
+Knihy
+Zebra
+Dostupná
+Atlas
+Dostupná
+PASS edit-10 reference check=0 expected=PASS expectationMet=true regression=false
+Zapni řazení podle názvu vzestupně.
+VISIBLE TEXT:
+VORKEI
+Knihovna
+Řazení podle názvu
+Původní pořadí
+Od A do Z
+Od Z do A
+Knihy
+Atlas
+Dostupná
+Zebra
+Půjčená čtenáři TEST
+Vrátit knihu
+PASS edit-10 reference check=1 expected=PASS expectationMet=true regression=false
+Přepni řazení sestupně.
+VISIBLE TEXT:
+VORKEI
+Knihovna
+Řazení podle názvu
+Původní pořadí
+Od A do Z
+Od Z do A
+Knihy
+Zebra
+Půjčená čtenáři TEST
+Vrátit knihu
+Atlas
+Dostupná
+PASS edit-10 reference check=2 expected=PASS expectationMet=true regression=true
+Vrať půjčenou Zebru.
+VISIBLE TEXT:
+VORKEI
+Knihovna
+Řazení podle názvu
+Původní pořadí
+Od A do Z
+Od Z do A
+Knihy
+Zebra
+Dostupná
+Atlas
+Dostupná
+PASS edit-10 reference-alt check=0 expected=PASS expectationMet=true regression=false
+Zapni řazení podle názvu vzestupně.
+VISIBLE TEXT:
+VORKEI
+Knižní přehled
+A–Z
+Z–A
+Původní
+Dostupné knihy
+Atlas
+Volná
+Zebra
+Vypůjčená čtenáři TEST
+Vrátit výpůjčku
+PASS edit-10 reference-alt check=1 expected=PASS expectationMet=true regression=false
+Přepni řazení sestupně.
+VISIBLE TEXT:
+VORKEI
+Knižní přehled
+A–Z
+Z–A
+Původní
+Dostupné knihy
+Zebra
+Vypůjčená čtenáři TEST
+Vrátit výpůjčku
+Atlas
+Volná
+PASS edit-10 reference-alt check=2 expected=PASS expectationMet=true regression=true
+Vrať půjčenou Zebru.
+VISIBLE TEXT:
+VORKEI
+Knižní přehled
+A–Z
+Z–A
+Původní
+Dostupné knihy
+Zebra
+Volná
+Atlas
+Volná
+PASS edit-10 broken check=0 expected=PASS expectationMet=true regression=false
+Zapni řazení podle názvu vzestupně.
+VISIBLE TEXT:
+VORKEI
+Knihovna
+Řazení podle názvu
+Původní pořadí
+Od A do Z
+Od Z do A
+Knihy
+Atlas
+Dostupná
+Zebra
+Půjčená čtenáři TEST
+Vrátit knihu
+PASS edit-10 broken check=1 expected=PASS expectationMet=true regression=false
+Přepni řazení sestupně.
+VISIBLE TEXT:
+VORKEI
+Knihovna
+Řazení podle názvu
+Původní pořadí
+Od A do Z
+Od Z do A
+Knihy
+Zebra
+Půjčená čtenáři TEST
+Vrátit knihu
+Atlas
+Dostupná
+FAIL edit-10 broken check=2 expected=FAIL expectationMet=true regression=true
+Vrať půjčenou Zebru.
+RESULT MISMATCH: Returning Zebra changed Atlas or did not make Zebra available.
+expect(locator).toContainText(expected) failed
+
+Locator: getByRole('heading', { name: /Atlas/i }).locator('xpath=ancestor::*[self::li or self::article or self::section][1]')
+Expected pattern: /dostupn|voln|available/i
+Received string:  "AtlasPůjčená čtenáři TESTVrátit knihu"
+Timeout: 5000ms
+
+Call log:
+  - Expect "toContainText" getByRole('heading', { name: /Atlas/i }).locator('xpath=ancestor::*[self::li or self::article or self::section][1]') with timeout 5000ms
+  - waiting for getByRole('heading', { name: /Atlas/i }).locator('xpath=ancestor::*[self::li or self::article or self::section][1]')
+    14 × locator resolved to <li>…</li>
+       - unexpected value "AtlasPůjčená čtenáři TESTVrátit knihu"
+
+VISIBLE TEXT:
+VORKEI
+Knihovna
+Řazení podle názvu
+Původní pořadí
+Od A do Z
+Od Z do A
+Knihy
+Zebra
+Dostupná
+Atlas
+Půjčená čtenáři TEST
+Vrátit knihu
+SUMMARY checks=12 pass=9 fail=2 notTested=1 blocked=0 expectationFailures=0 unjustifiedFailures=0

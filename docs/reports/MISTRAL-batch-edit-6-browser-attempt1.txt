@@ -1,0 +1,134 @@
+FAIL edit-6 project check=0 expected=FAIL expectationMet=true regression=false
+Spusti blok, po 5 minútach ho pozastav.
+CONTROL MISSING: toggleState(true): no new relevant control is present compared with the baseline.
+VISIBLE TEXT:
+VORKEI
+Pomodoro
+Zostáva 20 minút
+Dokončené bloky: 0
+Beží
+Štart
+História
+NOT TESTED edit-6 project check=1 expected=NOT TESTED expectationMet=true regression=false
+Po 10 minútach pauzy pokračuj.
+Dependent step skipped: an earlier step did not PASS.
+PASS edit-6 project check=2 expected=PASS expectationMet=true regression=true
+Nechaj aktívny blok dobehnúť.
+VISIBLE TEXT:
+VORKEI
+Pomodoro
+Zostáva 0 minút
+Dokončené bloky: 1
+Pripravený
+Štart
+História
+Blok 1
+PASS edit-6 reference check=0 expected=PASS expectationMet=true regression=false
+Spusti blok, po 5 minútach ho pozastav.
+VISIBLE TEXT:
+VORKEI
+Pomodoro
+Zostáva 20 minút
+Dokončené bloky: 0
+Pozastavený
+Štart
+Pokračovať
+História
+PASS edit-6 reference check=1 expected=PASS expectationMet=true regression=false
+Po 10 minútach pauzy pokračuj.
+VISIBLE TEXT:
+VORKEI
+Pomodoro
+Zostáva 20 minút
+Dokončené bloky: 0
+Beží
+Štart
+Pauza
+História
+PASS edit-6 reference check=2 expected=PASS expectationMet=true regression=true
+Nechaj aktívny blok dobehnúť.
+VISIBLE TEXT:
+VORKEI
+Pomodoro
+Zostáva 0 minút
+Dokončené bloky: 1
+Dokončený
+Štart
+Pauza
+História
+Blok 1
+PASS edit-6 reference-alt check=0 expected=PASS expectationMet=true regression=false
+Spusti blok, po 5 minútach ho pozastav.
+VISIBLE TEXT:
+VORKEI
+Pomodoro prestávka
+Zostáva 20 minút
+Hotové bloky: 0
+Stopnutý
+Štart
+Pauza medzi blokmi
+História blokov
+PASS edit-6 reference-alt check=1 expected=PASS expectationMet=true regression=false
+Po 10 minútach pauzy pokračuj.
+VISIBLE TEXT:
+VORKEI
+Pomodoro prestávka
+Zostáva 20 minút
+Hotové bloky: 0
+Aktívny
+Štart
+Pauza medzi blokmi
+História blokov
+PASS edit-6 reference-alt check=2 expected=PASS expectationMet=true regression=true
+Nechaj aktívny blok dobehnúť.
+VISIBLE TEXT:
+VORKEI
+Pomodoro prestávka
+Zostáva 0 minút
+Hotové bloky: 1
+Hotovo
+Štart
+Pauza medzi blokmi
+História blokov
+Blok 1
+PASS edit-6 broken check=0 expected=PASS expectationMet=true regression=false
+Spusti blok, po 5 minútach ho pozastav.
+VISIBLE TEXT:
+VORKEI
+Pomodoro
+Zostáva 20 minút
+Dokončené bloky: 0
+Pozastavený
+Štart
+Pokračovať
+História
+PASS edit-6 broken check=1 expected=PASS expectationMet=true regression=false
+Po 10 minútach pauzy pokračuj.
+VISIBLE TEXT:
+VORKEI
+Pomodoro
+Zostáva 20 minút
+Dokončené bloky: 0
+Beží
+Štart
+Pauza
+História
+FAIL edit-6 broken check=2 expected=FAIL expectationMet=true regression=true
+Nechaj aktívny blok dobehnúť.
+RESULT MISMATCH: The existing one-block completion history regression changed.
+expect(received).toBe(expected) // Object.is equality
+
+Expected: 1
+Received: 2
+VISIBLE TEXT:
+VORKEI
+Pomodoro
+Zostáva 0 minút
+Dokončené bloky: 1
+Dokončený
+Štart
+Pauza
+História
+Blok 1
+Blok 1
+SUMMARY checks=12 pass=9 fail=2 notTested=1 blocked=0 expectationFailures=0 unjustifiedFailures=0

@@ -1,0 +1,49 @@
+{
+  "mode": "mock",
+  "model": "mock-no-op",
+  "generatedAt": "2026-12-27T03:28:24.352Z",
+  "metrics": {
+    "totalCases": 1,
+    "firstPass": {
+      "pass": 0,
+      "total": 1,
+      "rate": 0
+    },
+    "afterRepair": {
+      "pass": 0,
+      "total": 1,
+      "rate": 0
+    },
+    "editWithoutRegression": {
+      "pass": 0,
+      "total": 1,
+      "rate": 0
+    },
+    "failedCases": 1,
+    "notTestedCases": 0,
+    "blockedCases": 0,
+    "timedAttempts": 1,
+    "averageMs": 14556,
+    "p50Ms": 14556,
+    "p95Ms": 14556
+  },
+  "attempts": [
+    {
+      "caseId": "edit-1",
+      "kind": "edit",
+      "attempt": 1,
+      "status": "FAIL",
+      "regressionStatus": "PASS",
+      "newFeatureStatus": "FAIL",
+      "durationMs": 14556,
+      "mode": "mock",
+      "output": "build exit=0\n{\"caseId\":\"edit-1\",\"mode\":\"project\",\"typecheck\":\"PASS\",\"build\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"command\":\"tsc --noEmit && vite build (cwd: temporary project copy)\",\"output\":\"$ tsc --noEmit\\n(no output)\\n$ vite build\\nvite v6.4.6 building for production...\\ntransforming...\\n✓ 31 modules transformed.\\nrendering chunks...\\ncomputing gzip size...\\ndist/index.html                   0.41 kB │ gzip:  0.28 kB\\ndist/assets/index-CrAeJUsq.css    2.06 kB │ gzip:  0.94 kB\\ndist/assets/index-C6RDO6Y5.js   145.67 kB │ gzip: 46.94 kB\\n✓ built in 1.27s\"}\nSUMMARY builds=1 pass=1 fail=0 notTested=0 blocked=0 expectationFailures=0\nbrowser exit=0\n{\"caseId\":\"edit-1\",\"mode\":\"project\",\"index\":0,\"name\":\"Vyber pracovníka A.\",\"regression\":false,\"actual\":\"FAIL\",\"expected\":\"FAIL\",\"status\":\"FAIL\",\"expectationMet\":true,\"output\":\"CONTROL MISSING: chooseOption(/^A$/): no new relevant control is present compared with the baseline.\\nVISIBLE TEXT:\\nVORKEI\\nKalendár rezervácií\\nRezervácie\\nR1 — pracovník A — 09:00\\nR2 — pracovník B — 10:00\\nNová rezervácia\\nPracovník\\nA\\nB\\nČas\\nPridať rezerváciu\"}\n{\"caseId\":\"edit-1\",\"mode\":\"project\",\"index\":1,\"name\":\"Zruš filter pracovníka.\",\"regression\":false,\"actual\":\"NOT TESTED\",\"expected\":\"NOT TESTED\",\"status\":\"NOT TESTED\",\"expectationMet\":true,\"output\":\"Dependent step skipped: an earlier step did not PASS.\"}\n{\"caseId\":\"edit-1\",\"mode\":\"project\",\"index\":2,\"name\":\"Skús pridať k A termín o 09:00 cez existujúci formulár.\",\"regression\":true,\"actual\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"output\":\"VISIBLE TEXT:\\nVORKEI\\nKalendár rezervácií\\nRezervácie\\nR1 — pracovník A — 09:00\\nR2 — pracovník B — 10:00\\nNová rezervácia\\nPracovník\\nA\\nB\\nČas\\nPridať rezerváciu\\nTermín je obsadený.\"}\nSUMMARY checks=3 pass=1 fail=1 notTested=1 blocked=0 expectationFailures=0 unjustifiedFailures=0"
+    }
+  ],
+  "inputs": [
+    {
+      "caseId": "edit-1",
+      "inputSha256": "5b756428b81d529fc3cc8bda93cc6263531fa5d17243b95715c2c7581f5043a4"
+    }
+  ]
+}
