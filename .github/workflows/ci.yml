@@ -51,12 +51,27 @@ jobs:
       - name: Static diagnostics (config, hygiene, imports, deps)
         run: npm run diagnose -- --only config,hygiene,imports,deps --fast
 
-      # Koreň a tools/ci majú vlastnú verziu Playwrightu a každá potrebuje svoj Chromium.
+      - name: Install legacy dependencies
+        working-directory: tools/ci
+        run: npm ci
+
+      - name: Cache Chromium for both Playwright versions
+        id: chromium
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: chromium-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json', 'tools/ci/package-lock.json') }}
+
+      - name: Install system dependencies for Chromium
+        run: npx playwright install-deps chromium
+
       - name: Install Playwright Chromium (React + legacy)
+        if: steps.chromium.outputs.cache-hit != 'true'
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_GC: '1'
         run: |
-          npx playwright install --with-deps chromium
+          npx playwright install chromium
           cd tools/ci
-          npm ci
           npx playwright install chromium
 
       - name: Typecheck (React)
