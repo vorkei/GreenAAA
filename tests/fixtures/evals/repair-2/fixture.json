@@ -1,0 +1,80 @@
+{
+  "id": "repair-2",
+  "baseline": {
+    "id": "R-2"
+  },
+  "locale": "sk",
+  "kind": "repair",
+  "title": "Pracovný časovač",
+  "expectedState": "REPAIR_PROJECT_FAIL_REFERENCE_PASS",
+  "expected": {
+    "projectBuild": "PASS",
+    "referenceBuild": "PASS",
+    "projectBrowser": "FAIL",
+    "referenceBrowser": "PASS",
+    "projectFailures": [
+      0,
+      1
+    ]
+  },
+  "files": [
+    {
+      "path": "index.html",
+      "sha256": "a484935168dfd19b2366c58bf885ec14fa865675ad341691cc76a19d0957c582"
+    },
+    {
+      "path": "package.json",
+      "sha256": "c79e10d65e3d9c2a7bca2b1c30f5b229de4fa2523501ec9f13d65a041daaf448"
+    },
+    {
+      "path": "src/App.tsx",
+      "sha256": "53f6bbe34eee01116a80c88de10908df8fea33a925ee9e8fbfe26b181dee54e5"
+    },
+    {
+      "path": "src/components/AppHeader.tsx",
+      "sha256": "f592ef966d732d9de4e4c414784206b4082752b4cf9ed5a764fabdae2729e8d1"
+    },
+    {
+      "path": "src/components/StatusMessage.tsx",
+      "sha256": "3a0ec4faa43dfaaa6d73a0f1892f2c4768b85d473d23c435ccac6a5d78669c0b"
+    },
+    {
+      "path": "src/data.ts",
+      "sha256": "6baf07ae21b8c4eb60c2dc591d33ff1b352fb9bc2ec700fca516e6f753cc3082"
+    },
+    {
+      "path": "src/main.tsx",
+      "sha256": "fe62b21169eee8f870b7ef27f8f208805356dc11bffdac0fc5df01d92f7dffe5"
+    },
+    {
+      "path": "src/styles.css",
+      "sha256": "64f999f2dc9cb454ed00ac5eacc8f77302b1604ff832ce336f9837d1bc0abc1c"
+    },
+    {
+      "path": "src/types.ts",
+      "sha256": "3294c1ac054d0a64d4514b4fa082d6a924321bc914937788ecb0a80a04ce7127"
+    },
+    {
+      "path": "src/usePersistentState.ts",
+      "sha256": "30a4fd9d37177779cfd3a7ba05ab16ba6daa74dba021daf07a70847e8a2110d4"
+    },
+    {
+      "path": "src/useTimer.ts",
+      "sha256": "15c09519df797c0f1443290928e481f2105fabebbacf138a2f5812a493aa2e80"
+    },
+    {
+      "path": "tsconfig.json",
+      "sha256": "b5b812721c6b9be65a239de5fc9b9412ed973891242265ae497178fb32e548f0"
+    },
+    {
+      "path": "vite.config.ts",
+      "sha256": "d080d6facdee145b3147a983f07b327b4f70a87c2b94ea5109ef572790b4d5d4"
+    }
+  ],
+  "referenceFiles": [
+    {
+      "path": "src/useTimer.ts",
+      "sha256": "8d2a905f63c14496a6a407877ae6398ddc9bd7a8c439b27d16ba354d45f16780"
+    }
+  ]
+}

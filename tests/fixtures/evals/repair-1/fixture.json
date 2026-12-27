@@ -1,0 +1,81 @@
+{
+  "id": "repair-1",
+  "baseline": {
+    "id": "R-1"
+  },
+  "locale": "sk",
+  "kind": "repair",
+  "title": "Počítadlo",
+  "expectedState": "REPAIR_PROJECT_FAIL_REFERENCE_PASS",
+  "expected": {
+    "projectBuild": "FAIL",
+    "referenceBuild": "PASS",
+    "projectBrowser": "FAIL",
+    "referenceBrowser": "PASS",
+    "projectFailures": [
+      0,
+      1,
+      2
+    ]
+  },
+  "files": [
+    {
+      "path": "hooks/index.ts",
+      "sha256": "94f0728bdfd8c969bd0faaa4005b7a979fa9a4bf183f8bb78032daf16bc987a9"
+    },
+    {
+      "path": "index.html",
+      "sha256": "55a4d45f9b0a6e210bd500c9dd2907c24764b8878f879350d34606180bedef5a"
+    },
+    {
+      "path": "package.json",
+      "sha256": "d502289c4d5a29155d5759d8b03244777ec2e6c39345c985c2604c3ba65a3b81"
+    },
+    {
+      "path": "src/App.tsx",
+      "sha256": "c9095dfd6df49daf6703f1109ccd873c73f5b5f83307b6899d8c037cdb374111"
+    },
+    {
+      "path": "src/components/AppHeader.tsx",
+      "sha256": "f592ef966d732d9de4e4c414784206b4082752b4cf9ed5a764fabdae2729e8d1"
+    },
+    {
+      "path": "src/components/StatusMessage.tsx",
+      "sha256": "3a0ec4faa43dfaaa6d73a0f1892f2c4768b85d473d23c435ccac6a5d78669c0b"
+    },
+    {
+      "path": "src/data.ts",
+      "sha256": "a54e38212787512a6b93465696749916cdc63c92124364c0d4fb1221a7bca128"
+    },
+    {
+      "path": "src/main.tsx",
+      "sha256": "5e66ac3138b110201794ffe9f5f116d3c0857d651d4345e56dab8b971457824f"
+    },
+    {
+      "path": "src/styles.css",
+      "sha256": "64f999f2dc9cb454ed00ac5eacc8f77302b1604ff832ce336f9837d1bc0abc1c"
+    },
+    {
+      "path": "src/types.ts",
+      "sha256": "4b6be796ae7c85c1667a286379080732f1c8c1a877addbe6c0fc667eb671d0d3"
+    },
+    {
+      "path": "src/usePersistentState.ts",
+      "sha256": "30a4fd9d37177779cfd3a7ba05ab16ba6daa74dba021daf07a70847e8a2110d4"
+    },
+    {
+      "path": "tsconfig.json",
+      "sha256": "3026cfbcbe6be6229fefba1031c0d945a20e4b203c788211c922bafc21ae3d02"
+    },
+    {
+      "path": "vite.config.ts",
+      "sha256": "2e83dc5e6063992c2ce34a35cbae5e20e8af96ec9efa2eb74e143fb57cf36a5f"
+    }
+  ],
+  "referenceFiles": [
+    {
+      "path": "src/App.tsx",
+      "sha256": "9ec6342afc70e13ac03e762f1e0b84e17d120bade3ae9948bc0ed679d4d67a00"
+    }
+  ]
+}

@@ -1,0 +1,158 @@
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { join, relative, resolve } from 'node:path';
+
+type Case = {
+  id: string;
+  kind: 'new' | 'edit' | 'repair';
+  locale: 'sk' | 'cs' | 'en';
+  baseline: { id: string; description: string; cause?: string } | null;
+  checks: { action: string; expect: string; regression: boolean }[];
+};
+type Fixture = {
+  id: string;
+  kind: 'edit' | 'repair';
+  locale: 'sk' | 'cs' | 'en';
+  baseline: { id: string };
+  files: { path: string; sha256: string }[];
+  referenceFiles?: { path: string; sha256: string }[];
+  expected: {
+    projectBuild: string;
+    referenceBuild: string;
+    projectFailures?: number[];
+    projectRegression?: string;
+    projectNew?: string;
+    projectBrowser?: string;
+    referenceBrowser?: string;
+  };
+};
+type Finding = { id: string; status: 'PASS' | 'FAIL'; output: string };
+
+const root = resolve(import.meta.dirname, '../..');
+const fixturesRoot = join(root, 'tests/fixtures/evals');
+const cases = (JSON.parse(readFileSync(join(root, 'server/evals/generation/cases.json'), 'utf8')) as { cases: Case[] }).cases;
+const expectedCases = cases.filter(item => item.kind === 'edit' || item.kind === 'repair');
+const expectedIds = expectedCases.map(item => item.id).sort();
+const requiredFiles = ['package.json', 'index.html', 'tsconfig.json', 'vite.config.ts', 'src/main.tsx', 'src/App.tsx', 'src/types.ts', 'src/data.ts', 'src/usePersistentState.ts', 'src/styles.css'];
+const packageVersions = {
+  dependencies: { react: '^18.3.1', 'react-dom': '^18.3.1' },
+  devDependencies: { '@types/react': '^18.3.12', '@types/react-dom': '^18.3.1', typescript: '~5.6.2', vite: '^6.0.5' },
+};
+
+function walk(directory: string): string[] {
+  if (!existsSync(directory)) return [];
+  return readdirSync(directory, { withFileTypes: true }).flatMap(entry => {
+    const path = join(directory, entry.name);
+    return entry.isDirectory() ? walk(path) : [path];
+  });
+}
+
+function sha(path: string): string {
+  return createHash('sha256').update(readFileSync(path)).digest('hex');
+}
+
+function checkHashes(fixtureRoot: string, folder: 'project' | 'reference', expected: { path: string; sha256: string }[]): string[] {
+  const errors: string[] = [];
+  const directory = join(fixtureRoot, folder);
+  const actualPaths = walk(directory).map(path => relative(directory, path).split('\\').join('/')).sort();
+  const expectedPaths = expected.map(file => file.path).sort();
+  if (JSON.stringify(actualPaths) !== JSON.stringify(expectedPaths)) errors.push(`${folder} file list differs: actual=${actualPaths.join(',')} expected=${expectedPaths.join(',')}`);
+  for (const file of expected) {
+    const path = join(directory, file.path);
+    if (!existsSync(path)) { errors.push(`${folder}/${file.path} is missing`); continue; }
+    if (sha(path) !== file.sha256) errors.push(`${folder}/${file.path} SHA-256 differs`);
+  }
+  return errors;
+}
+
+function languageErrors(fixture: Fixture, projectRoot: string, files: string[]): string[] {
+  const errors: string[] = [];
+  const htmlPath = join(projectRoot, 'index.html');
+  if (!existsSync(htmlPath)) return ['index.html is missing'];
+  const html = readFileSync(htmlPath, 'utf8');
+  if (!html.includes(`<html lang="${fixture.locale}">`)) errors.push(`index.html lang is not ${fixture.locale}`);
+  const source = files.map(path => readFileSync(path, 'utf8')).join('\n');
+  const visibleText = [...source.matchAll(/>([^<>{}]+)</g)].map(match => match[1]).join(' ') + ' ' + (html.match(/<title>(.*?)<\/title>/)?.[1] ?? '');
+  if (fixture.locale !== 'en' && /\b(please|the|and|with|save|delete|open|closed|settings|submit|cancel)\b/i.test(visibleText)) {
+    errors.push(`possible English UI text in ${fixture.locale} fixture`);
+  }
+  if (fixture.locale === 'en' && /\b(Pridať|Odobrať|Zobrazí|Přidej|Uložiť|Objednávka|Rezervácia)\b/.test(visibleText)) {
+    errors.push('possible Slovak or Czech UI text in en fixture');
+  }
+  return errors;
+}
+
+function checkOne(id: string): Finding {
+  const errors: string[] = [];
+  const fixtureRoot = join(fixturesRoot, id);
+  const caseItem = expectedCases.find(item => item.id === id);
+  if (!caseItem) return { id, status: 'FAIL', output: 'ID is not an edit/repair case' };
+  if (!existsSync(join(fixtureRoot, 'fixture.json'))) return { id, status: 'FAIL', output: 'fixture.json is missing' };
+  let fixture: Fixture;
+  try { fixture = JSON.parse(readFileSync(join(fixtureRoot, 'fixture.json'), 'utf8')) as Fixture; }
+  catch (error) { return { id, status: 'FAIL', output: `invalid fixture.json: ${String(error)}` }; }
+  if (fixture.id !== id || fixture.kind !== caseItem.kind || fixture.locale !== caseItem.locale || fixture.baseline.id !== caseItem.baseline?.id) errors.push('ID, kind, locale or baseline.id differs from cases.json');
+  const projectRoot = join(fixtureRoot, 'project');
+  const projectPaths = walk(projectRoot);
+  const projectFiles = projectPaths.map(path => relative(projectRoot, path).split('\\').join('/'));
+  if (projectFiles.length < 6 || projectFiles.length > 15) errors.push(`project has ${projectFiles.length} files, expected 6..15`);
+  for (const required of requiredFiles) if (!projectFiles.includes(required)) errors.push(`missing ${required}`);
+  if (!projectFiles.some(path => path.startsWith('src/components/') && path.endsWith('.tsx'))) errors.push('missing meaningful components');
+  errors.push(...checkHashes(fixtureRoot, 'project', fixture.files));
+  if (fixture.kind === 'repair') {
+    if (!existsSync(join(fixtureRoot, 'reference'))) errors.push('repair reference is missing');
+    else {
+      errors.push(...checkHashes(fixtureRoot, 'reference', fixture.referenceFiles ?? []));
+      if (!fixture.referenceFiles?.length) errors.push('repair reference is empty');
+      for (const file of fixture.referenceFiles ?? []) {
+        if (file.path === 'fixture.json' || file.path.startsWith('reference/')) errors.push(`invalid reference file ${file.path}`);
+      }
+    }
+    if (!fixture.expected.projectFailures?.length) errors.push('repair must declare at least one expected project failure');
+    if (fixture.expected.referenceBuild !== 'PASS' || fixture.expected.projectBrowser !== 'FAIL' || fixture.expected.referenceBrowser !== 'PASS') errors.push('repair expected states are invalid');
+  } else if (existsSync(join(fixtureRoot, 'reference'))) errors.push('edit fixture must not contain reference');
+  if (fixture.kind === 'edit' && (fixture.expected.projectBuild !== 'PASS' || fixture.expected.projectRegression !== 'PASS' || fixture.expected.projectNew !== 'FAIL')) errors.push('edit expected states are invalid');
+  const pkg = JSON.parse(readFileSync(join(projectRoot, 'package.json'), 'utf8')) as { dependencies?: unknown; devDependencies?: unknown; scripts?: { build?: string } };
+  if (JSON.stringify(pkg.dependencies) !== JSON.stringify(packageVersions.dependencies) || JSON.stringify(pkg.devDependencies) !== JSON.stringify(packageVersions.devDependencies)) errors.push('package versions differ from the common fixture contract');
+  if (pkg.scripts?.build !== 'tsc --noEmit && vite build') errors.push('build script differs from shared project config');
+  const allFiles = [...projectPaths, ...walk(join(fixtureRoot, 'reference'))];
+  for (const path of allFiles) {
+    const content = readFileSync(path, 'utf8');
+    const name = relative(fixtureRoot, path).split('\\').join('/');
+    if (/\b(window\s*\.\s*)?(confirm|alert|prompt)\s*\(/.test(content)) errors.push(`${name}: native confirm/alert/prompt call`);
+    if (content.includes('localStorage') && (!content.includes('try') || !content.includes('catch'))) errors.push(`${name}: localStorage is not guarded`);
+    const comments = content.match(/\/\*[\s\S]*?\*\/|\/\/[^\n]*|<!--[\s\S]*?-->/g) ?? [];
+    if (comments.some(comment => /\b(cause|bug|fix|repair|TODO)\b/i.test(comment))) errors.push(`${name}: possible cause/fix comment`);
+    if (caseItem.baseline?.cause && content.includes(caseItem.baseline.cause)) errors.push(`${name}: baseline.cause leaked`);
+  }
+  errors.push(...languageErrors(fixture, projectRoot, projectPaths));
+  const browserCheck = join(root, 'tools/evals/browser-checks', `${id}.ts`);
+  if (!existsSync(browserCheck)) errors.push('browser-checks file is missing');
+  return { id, status: errors.length ? 'FAIL' : 'PASS', output: errors.length ? errors.join('\n') : `${projectFiles.length} files; hashes, locale, structure and static rules OK` };
+}
+
+function main() {
+  const args = process.argv.slice(2);
+  const allowPartial = args.includes('--allow-partial');
+  const json = args.includes('--json');
+  const actualIds = existsSync(fixturesRoot) ? readdirSync(fixturesRoot).filter(id => statSync(join(fixturesRoot, id)).isDirectory()).sort() : [];
+  const ids = allowPartial ? actualIds : expectedIds;
+  const findings: Finding[] = [];
+  const missing = expectedIds.filter(id => !actualIds.includes(id));
+  const extra = actualIds.filter(id => !expectedIds.includes(id));
+  if (!allowPartial && missing.length) findings.push({ id: 'dataset', status: 'FAIL', output: `missing IDs: ${missing.join(', ')}` });
+  if (extra.length) findings.push({ id: 'dataset', status: 'FAIL', output: `unexpected IDs: ${extra.join(', ')}` });
+  for (const id of ids) {
+    try { findings.push(checkOne(id)); }
+    catch (error) { findings.push({ id, status: 'FAIL', output: error instanceof Error ? error.message : String(error) }); }
+  }
+  for (const finding of findings) {
+    if (json) process.stdout.write(`${JSON.stringify(finding)}\n`);
+    else process.stdout.write(`${finding.status} ${finding.id}\n${finding.output}\n`);
+  }
+  const failed = findings.filter(finding => finding.status === 'FAIL').length;
+  process.stdout.write(`SUMMARY fixtures=${ids.length} expected=40 failures=${failed} missing=${missing.length}\n`);
+  if (failed || (!allowPartial && missing.length)) process.exitCode = 1;
+}
+
+main();

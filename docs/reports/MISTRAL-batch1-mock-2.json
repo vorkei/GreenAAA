@@ -1,0 +1,48 @@
+{
+  "mode": "mock",
+  "model": "mock-no-op",
+  "generatedAt": "2026-12-27T01:44:01.588Z",
+  "metrics": {
+    "totalCases": 1,
+    "firstPass": {
+      "pass": 0,
+      "total": 1,
+      "rate": 0
+    },
+    "afterRepair": {
+      "pass": 0,
+      "total": 1,
+      "rate": 0
+    },
+    "editWithoutRegression": {
+      "pass": 0,
+      "total": 1,
+      "rate": 0
+    },
+    "failedCases": 1,
+    "notTestedCases": 0,
+    "timedAttempts": 1,
+    "averageMs": 18864,
+    "p50Ms": 18864,
+    "p95Ms": 18864
+  },
+  "attempts": [
+    {
+      "caseId": "edit-1",
+      "kind": "edit",
+      "attempt": 1,
+      "status": "FAIL",
+      "regressionStatus": "PASS",
+      "newFeatureStatus": "FAIL",
+      "durationMs": 18864,
+      "mode": "mock",
+      "output": "build exit=0\n{\"caseId\":\"edit-1\",\"mode\":\"project\",\"typecheck\":\"PASS\",\"build\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"command\":\"tsc --noEmit && vite build (cwd: temporary project copy)\",\"output\":\"$ tsc --noEmit\\n(no output)\\n$ vite build\\nvite v6.4.6 building for production...\\ntransforming...\\n✓ 31 modules transformed.\\nrendering chunks...\\ncomputing gzip size...\\ndist/index.html                   0.41 kB │ gzip:  0.28 kB\\ndist/assets/index-CrAeJUsq.css    2.06 kB │ gzip:  0.94 kB\\ndist/assets/index-TqwZK6Y0.js   145.81 kB │ gzip: 46.99 kB\\n✓ built in 1.18s\"}\nbrowser exit=0\n{\"caseId\":\"edit-1\",\"mode\":\"project\",\"index\":0,\"name\":\"Vyber pracovníka A.\",\"regression\":false,\"actual\":\"FAIL\",\"expected\":\"FAIL\",\"status\":\"PASS\",\"output\":\"locator.selectOption: Timeout 2500ms exceeded.\\nCall log:\\n\\u001b[2m  - waiting for getByTestId('worker-filter')\\u001b[22m\\n\"}\n{\"caseId\":\"edit-1\",\"mode\":\"project\",\"index\":1,\"name\":\"Zruš filter pracovníka.\",\"regression\":false,\"actual\":\"FAIL\",\"expected\":\"FAIL\",\"status\":\"PASS\",\"output\":\"locator.click: Timeout 2500ms exceeded.\\nCall log:\\n\\u001b[2m  - waiting for getByTestId('clear-worker-filter')\\u001b[22m\\n\"}\n{\"caseId\":\"edit-1\",\"mode\":\"project\",\"index\":2,\"name\":\"Skús pridať k A termín o 09:00 cez existujúci formulár.\",\"regression\":true,\"actual\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"output\":\"\"}\nSUMMARY checks=3 expectationFailures=0"
+    }
+  ],
+  "inputs": [
+    {
+      "caseId": "edit-1",
+      "inputSha256": "e8aed601ccbebd3e301442cafcec7973f1e61bc2ed56dc6f7b449cb6b4a746d6"
+    }
+  ]
+}
