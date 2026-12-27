@@ -65,6 +65,25 @@ test('prázdna stránka a pád sú nález, výpadok siete je neoverené', async 
   expect(await check(page, root('<script>setTimeout(()=>{document.getElementById("root").innerHTML="<h1>Hotovo</h1>"},400)</script>'))).toEqual({ status: 'ok', issues: [] });
 });
 
+test('neviditeľný text je prázdna stránka', async ({ page }) => {
+  for (const css of ['opacity:0', 'visibility:hidden', 'position:absolute;width:1px;height:1px;overflow:hidden']) {
+    expect(kinds(await check(page, page_(`<main style="${css}"><h1>Ahoj</h1><p>Text</p></main>`), { settleMs: 300 })), css).toEqual(['empty:']);
+  }
+  expect(await check(page, page_('<main>Iba text bez značky</main>'))).toEqual({ status: 'ok', issues: [] });
+});
+
+test('prvok orezaný rodičom sa hlási aj vtedy, keď je vo výške displeja', async ({ page }) => {
+  const box = (css: string) => page_(`<h1>Objednávka</h1><div class="box"><p>Text</p><button>Odoslať</button></div>`, `.box{height:40px;${css}}button{margin-top:80px}`);
+  expect(kinds(await check(page, box('overflow:clip')))).toEqual(['unreachable:Odoslať']);
+  expect(await check(page, box('overflow:auto'))).toEqual({ status: 'ok', issues: [] });
+  expect(await check(page, box(''))).toEqual({ status: 'ok', issues: [] });
+});
+
+test('zalomený odkaz, skrátený nadpis a neaktívne tlačidlo nie sú chyba', async ({ page }) => {
+  const html = page_(`<h1 class="e">Veľmi dlhý názov projektu, ktorý sa na telefón nezmestí celý</h1><h2><span class="e">Druhý veľmi dlhý názov, ktorý sa tiež nezmestí celý</span></h2><p>Text pred odkazom, aby sa zalomil, <a href="#a">otvor podmienky používania a ochranu osobných údajov</a> a text za ním.</p><button disabled style="pointer-events:none">Uložiť</button>`, '.e{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}');
+  expect(await check(page, html)).toEqual({ status: 'ok', issues: [] });
+});
+
 test('obrázok bez textu nie je prázdna stránka', async ({ page }) => {
   expect(await check(page, page_('<svg width="200" height="200"><circle cx="99" cy="99" r="90"/></svg>'), { settleMs: 300 })).toEqual({ status: 'ok', issues: [] });
 });

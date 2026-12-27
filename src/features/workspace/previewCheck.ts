@@ -46,7 +46,15 @@ function probe(token: string) {
     }
     return true;
   };
-  const hasContent = () => !!document.body && (document.body.innerText.trim().length > 0 || all('img,svg,canvas,video,input,button').some(visible));
+  const textNodes = (element: Element) => {
+    const nodes: Text[] = [], walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      const node = walker.currentNode as Text;
+      if (node.data.trim() && !node.parentElement?.closest('script,style,noscript,template')) nodes.push(node);
+    }
+    return nodes;
+  };
+  const hasContent = () => !!document.body && (all('img,svg,canvas,video,input,button').some(visible) || textNodes(document.body).some(node => visible(node.parentElement!)));
   const labelOf = (element: HTMLElement) =>
     (element.innerText || element.getAttribute('aria-label') || element.getAttribute('placeholder') || element.getAttribute('title') || '').slice(0, 200);
   const coverOf = (element: Element) =>
@@ -55,16 +63,27 @@ function probe(token: string) {
   /** Body, na ktorých má byť prvok vidieť. Nadpis sa meria podľa riadkov textu, jeho prázdne miesto môže patriť inému prvku. */
   const pointsOf = (element: Element, heading: boolean) => {
     if (!heading) {
-      const box = element.getBoundingClientRect();
+      // Odkaz zalomený do viacerých riadkov: stred spoločného obdĺžnika môže byť mimo textu, preto najväčší riadok.
+      const box = Array.from(element.getClientRects()).sort((a, b) => b.width * b.height - a.width * a.height)[0] ?? element.getBoundingClientRect();
       return [[0.5, 0.5], [0.2, 0.5], [0.8, 0.5], [0.5, 0.2], [0.5, 0.8]].map(([x, y]) => [box.left + box.width * x, box.top + box.height * y]);
     }
-    const range = document.createRange();
-    range.selectNodeContents(element);
-    return Array.from(range.getClientRects()).filter(r => r.width > 3 && r.height > 3).slice(0, 6)
+    return textNodes(element).flatMap(node => {
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      return Array.from(range.getClientRects(), rect => {
+        // Skrátený nadpis s tromi bodkami: meria sa iba časť, ktorú má byť vidieť.
+        let { left, right, top, bottom } = rect;
+        for (let parent = node.parentElement; parent && element.contains(parent); parent = parent.parentElement) {
+          if (getComputedStyle(parent).overflow === 'visible') continue;
+          const box = parent.getBoundingClientRect();
+          left = Math.max(left, box.left); right = Math.min(right, box.right); top = Math.max(top, box.top); bottom = Math.min(bottom, box.bottom);
+        }
+        return { left, top, width: right - left, height: bottom - top };
+      });
+    }).filter(r => r.width > 3 && r.height > 3).slice(0, 6)
       .flatMap(r => [0.1, 0.5, 0.9].flatMap(x => [0.25, 0.75].map(y => [r.left + r.width * x, r.top + r.height * y])));
   };
-  const belongs = (element: Element, hit: Element) =>
-    element.contains(hit) || hit.contains(element) || hit.closest('label')?.control === element;
+  const belongs = (element: Element, hit: Element) => element.contains(hit) || hit.closest('label')?.control === element;
 
   const measure = () => {
     if (!hasContent()) return [{ kind: 'empty', label: '' }];
@@ -73,7 +92,7 @@ function probe(token: string) {
     // Pri otvorenom dialógu je zvyšok stránky zakrytý oprávnene.
     const dialog = all('dialog[open],[role=dialog],[role=alertdialog]').filter(visible).at(-1);
     const elements = all('h1,h2,h3,button,a[href],input:not([type=hidden]),select,textarea,[role=tab],[role=button]')
-      .filter(e => (!dialog || dialog.contains(e)) && !e.closest('[aria-hidden=true],[inert]') && visible(e)).slice(0, 150);
+      .filter(e => (!dialog || dialog.contains(e)) && !e.closest('[aria-hidden=true],[inert]') && visible(e) && getComputedStyle(e).pointerEvents !== 'none').slice(0, 150);
     for (const element of elements) {
       const heading = /^H[1-3]$/.test(element.tagName);
       element.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
