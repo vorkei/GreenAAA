@@ -1,0 +1,6 @@
+@import 'tailwindcss' source('../');
+@import '../../src/tokens.css';
+@layer base {
+  :focus-visible { outline: 3px solid var(--k-focus); outline-offset: 2px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
