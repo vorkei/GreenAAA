@@ -12,6 +12,10 @@ import { edit11Broken, edit11Reference, edit11ReferenceAlt } from './solutions/e
 import { edit12Broken, edit12Reference, edit12ReferenceAlt } from './solutions/edit-12';
 import { edit13Broken, edit13Reference, edit13ReferenceAlt } from './solutions/edit-13';
 import { edit15Broken, edit15Reference, edit15ReferenceAlt } from './solutions/edit-15';
+import { edit16Broken, edit16Reference, edit16ReferenceAlt } from './solutions/edit-16';
+import { edit17Broken, edit17Reference, edit17ReferenceAlt } from './solutions/edit-17';
+import { edit18Broken, edit18Reference, edit18ReferenceAlt } from './solutions/edit-18';
+import { edit19Broken, edit19Reference, edit19ReferenceAlt } from './solutions/edit-19';
 import { edit9Broken, edit9Reference, edit9ReferenceAlt, edit9Solutions } from './solutions/edit-9';
 import { edit14Broken, edit14Reference, edit14ReferenceAlt, edit14Solutions } from './solutions/edit-14';
 
@@ -1084,6 +1088,11 @@ export function App() {
   );
 }
 `,
+    reference: edit16Reference,
+    referenceAlt: edit16ReferenceAlt,
+    broken: edit16Broken,
+    expectedProjectSteps: ['FAIL', 'NOT TESTED', 'PASS'],
+    expectedBrokenSteps: ['PASS', 'PASS', 'FAIL'],
   },
   {
     id: 'edit-17',
@@ -1133,6 +1142,11 @@ export function App() {
   );
 }
 `,
+    reference: edit17Reference,
+    referenceAlt: edit17ReferenceAlt,
+    broken: edit17Broken,
+    expectedProjectSteps: ['FAIL', 'NOT TESTED', 'PASS'],
+    expectedBrokenSteps: ['PASS', 'PASS', 'FAIL'],
   },
   {
     id: 'edit-18',
@@ -1177,6 +1191,11 @@ export function App() {
   );
 }
 `,
+    reference: edit18Reference,
+    referenceAlt: edit18ReferenceAlt,
+    broken: edit18Broken,
+    expectedProjectSteps: ['FAIL', 'NOT TESTED', 'PASS'],
+    expectedBrokenSteps: ['PASS', 'PASS', 'FAIL'],
   },
   {
     id: 'edit-19',
@@ -1253,6 +1272,11 @@ export function App() {
   );
 }
 `,
+    reference: edit19Reference,
+    referenceAlt: edit19ReferenceAlt,
+    broken: edit19Broken,
+    expectedProjectSteps: ['FAIL', 'NOT TESTED', 'PASS'],
+    expectedBrokenSteps: ['PASS', 'PASS', 'FAIL'],
   },
   {
     id: 'edit-20',

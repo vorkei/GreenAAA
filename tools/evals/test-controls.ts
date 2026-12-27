@@ -145,6 +145,17 @@ sample('chooseOption checkbox', async page => {
   equal(await page.locator('input').nth(1).isChecked(), false, 'other checkbox unchanged');
 });
 
+sample('chooseOption scoped duplicate buttons', async page => {
+  const ctx = await contextFor(page, `
+    <ul><li><button id="first">Save</button></li><li><button id="second">Save</button></li></ul><output></output>
+    <script>
+      document.querySelector('#first').addEventListener('click', () => { document.querySelector('output').textContent = 'first'; });
+      document.querySelector('#second').addEventListener('click', () => { document.querySelector('output').textContent = 'second'; });
+    </script>`, /save/i);
+  await chooseOption(ctx, /save/i, page.locator('li').nth(1));
+  equal(await page.locator('output').innerText(), 'second', 'scoped choose result');
+});
+
 sample('clearFilter localized All radio', async page => {
   const ctx = await contextFor(page, `
     <fieldset><legend>Worker filter</legend>
@@ -327,6 +338,14 @@ sample('openView and closeView with Escape and without clicking Print', async pa
   await openView(ctx, /Escape panel/);
   await closeView(ctx, /Escape panel/);
   equal(await page.locator('section').evaluate(panel => (panel as HTMLElement).hidden), true, 'Escape close state');
+});
+
+sample('closeView Cancel link', async page => {
+  const ctx = await contextFor(page, `
+    <dialog open aria-label="Preview"><a href="#cancel" id="cancel">Cancel</a></dialog>
+    <script>document.querySelector('#cancel').addEventListener('click', event => { event.preventDefault(); document.querySelector('dialog').close(); });</script>`, /preview/i);
+  await closeView(ctx, /preview/i);
+  equal(await page.locator('dialog').evaluate(dialog => (dialog as HTMLDialogElement).open), false, 'Cancel closes dialog');
 });
 
 sample('openView and closeView popup', async page => {

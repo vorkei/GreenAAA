@@ -142,7 +142,7 @@ const NON_CONTROL_ROLES = new Set([
 ]);
 const DEFAULT_ALL_LABEL = /(?:^|[^a-zà-ž])(?:všetci|všetky|vsetci|vsetky|všichni|všechny|vsichni|vsechny|all)(?=$|[^a-zà-ž])/i;
 const CLEAR_LABEL = /zruš|zrus|zavri.*filter|clear|reset|odstráň.*filter|odstran.*filter|remove.*filter/i;
-const CLOSE_LABEL = /(?:^|[^a-zà-ž])(?:zavrieť|zavriet|zatvoriť|zatvorit|zavřít|zavrit|close|späť|spat|zpět|zpet|back|return)(?=$|[^a-zà-ž])/i;
+const CLOSE_LABEL = /(?:^|[^a-zà-ž])(?:zavrieť|zavriet|zatvoriť|zatvorit|zavřít|zavrit|zrušit|zrusit|close|cancel|späť|spat|zpět|zpet|back|return)(?=$|[^a-zà-ž])/i;
 const PRINT_LABEL = /(?:^|[^a-zà-ž])(?:tlačiť|tlacit|tlač|tlac|tisk|print)(?=$|[^a-zà-ž])/i;
 
 function normalize(value: string): string {
@@ -790,8 +790,8 @@ async function activateOption(ctx: ControlContext, match: OptionCandidate): Prom
   await locator.click();
 }
 
-export async function chooseOption(ctx: ControlContext, option: RegExp | string): Promise<void> {
-  const all = await getCandidates(ctx);
+export async function chooseOption(ctx: ControlContext, option: RegExp | string, scope?: Locator): Promise<void> {
+  const all = await getCandidates(ctx, scope);
   const matches = findOptionMatches(ctx, option, all);
   if (matches.length === 0) await noCandidate(ctx, `chooseOption(${String(option)})`);
   if (matches.length > 1) unrecognized(`chooseOption(${String(option)})`, matches.map(match => match.candidate));

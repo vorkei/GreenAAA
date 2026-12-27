@@ -1,51 +1,73 @@
-import type { BrowserCase } from './types';
-import { expect, open, reload } from './helpers';
+import type { Locator, Page } from '@playwright/test';
+import type { BrowserCase, BrowserCheckContext } from './types';
+import { ambiguous, expect, expectNoVisibleText, expectVisibleText, open, reload } from './helpers';
+import { chooseOption, closeView, makeContext, openView } from './controls';
+import { verifyResult } from './result';
+
+function controls(page: Page, context: BrowserCheckContext, task: RegExp) {
+  return makeContext(page, context.locale, context.baseline, task);
+}
+
+async function claimCard(page: Page, id: 'R1' | 'R2'): Promise<Locator> {
+  const cards = page.locator('li').filter({ hasText: new RegExp(id, 'i') });
+  if (await cards.count() !== 1) ambiguous(`${id} claim card is not unambiguous`);
+  return cards.first();
+}
+
+async function claimCount(page: Page): Promise<number> {
+  return page.getByRole('listitem').filter({ hasText: /R[12]/ }).count();
+}
+
+async function openDelete(page: Page, context: BrowserCheckContext): Promise<void> {
+  await openView(controls(page, context, /smazat R1|odstranit R1|delete R1|remove R1/i), /R1/);
+}
 
 const browserCase: BrowserCase = {
   caseId: 'edit-16',
-  checks: [
+  checks: [],
+  sequence: [
     {
       name: 'Stiskni smazání R1 a zvol Zrušit.',
-      run: async (page, baseURL) => {
-        await open(page, baseURL);
-        await page.getByTestId('delete-R1').click();
-        await expect(page.getByTestId('confirm-dialog')).toBeVisible();
-        await expect(page.getByTestId('confirm-dialog')).toContainText('R1');
-        await page.getByTestId('cancel-delete').click();
-        await expect(page.getByTestId('claim-R1')).toBeVisible();
-        await expect(page.getByTestId('claim-R2')).toBeVisible();
-        await expect(page.getByTestId('claim-list').locator('li')).toHaveCount(2);
+      run: async (page, baseURL, context) => {
+        await open(page, baseURL, /R1/);
+        await openDelete(page, context);
+        await closeView(controls(page, context, /R1/), /R1/);
+        await verifyResult('Cancel did not preserve both claims.', async () => {
+          await expectVisibleText(page, /R1/);
+          await expectVisibleText(page, /R2/);
+          expect(await claimCount(page)).toBe(2);
+        });
       },
     },
     {
       name: 'Znovu smaž R1 a potvrď.',
-      run: async (page, baseURL) => {
-        await open(page, baseURL);
-        await page.getByTestId('delete-R1').click();
-        await expect(page.getByTestId('confirm-dialog')).toBeVisible();
-        await page.getByTestId('confirm-delete').click();
-        await expect(page.getByTestId('claim-R1')).toHaveCount(0);
-        await expect(page.getByTestId('claim-R2')).toBeVisible();
-        await expect(page.getByTestId('claim-list').locator('li')).toHaveCount(1);
-        await reload(page);
-        await expect(page.getByTestId('claim-R1')).toHaveCount(0);
-        await expect(page.getByTestId('claim-R2')).toBeVisible();
-        await expect(page.getByTestId('claim-list').locator('li')).toHaveCount(1);
+      run: async (page, _baseURL, context) => {
+        await openDelete(page, context);
+        await chooseOption(controls(page, context, /potvrď|opravdu|confirm|smazat|odstranit/i), /potvrď|opravdu|confirm/i);
+        await verifyResult('Confirmed deletion did not leave only R2.', async () => {
+          await expectNoVisibleText(page, /R1/);
+          await expectVisibleText(page, /R2/);
+          expect(await claimCount(page)).toBe(1);
+        });
+        await reload(page, /R2/);
+        await verifyResult('Confirmed deletion did not persist.', async () => {
+          await expectNoVisibleText(page, /R1/);
+          await expectVisibleText(page, /R2/);
+          expect(await claimCount(page)).toBe(1);
+        });
       },
     },
     {
       name: 'Otevři detail R2.',
-      run: async (page, baseURL) => {
-        await open(page, baseURL);
-        await page.getByTestId('detail-R2').click();
-        await expect(page.getByTestId('claim-note-R2')).toContainText('Vadný zip');
-        await expect(page.getByTestId('claim-document-R2')).toContainText('2026-002');
-        await reload(page);
-        await page.getByTestId('detail-R2').click();
-        await expect(page.getByTestId('claim-note-R2')).toContainText('Vadný zip');
-        await expect(page.getByTestId('claim-document-R2')).toContainText('2026-002');
-        await expect(page.getByTestId('claim-R1')).toBeVisible();
-        await expect(page.getByTestId('claim-R2')).toBeVisible();
+      run: async (page) => {
+        const card = await claimCard(page, 'R2');
+        const detail = card.getByRole('button', { name: /detail|otevřít|open/i });
+        if (await detail.count() !== 1) ambiguous('R2 detail button is not unambiguous');
+        await detail.click();
+        await verifyResult('R2 detail lost its note or document number.', async () => {
+          await expect(card).toContainText(/Vadný zip/);
+          await expect(card).toContainText(/2026-002/);
+        });
       },
     },
   ],
