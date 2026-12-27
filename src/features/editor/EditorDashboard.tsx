@@ -7,6 +7,7 @@ import { withoutExternalScripts } from '../../lib/vfs';
 import { usePreviewStorage } from '../workspace/usePreviewStorage';
 import {BuildRepairAction} from '../workspace/BuildRepairAction';
 import { ExportDialog } from '../export/ExportDialog';
+import { useFileDraft } from './useFileDraft';
 const TemplateGallery = lazy(() => import('../templates/TemplateGallery').then(module => ({ default: module.TemplateGallery })));
 
 /* /editor dashboard — port 1:1 štruktúry; core flow: preview, súbory, história (M1 rozsah);
@@ -77,24 +78,22 @@ export function EditorDashboard() {
   /* Unified cez store — rovnaký konektor ako TopBar/ConnectionPanel/Workspace. */
   const toggleGitHubConnection = () => st.toggleGitHubConnection();
 
-  const activeFile = files.find(f => f.name === st.edFile) || files[0];
+  const draft = useFileDraft(st, files);
+  /* Rozpísaný text patrí iba súboru, v ktorom vznikol. Kým existuje, karta Súbory ho vždy ukáže. */
+  const draftOf = (name: string | undefined) => draft.dirty.find(tab => tab.name === name);
+  const activeFile = files.find(f => f.name === st.edFile) ?? files.find(f => draftOf(f.name)) ?? files[0];
+  const editing = !st.viewing && !!activeFile && (st.edEditing || !!draftOf(activeFile.name));
   const filteredProjects = st.snapshots.filter(s => s.prompt.toLowerCase().includes(search.toLowerCase()));
 
-  const edSave = () => {
-    const ta = document.getElementById('edCodeTa') as HTMLTextAreaElement | null;
-    if (ta) void st.saveEdFile(ta.value);
-    else if (activeFile) void st.saveEdFile(activeFile.content);
-  };
+  useEffect(() => () => useStore.setState({ edEditing: false }), []);
 
-  /* Rozpísaný text patrí iba súboru, v ktorom vznikol. Pri prepnutí sa nesmie stratiť ani prejsť do iného. */
   const openFile = (name: string) => {
-    const ta = document.getElementById('edCodeTa') as HTMLTextAreaElement | null;
-    if (st.edEditing && ta && activeFile && activeFile.name !== name && ta.value !== activeFile.content.replace(/\r\n?/g, '\n')) {
+    if (activeFile && activeFile.name !== name && draftOf(activeFile.name) && !draftOf(name)) {
       st.toast('Najprv ulož alebo zruš zmeny v súbore ' + activeFile.name + '.', 'warn');
       return;
     }
     st.setEdFile(name);
-    st.startEdEditing();
+    if (!st.viewing) st.startEdEditing();
   };
 
   return (
@@ -160,7 +159,7 @@ export function EditorDashboard() {
             <button className="ed-act primary" id="edPublishBtn" onClick={st.publish}>Publish</button>
             {/* M4 Export: ZIP + GitHub + Cloud Deploy */}
             <button className="ed-act" id="edZipExportBtn" onClick={() => void st.exportToZip()}> Download ZIP</button>
-            <button className="ed-act" id="edGitHubExportBtn" onClick={() => setExportOpen(true)}> Export & Deploy</button>
+            <button className="ed-act" id="edGitHubExportBtn" onClick={() => { if (draft.dirty.length) st.toast('Najprv ulož alebo zruš koncept kódu.', 'warn'); else setExportOpen(true); }}> Export & Deploy</button>
           </div>
         </div>
         <div className="ed-tabs" id="edTabs">
@@ -209,7 +208,7 @@ export function EditorDashboard() {
                   {files.map(f => (
                     <button key={f.name} className={'ed-fileitem' + (activeFile?.name === f.name ? ' active' : '')}
                       onClick={() => openFile(f.name)}>
-                      <span className="fi-nm">{f.name}</span>{f.modified ? <span className="mod">M</span> : null}
+                      <span className="fi-nm">{f.name}</span>{draftOf(f.name) ? <span className="mod" role="img" aria-label="Neuložený koncept">●</span> : f.modified ? <span className="mod">M</span> : null}
                     </button>
                   ))}
                 </div>
@@ -217,18 +216,21 @@ export function EditorDashboard() {
                   <div className="ed-code-head">
                     <b id="edCodeFile">{activeFile?.name || 'index.html'}</b>
                     <span id="edFileMeta">{activeFile ? activeFile.content.split('\n').length + ' riadkov · ' + (activeFile.content.length / 1024).toFixed(1) + ' kB' : '—'}</span>
-                    {st.edEditing ? (
+                    {editing ? (
                       <>
-                        <button className="ed-code-btn" id="edFileSave" onClick={edSave}>💾 Uložiť (Ctrl+Enter)</button>
-                        <button className="ed-code-btn" onClick={() => st.setEdTab(st.edTab)}>Zrušiť</button>
+                        <button className="ed-code-btn" id="edFileSave" disabled={!draft.ready || draft.stale} onClick={() => void draft.save()}>💾 Uložiť (Ctrl+Enter)</button>
+                        <button className="ed-code-btn" onClick={() => { draft.discard(activeFile?.name); st.setEdTab(st.edTab); }}>Zrušiť</button>
                       </>
                     ) : (
-                      <button className="ed-code-btn" id="edFileEdit" onClick={st.startEdEditing}>Upraviť</button>
+                      <button className="ed-code-btn" id="edFileEdit" onClick={() => st.viewing ? st.toast('Staršia verzia je iba na čítanie. Najprv ju obnov.', 'warn') : st.startEdEditing()}>Upraviť</button>
                     )}
                   </div>
-                  {st.edEditing ? (
-                    <textarea key={(snap?.id ?? '') + ':' + (activeFile?.name ?? '')} id="edCodeTa" aria-label={'Úprava ' + (activeFile?.name ?? 'súboru')} defaultValue={activeFile?.content || ''}
-                      onKeyDown={e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter'){ e.preventDefault(); edSave(); } }}
+                  {draft.stale && <div role="alert" className="cp-feedback">Súbory sa medzitým zmenili. Koncept je tu iba na skopírovanie. <button onClick={() => draft.discard()}>Zahodiť a otvoriť aktuálne súbory</button></div>}
+                  {draft.error && <p role="alert" className="cp-feedback">{draft.error}</p>}
+                  {editing ? (
+                    <textarea key={(snap?.id ?? '') + ':' + (activeFile?.name ?? '')} id="edCodeTa" aria-label={'Úprava ' + (activeFile?.name ?? 'súboru')} readOnly={!draft.ready || draft.stale}
+                      value={draftOf(activeFile?.name)?.draft ?? activeFile?.content ?? ''} onChange={e => { if (activeFile) draft.edit(activeFile.name, e.target.value); }}
+                      onKeyDown={e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter'){ e.preventDefault(); void draft.save(); } }}
                       style={{ flex: 1, width: '100%', background: 'var(--bg-app)', color: 'var(--text)', border: 'none', padding: '12px', fontFamily: 'var(--mono)', fontSize: '12px', resize: 'none' }} />
                   ) : (
                     <div className="ed-code-view" id="edCodeView" style={{ overflow: 'auto', flex: 1, padding: '10px 0' }}>

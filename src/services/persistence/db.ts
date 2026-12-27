@@ -306,6 +306,20 @@ export async function loadMeta<T>(key: string, name = databaseName): Promise<T |
   return m ? (m.value as T) : null;
 }
 
+export async function listMeta(prefix: string, name = databaseName): Promise<StoredMeta[]> {
+  return guarded(tx(['meta'], 'readonly', t =>
+    rq(t.objectStore('meta').getAll(IDBKeyRange.bound(prefix, prefix + '\uffff')) as IDBRequest<StoredMeta[]>), name));
+}
+
+/** Deletes and writes in one transaction, so moving a record can never lose it. */
+export async function replaceMeta(remove: string[], put: StoredMeta | null, name = databaseName): Promise<void> {
+  await guarded(tx(['meta'], 'readwrite', t => {
+    const store = t.objectStore('meta');
+    for (const key of remove) store.delete(key);
+    if (put) store.put(put);
+  }, name));
+}
+
 /* ---------- agent job cache (Agent 2) ---------- */
 
 export async function saveJobCache(record: StoredJobCache, name = databaseName): Promise<void> {
