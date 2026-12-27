@@ -31,6 +31,10 @@ for (const width of [390, 1024, 1280]) {
       const rect = await bar.boundingBox();
       expect(rect!.y + rect!.height).toBeLessThanOrEqual((await nav.boundingBox())!.y + 0.5);
       await page.screenshot({path:info.outputPath(mode+'-'+width+'.png')});
+      if (process.env.GITHUB_EVENT_NAME === 'pull_request') {
+        const data = (await page.screenshot({clip:{x:0,y:0,width,height:260},type:'jpeg',quality:60})).toString('base64');
+        for (let i=0;i<data.length;i+=2000) console.log('SHOT-'+width+'-'+mode+'-'+i+'='+data.slice(i,i+2000));
+      }
       if (mobile) {
         await page.locator('[data-view="chat"]').click();
         await page.locator('[data-view="canvas"]').click();
