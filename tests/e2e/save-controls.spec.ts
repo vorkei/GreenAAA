@@ -26,7 +26,7 @@ for (const width of [390, 1024, 1280]) {
       },mode);
       const bar = page.locator('.save-indicator.expanded');
       await expect(bar).toBeVisible();
-      const mobile = await page.locator('[data-view="chat"]').isVisible();
+      const mobile = await page.locator('.mtabs button[data-view="chat"]').isVisible();
       const nav = page.locator(mobile ? '.mtabs' : '.canvas-tabs');
       const rect = await bar.boundingBox();
       expect(rect!.y + rect!.height).toBeLessThanOrEqual((await nav.boundingBox())!.y + 0.5);
@@ -36,15 +36,15 @@ for (const width of [390, 1024, 1280]) {
         for (let i=0;i<data.length;i+=2000) console.log('SHOT-'+width+'-'+mode+'-'+i+'='+data.slice(i,i+2000));
       }
       if (mobile) {
-        await page.locator('[data-view="chat"]').click();
-        await page.locator('[data-view="canvas"]').click();
+        await page.locator('.mtabs button[data-view="chat"]').click();
+        await page.locator('.mtabs button[data-view="canvas"]').click();
       }
       for (const tab of ['preview','raw','console','diff']) {
-        const button = page.locator('[data-tab="'+tab+'"]');
+        const button = page.locator('.ct-tabs button[data-tab="'+tab+'"]');
         await button.click({timeout:5000});
         await expect(button).toHaveClass(/active/);
       }
-      if (mobile) await page.locator('[data-view="chat"]').click();
+      if (mobile) await page.locator('.mtabs button[data-view="chat"]').click();
       else await page.locator('#promptInput').click();
     });
   }
@@ -68,4 +68,42 @@ test('conflict offers explicit discard, copy or cancel and keeps chat', async ({
   await dialog.getByText('Načítať a zahodiť').click();
   await expect(load).toHaveCount(0);
   await expect(page.locator('#promptInput')).toHaveValue('Môj ďalší krok');
+});
+
+test('quota preserves title and chat with a single warning for ten keystrokes', async ({page}) => {
+  await workspace(page);
+  await page.evaluate(() => {
+    const store = window.__forgeStore;
+    const source = store.getState().snapshots[0];
+    const snapshots = Array.from({length:15}, (_,i) => ({
+      ...source, id:i ? 'large-'+i : source.id, html:'a'.repeat(190000),
+    }));
+    localStorage.setItem('test-fill','x'.repeat(3500000));
+    store.setState({snapshots,saveStatus:'error',projectTitle:'Rozpracovaný projekt'});
+  });
+  await page.locator('#promptInput').pressSequentially('1234567890');
+  await expect(page.locator('.toast').filter({hasText:'Záloha obsahuje iba'})).toHaveCount(1);
+  await page.reload();
+  await page.getByRole('button',{name:'Obnoviť',exact:true}).click();
+  await expect(page.locator('#promptInput')).toHaveValue('1234567890');
+  await expect(page.locator('#sessionTitle')).toHaveText('Rozpracovaný projekt');
+});
+
+test('two tabs load the newer title and keep the older tab’s message', async ({page,context}) => {
+  await workspace(page);
+  const other = await context.newPage();
+  await other.goto(page.url());
+  await expect(other.locator('#promptInput')).toBeVisible();
+  for (const [tab,title] of [[page,'Novšia verzia'],[other,'Moja verzia']] as const) {
+    await tab.evaluate(async title => {
+      const store = window.__forgeStore;
+      store.getState().setTitle(title);
+      await store.getState().persistNow();
+    },title);
+  }
+  await other.locator('#promptInput').fill('Pokračuj tu');
+  await other.getByRole('button',{name:'Načítať novšiu'}).click();
+  await other.getByRole('button',{name:'Načítať a zahodiť'}).click();
+  await expect(other.locator('#sessionTitle')).toHaveText('Novšia verzia');
+  await expect(other.locator('#promptInput')).toHaveValue('Pokračuj tu');
 });
