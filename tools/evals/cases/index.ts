@@ -11,5 +11,12 @@ import repair8 from './repair-8';
 import repair9 from './repair-9';
 import repair10 from './repair-10';
 import repair11 from './repair-11';
+import repair12 from './repair-12';
+import repair13 from './repair-13';
+import repair14 from './repair-14';
+import repair15 from './repair-15';
 
-export const newCases: FixtureDefinition[] = [edit23, edit24, edit25, repair3, repair4, repair5, repair6, repair7, repair8, repair9, repair10, repair11];
+export const newCases: FixtureDefinition[] = [
+  edit23, edit24, edit25,
+  repair3, repair4, repair5, repair6, repair7, repair8, repair9, repair10, repair11, repair12, repair13, repair14, repair15,
+];
