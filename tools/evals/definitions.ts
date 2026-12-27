@@ -19,6 +19,8 @@ import { edit19Broken, edit19Reference, edit19ReferenceAlt } from './solutions/e
 import { edit20Broken, edit20Reference, edit20ReferenceAlt } from './solutions/edit-20';
 import { edit21Broken, edit21Reference, edit21ReferenceAlt } from './solutions/edit-21';
 import { edit22Broken, edit22Reference, edit22ReferenceAlt } from './solutions/edit-22';
+import { repair1Broken, repair1ReferenceAlt } from './solutions/repair-1';
+import { repair2Broken, repair2ReferenceAlt } from './solutions/repair-2';
 import { edit9Broken, edit9Reference, edit9ReferenceAlt, edit9Solutions } from './solutions/edit-9';
 import { edit14Broken, edit14Reference, edit14ReferenceAlt, edit14Solutions } from './solutions/edit-14';
 
@@ -149,8 +151,12 @@ export function App() {
     reference: {
       'src/App.tsx': `import { AppHeader } from './components/AppHeader.tsx';\nimport { initialCount } from './data.ts';\nimport { useCounter } from '../hooks/index.ts';\n\nexport function App() {\n  const [value, add, remove] = useCounter();\n  return (\n    <main className="app" data-testid="app-ready">\n      <AppHeader title="Počítadlo" />\n      <section className="panel">\n        <p className="metric" data-testid="counter-value">{value}</p>\n        <p className="muted">Začíname na {initialCount}.</p>\n        <div className="row"><button data-testid="counter-add" type="button" onClick={add}>Pridať</button><button data-testid="counter-remove" className="secondary" type="button" onClick={remove}>Odobrať</button></div>\n      </section>\n    </main>\n  );\n}\n`,
     },
+    referenceAlt: repair1ReferenceAlt,
+    broken: repair1Broken,
     expectedProjectBuild: 'FAIL',
-    expectedProjectFailures: [0, 1, 2],
+    expectedProjectFailures: [0, 2],
+    expectedProjectSteps: ['FAIL', 'NOT TESTED', 'FAIL'],
+    expectedBrokenSteps: ['PASS', 'PASS', 'FAIL'],
   },
   {
     id: 'repair-2',
@@ -167,7 +173,11 @@ export function App() {
     reference: {
       'src/useTimer.ts': `import { useEffect, useState } from 'react';\nimport { initialTimer } from './data';\nimport type { TimerSnapshot } from './types';\n\nconst KEY = 'eval-repair-2-timer';\n\nfunction readTimer(): TimerSnapshot {\n  try {\n    const raw = window.localStorage.getItem(KEY);\n    return raw === null ? initialTimer : { ...initialTimer, ...JSON.parse(raw) as TimerSnapshot };\n  } catch { return initialTimer; }\n}\n\nexport function useTimer() {\n  const [state, setState] = useState<TimerSnapshot>(readTimer);\n  useEffect(() => {\n    try { window.localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* unavailable storage */ }\n  }, [state]);\n  useEffect(() => {\n    if (!state.running || state.deadline === null) return;\n    const tick = () => setState(current => {\n      if (!current.running || current.deadline === null) return current;\n      const remaining = Math.max(0, Math.ceil((current.deadline - Date.now()) / 1000));\n      if (remaining === 0) return { ...current, remaining: 0, completed: current.completed + 1, running: false, deadline: null };\n      return remaining === current.remaining ? current : { ...current, remaining };\n    });\n    const id = window.setInterval(tick, 250);\n    tick();\n    return () => window.clearInterval(id);\n  }, [state.running, state.deadline]);\n  const start = () => setState(current => {\n    if (current.running) return current;\n    const remaining = current.remaining === 0 ? 60 : current.remaining;\n    return { ...current, remaining, running: true, deadline: Date.now() + remaining * 1000 };\n  });\n  const pause = () => setState(current => {\n    if (!current.running || current.deadline === null) return { ...current, running: false, deadline: null };\n    return { ...current, remaining: Math.max(0, Math.ceil((current.deadline - Date.now()) / 1000)), running: false, deadline: null };\n  });\n  const reset = () => setState({ ...initialTimer });\n  return { state, start, pause, reset };\n}\n`,
     },
-    expectedProjectFailures: [0, 1],
+    referenceAlt: repair2ReferenceAlt,
+    broken: repair2Broken,
+    expectedProjectFailures: [0],
+    expectedProjectSteps: ['FAIL', 'NOT TESTED', 'PASS'],
+    expectedBrokenSteps: ['PASS', 'PASS', 'FAIL'],
   },
   {
     id: 'edit-3',

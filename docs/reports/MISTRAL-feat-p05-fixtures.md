@@ -1,10 +1,10 @@
 # [MISTRAL] feat/p05-fixtures
 
-Základ `317cddefc1aabc92c1af759636fb3918b9fa9912`; worktree `../mistral-p05`. Predchádzajúce push: `36e2daba8aac6a0a00ca1c529c9886824be189a2` (WIP), `8072ad17210d18f5b00d67a85fecbb89de598d68` (vzor), `bb0527eec8ce3c476e2d368ad44205aabf8acf21` (edit-2…5), `41ab71882143f502c5ba4cf651d8a417386752e5` (edit-6/7/8/10), `7d96f0fcde700e85ac4ca460c4467166e6bb997d` (edit-11/12/13/15) a `57fbbc0` (WIP edit-16…19) a `980690c` (edit-16…19). SHA tejto dávky bude v git log a v zápise na #15.
+Základ `317cddefc1aabc92c1af759636fb3918b9fa9912`; worktree `../mistral-p05`. Predchádzajúce push: `36e2daba8aac6a0a00ca1c529c9886824be189a2` (WIP), `8072ad17210d18f5b00d67a85fecbb89de598d68` (vzor), `bb0527eec8ce3c476e2d368ad44205aabf8acf21` (edit-2…5), `41ab71882143f502c5ba4cf651d8a417386752e5` (edit-6/7/8/10), `7d96f0fcde700e85ac4ca460c4467166e6bb997d` (edit-11/12/13/15) a `57fbbc0` (WIP edit-16…19), `980690c` (edit-16…19) a `7fe93f8` (edit-20…22). SHA finálnej dávky bude v git log a v zápise na #15.
 
-## Výsledok: spoločná knižnica a všetkých 22 EDIT prípadov PASS
+## Výsledok: spoločná knižnica a všetkých 24 existujúcich appiek PASS
 
-**Spoľahlivo namerané je zatiaľ 22/24 existujúcich appiek; zostávajú repair-1/2.** Doterajšie staré PASS dokazovalo iba chýbanie funkcie, nie správnosť testu; staré `MISTRAL-vzor-*.txt` logy nie sú dôkazom podľa nových pravidiel.
+**Spoľahlivo namerané je 24/24 existujúcich appiek (22 EDIT + 2 REPAIR). Chýbajúcich 16 nových appiek z pôvodných 40 zostáva STOP/NOT TESTED.** Doterajšie staré PASS dokazovalo iba chýbanie funkcie, nie správnosť testu; staré `MISTRAL-vzor-*.txt` logy nie sú dôkazom podľa nových pravidiel.
 
 ### Spoločná knižnica a výsledkový model
 
@@ -15,10 +15,11 @@ Základ `317cddefc1aabc92c1af759636fb3918b9fa9912`; worktree `../mistral-p05`. P
 
 | Kontrola | Stav | Príkaz a skutočný výstup |
 |---|---|---|
-| Playwright ukážky knižnice | PASS | `tsx tools/evals/test-controls.ts` → `PASS count=33/33`, exit 0; finálny log `MISTRAL-batch-16-19-controls-final.txt` |
-| Unit evals | PASS | `vitest run tests/unit/evals --reporter=verbose` → 4 files, 16 tests passed; `MISTRAL-controls-unit-final.txt` |
-| Typecheck | PASS | `npm run typecheck` a strict `tsc` nad `tools/evals` → exit 0; `MISTRAL-controls-typecheck-final.txt` |
-| Lint | PASS | `eslint tools/evals tests/unit/evals eslint.config.js` → exit 0, bez výstupu; `MISTRAL-controls-lint-final.txt` |
+| Playwright ukážky knižnice | PASS | `tsx tools/evals/test-controls.ts` → `PASS count=33/33`, exit 0; `MISTRAL-final-controls-24.txt` |
+| Unit evals | PASS | `vitest run tests/unit/evals --reporter=verbose` → 4 files, 16 tests passed; `MISTRAL-final-unit-24.txt` |
+| Typecheck | PASS | `npm run typecheck` a strict `tsc` nad zmenenými eval modulmi → exit 0; `MISTRAL-final-typecheck-24.txt` |
+| Lint | PASS | `eslint tools/evals tests/unit/evals eslint.config.js` → exit 0, bez výstupu; `MISTRAL-final-lint-24.txt` |
+| Statický guard existujúceho rozsahu | PASS | `tsx tools/evals/check-fixtures.ts --allow-partial` → 24 PASS, `failures=0 missing=16`, exit 0; `MISTRAL-final-guard-24.txt` |
 | Vzorový statický guard | PASS pre 3 vzory; FAIL pre vtedajší zvyšok | `tsx tools/evals/check-fixtures.ts --allow-partial` → edit-1/9/14 PASS; 21 ostatných FAIL; exit 1; `MISTRAL-guard-controls.txt` |
 | Mock a privacy | PASS | `tsx tools/evals/run-evals.ts --mode=mock --case=edit-1` → exit 0, `failedCases=1`, `notTestedCases=0`, `blockedCases=0`; no-op model teda nie je označený za úspešnú AI; `MISTRAL-controls-mock.txt` |
 
@@ -100,13 +101,22 @@ Generovanie všetkých štyroch fixture prebehlo na prvý pokus (`MISTRAL-batch-
 
 Edit-20 potreboval tri pokusy: najprv sa medzi množstvá zarátali texty option/radio bez čísla, potom mal broken predčasne failovať aj v novom kroku. Edit-21 potreboval tri pokusy: `hasText` používa `textContent` bez medzier medzi labelmi, preto trailing word boundary nesedel. Edit-22 prešiel na prvý pokus. Finálny project/strict eval typecheck a lint majú exit 0; logy `MISTRAL-batch-20-22-*-final.txt`. Guard `MISTRAL-batch-20-22-guard-final.txt` hlási 22 PASS a iba repair-1/2 FAIL.
 
+### Dávka repair-1/2 a oprava runnera
+
+| Prípad | Build | Finálny browser výsledok | Konkrétny dôkaz |
+|---|---|---|---|
+| repair-1 | project očakávane FAIL (`Could not resolve ../hooks`); reference/reference-alt/broken PASS | 12 kontrol: pass=8 fail=3 notTested=1; expectationFailures=0 unjustifiedFailures=0 blocked=0; 1. formálny beh | project FAIL s HTTP 500 a prázdnym obsahom; závislý krok NOT TESTED; fresh regresia FAIL; importová aj resolverová oprava všetko PASS; broken Odobrať dá 3 namiesto 1 |
+| repair-2 | 4/4 PASS | 12 kontrol: pass=9 fail=2 notTested=1; expectationFailures=0 unjustifiedFailures=0 blocked=0; 1. beh | project po spánku 54 s/0 blokov = FAIL; deadline reference aj timeout+1 s alt 0 s/1 blok aj po reload; pauza 50 s stabilná; broken pauza 60 s = FAIL |
+
+Prvý probe repair-1 (`MISTRAL-repair-1-browser-probe.txt`) správne odhalil harness problém: prázdny project zablokoval aj reference (`blocked=6`). Runner preto pre režim `project` s očakávaným `projectBuild=FAIL` povolí prázdnu stránku; server/prehliadačové chyby sú naďalej BLOCKED a kontrola musí vyhodiť konkrétny `RESULT MISMATCH`. Finálny beh už má `blocked=0`. Obe repair dávky prešli na prvý formálny pokus.
+
 ## FAIL / NOT TESTED / BLOCKED / STOP
 
-- **FAIL (statický guard):** repair-1/2; staré kontroly používajú cudzie testid. Podrobnosti v `MISTRAL-batch-20-22-guard-final.txt`.
-- **NOT TESTED (nové meranie):** repair-1/2.
-- **BLOCKED:** žiadny v finálnych behach (`blocked=0`).
+- **FAIL v finálnom guards:** žiadny; `MISTRAL-final-guard-24.txt` má 24 PASS a `failures=0`.
+- **NOT TESTED:** chýbajúcich 16 prípadov do pôvodných 40 (edit-23…25 a repair-3…15) nemá fixture; nové appky sú STOP. Celé `npm test` nebolo spustené, bežali iba vlastné `tests/unit/evals` a cielené build/browser matrix.
+- **BLOCKED:** žiadny vo finálnych behach (`blocked=0`). Historický repair-1 probe bol BLOCKED pre harness a je opravený, nie je finálnym výsledkom appky.
 - Nové appky: STOP. P06: STOP. Merge, deploy, SSH, server, `.env`, platená AI, force push a zmena `cases.json`: nevykonané.
 
 ## Ďalší krok
 
-Commit/push tejto dávky a krátky `[MISTRAL]` zápis na #15. Dokončiť repair-1/2 cez viditeľné ovládanie, skutočný deadline čas a overenie pôvodnej chyby aj opravy, max 3 pokusy na prípad. Cieľom je 24 spoľahlivých meraní, nie rýchly počet 40.
+Commit/push finálnej dávky a krátky `[MISTRAL]` zápis na #15 so skutočným rozsahom 24/24. Nezačinať P06 ani dopĺňať nové appky bez nového zadania. Prípadný PR musí uvádzať 24 existujúcich prípadov, nie nepravdivých 40.

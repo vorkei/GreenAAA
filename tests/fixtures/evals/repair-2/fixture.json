@@ -13,9 +13,42 @@
     "projectBrowser": "FAIL",
     "referenceBrowser": "PASS",
     "projectFailures": [
-      0,
-      1
-    ]
+      0
+    ],
+    "modes": {
+      "project": {
+        "build": "PASS",
+        "steps": [
+          "FAIL",
+          "NOT TESTED",
+          "PASS"
+        ]
+      },
+      "reference": {
+        "build": "PASS",
+        "steps": [
+          "PASS",
+          "PASS",
+          "PASS"
+        ]
+      },
+      "reference-alt": {
+        "build": "PASS",
+        "steps": [
+          "PASS",
+          "PASS",
+          "PASS"
+        ]
+      },
+      "broken": {
+        "build": "PASS",
+        "steps": [
+          "PASS",
+          "PASS",
+          "FAIL"
+        ]
+      }
+    }
   },
   "files": [
     {
@@ -77,12 +110,36 @@
         "path": "src/useTimer.ts",
         "sha256": "8d2a905f63c14496a6a407877ae6398ddc9bd7a8c439b27d16ba354d45f16780"
       }
+    ],
+    "reference-alt": [
+      {
+        "path": "src/useTimer.ts",
+        "sha256": "d4f3d2f788ff8d717f49c1ef89a93805aba0c19b6a5dfcd7f70b8e144d3a8016"
+      }
+    ],
+    "broken": [
+      {
+        "path": "src/useTimer.ts",
+        "sha256": "79b3a80d71fea449e87c346c47e97cb249f597fc88ca42f39d4fdb20cca6596f"
+      }
     ]
   },
   "referenceFiles": [
     {
       "path": "src/useTimer.ts",
       "sha256": "8d2a905f63c14496a6a407877ae6398ddc9bd7a8c439b27d16ba354d45f16780"
+    }
+  ],
+  "referenceAltFiles": [
+    {
+      "path": "src/useTimer.ts",
+      "sha256": "d4f3d2f788ff8d717f49c1ef89a93805aba0c19b6a5dfcd7f70b8e144d3a8016"
+    }
+  ],
+  "brokenFiles": [
+    {
+      "path": "src/useTimer.ts",
+      "sha256": "79b3a80d71fea449e87c346c47e97cb249f597fc88ca42f39d4fdb20cca6596f"
     }
   ]
 }

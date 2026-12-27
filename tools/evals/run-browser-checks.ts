@@ -24,6 +24,7 @@ type Fixture = {
   kind: 'edit' | 'repair';
   locale: Locale;
   expected: {
+    projectBuild?: 'PASS' | 'FAIL';
     projectFailures?: number[];
     modes?: Record<string, ModeExpectation>;
   };
@@ -145,13 +146,13 @@ async function startFixtureServer(id: string, mode: BrowserMode, modules: string
   }
 }
 
-async function openReadyPage(browser: Browser, baseURL: string): Promise<{ context: BrowserContext; page: Page }> {
+async function openReadyPage(browser: Browser, baseURL: string, allowEmpty = false): Promise<{ context: BrowserContext; page: Page }> {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
   try {
     const page = await context.newPage();
     page.setDefaultTimeout(2500);
     await page.goto(baseURL, { waitUntil: 'domcontentloaded' });
-    await page.waitForFunction(() => Boolean(document.body?.innerText.trim()), undefined, { timeout: 5000 });
+    if (!allowEmpty) await page.waitForFunction(() => Boolean(document.body?.innerText.trim()), undefined, { timeout: 5000 });
     await page.evaluate(() => new Promise<void>(resolveFrame => requestAnimationFrame(() => requestAnimationFrame(() => resolveFrame()))));
     return { context, page };
   } catch (error) {
@@ -160,11 +161,11 @@ async function openReadyPage(browser: Browser, baseURL: string): Promise<{ conte
   }
 }
 
-async function captureBaseline(browser: Browser, id: string, modules: string): Promise<ControlSnapshot> {
+async function captureBaseline(browser: Browser, id: string, modules: string, allowEmpty = false): Promise<ControlSnapshot> {
   const server = await startFixtureServer(id, 'project', modules);
   let opened: { context: BrowserContext; page: Page } | undefined;
   try {
-    opened = await openReadyPage(browser, server.baseURL);
+    opened = await openReadyPage(browser, server.baseURL, allowEmpty);
     return await captureControls(opened.page);
   } finally {
     if (opened) await opened.context.close().catch(() => undefined);
@@ -263,7 +264,7 @@ async function pageSnapshot(page: Page | undefined): Promise<string> {
   try { return (await visibleText(page)).slice(0, 800); } catch { return ''; }
 }
 
-async function runSequence(browser: Browser, loaded: LoadedCase, mode: BrowserMode, baseURL: string, baseline: ControlSnapshot): Promise<CheckResult[]> {
+async function runSequence(browser: Browser, loaded: LoadedCase, mode: BrowserMode, baseURL: string, baseline: ControlSnapshot, allowEmpty: boolean): Promise<CheckResult[]> {
   const results: CheckResult[] = [];
   let shared: { context: BrowserContext; page: Page } | undefined;
   let dependencyBlocked = false;
@@ -287,9 +288,9 @@ async function runSequence(browser: Browser, loaded: LoadedCase, mode: BrowserMo
 
       let opened: { context: BrowserContext; page: Page } | undefined;
       try {
-        if (fresh) opened = await openReadyPage(browser, baseURL);
+        if (fresh) opened = await openReadyPage(browser, baseURL, allowEmpty);
         else {
-          if (!shared) shared = await openReadyPage(browser, baseURL);
+          if (!shared) shared = await openReadyPage(browser, baseURL, allowEmpty);
           opened = shared;
         }
         const executed = await executeCheck(opened.page, check, baseURL, checkContext);
@@ -310,13 +311,13 @@ async function runSequence(browser: Browser, loaded: LoadedCase, mode: BrowserMo
   return results;
 }
 
-async function runLegacy(browser: Browser, loaded: LoadedCase, mode: BrowserMode, baseURL: string, baseline: ControlSnapshot): Promise<CheckResult[]> {
+async function runLegacy(browser: Browser, loaded: LoadedCase, mode: BrowserMode, baseURL: string, baseline: ControlSnapshot, allowEmpty: boolean): Promise<CheckResult[]> {
   const results: CheckResult[] = [];
   const checkContext: BrowserCheckContext = { mode, locale: loaded.fixture.locale, baseline };
   for (let index = 0; index < loaded.checks.length; index += 1) {
     let opened: { context: BrowserContext; page: Page } | undefined;
     try {
-      opened = await openReadyPage(browser, baseURL);
+      opened = await openReadyPage(browser, baseURL, allowEmpty);
       const executed = await executeCheck(opened.page, loaded.checks[index], baseURL, checkContext);
       results.push(resultRecord(loaded, mode, index, executed.actual, executed.output, await pageSnapshot(opened.page)));
     } catch (error) {
@@ -335,9 +336,10 @@ async function runMode(browser: Browser, loaded: LoadedCase, mode: BrowserMode, 
   }
   const server = await startFixtureServer(loaded.id, mode, modules);
   try {
+    const allowEmpty = mode === 'project' && loaded.fixture.expected.projectBuild === 'FAIL';
     return loaded.browserCase.sequence
-      ? await runSequence(browser, loaded, mode, server.baseURL, baseline)
-      : await runLegacy(browser, loaded, mode, server.baseURL, baseline);
+      ? await runSequence(browser, loaded, mode, server.baseURL, baseline, allowEmpty)
+      : await runLegacy(browser, loaded, mode, server.baseURL, baseline, allowEmpty);
   } finally {
     await server.stop().catch(() => undefined);
   }
@@ -393,7 +395,7 @@ async function main() {
       }
       const modules = modulesPath();
       let baseline: ControlSnapshot;
-      try { baseline = await captureBaseline(browser, id, modules); }
+      try { baseline = await captureBaseline(browser, id, modules, loaded.fixture.expected.projectBuild === 'FAIL'); }
       catch (error) {
         for (const mode of modes) results.push(...blockedResults(loaded, mode, error));
         continue;
