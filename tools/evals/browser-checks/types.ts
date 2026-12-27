@@ -14,6 +14,8 @@ export type BrowserCheck = {
   run: (page: Page, baseURL: string, context: BrowserCheckContext) => Promise<void>;
   /** Independent non-regression checks also run on a freshly opened app. */
   independent?: boolean;
+  /** Only for steps that install or build something; the default is 15 seconds. */
+  timeoutMs?: number;
 };
 
 export type BrowserCase = {

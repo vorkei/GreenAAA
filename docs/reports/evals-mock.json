@@ -1,31 +1,31 @@
 {
   "mode": "mock",
   "model": "mock-no-op",
-  "generatedAt": "2026-12-27T03:28:24.352Z",
+  "generatedAt": "2026-12-27T06:00:27.026Z",
   "metrics": {
-    "totalCases": 1,
+    "totalCases": 40,
     "firstPass": {
       "pass": 0,
-      "total": 1,
+      "total": 40,
       "rate": 0
     },
     "afterRepair": {
       "pass": 0,
-      "total": 1,
+      "total": 40,
       "rate": 0
     },
     "editWithoutRegression": {
       "pass": 0,
-      "total": 1,
+      "total": 25,
       "rate": 0
     },
-    "failedCases": 1,
+    "failedCases": 40,
     "notTestedCases": 0,
     "blockedCases": 0,
-    "timedAttempts": 1,
-    "averageMs": 14556,
-    "p50Ms": 14556,
-    "p95Ms": 14556
+    "timedAttempts": 40,
+    "averageMs": 8893.275,
+    "p50Ms": 7928,
+    "p95Ms": 12364
   },
   "attempts": [
     {
@@ -35,15 +35,600 @@
       "status": "FAIL",
       "regressionStatus": "PASS",
       "newFeatureStatus": "FAIL",
-      "durationMs": 14556,
+      "durationMs": 7575,
       "mode": "mock",
-      "output": "build exit=0\n{\"caseId\":\"edit-1\",\"mode\":\"project\",\"typecheck\":\"PASS\",\"build\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"command\":\"tsc --noEmit && vite build (cwd: temporary project copy)\",\"output\":\"$ tsc --noEmit\\n(no output)\\n$ vite build\\nvite v6.4.6 building for production...\\ntransforming...\\n✓ 31 modules transformed.\\nrendering chunks...\\ncomputing gzip size...\\ndist/index.html                   0.41 kB │ gzip:  0.28 kB\\ndist/assets/index-CrAeJUsq.css    2.06 kB │ gzip:  0.94 kB\\ndist/assets/index-C6RDO6Y5.js   145.67 kB │ gzip: 46.94 kB\\n✓ built in 1.27s\"}\nSUMMARY builds=1 pass=1 fail=0 notTested=0 blocked=0 expectationFailures=0\nbrowser exit=0\n{\"caseId\":\"edit-1\",\"mode\":\"project\",\"index\":0,\"name\":\"Vyber pracovníka A.\",\"regression\":false,\"actual\":\"FAIL\",\"expected\":\"FAIL\",\"status\":\"FAIL\",\"expectationMet\":true,\"output\":\"CONTROL MISSING: chooseOption(/^A$/): no new relevant control is present compared with the baseline.\\nVISIBLE TEXT:\\nVORKEI\\nKalendár rezervácií\\nRezervácie\\nR1 — pracovník A — 09:00\\nR2 — pracovník B — 10:00\\nNová rezervácia\\nPracovník\\nA\\nB\\nČas\\nPridať rezerváciu\"}\n{\"caseId\":\"edit-1\",\"mode\":\"project\",\"index\":1,\"name\":\"Zruš filter pracovníka.\",\"regression\":false,\"actual\":\"NOT TESTED\",\"expected\":\"NOT TESTED\",\"status\":\"NOT TESTED\",\"expectationMet\":true,\"output\":\"Dependent step skipped: an earlier step did not PASS.\"}\n{\"caseId\":\"edit-1\",\"mode\":\"project\",\"index\":2,\"name\":\"Skús pridať k A termín o 09:00 cez existujúci formulár.\",\"regression\":true,\"actual\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"output\":\"VISIBLE TEXT:\\nVORKEI\\nKalendár rezervácií\\nRezervácie\\nR1 — pracovník A — 09:00\\nR2 — pracovník B — 10:00\\nNová rezervácia\\nPracovník\\nA\\nB\\nČas\\nPridať rezerváciu\\nTermín je obsadený.\"}\nSUMMARY checks=3 pass=1 fail=1 notTested=1 blocked=0 expectationFailures=0 unjustifiedFailures=0"
+      "output": "build exit=0\n{\"caseId\":\"edit-1\",\"mode\":\"project\",\"typecheck\":\"PASS\",\"build\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"command\":\"tsc --noEmit && vite build (cwd: temporary project copy)\",\"output\":\"$ tsc --noEmit\\n(no output)\\n$ vite build\\nvite v6.4.6 building for production...\\ntransforming...\\n✓ 31 modules transformed.\\nrendering chunks...\\ncomputing gzip size...\\ndist/index.html                   0.41 kB │ gzip:  0.28 kB\\ndist/assets/index-CrAeJUsq.css    2.06 kB │ gzip:  0.94 kB\\ndist/assets/index-C6RDO6Y5.js   145.67 kB │ gzip: 46.94 kB\\n✓ built in 683ms\"}\nSUMMARY builds=1 pass=1 fail=0 notTested=0 blocked=0 expectationFailures=0\nbrowser exit=0\n{\"caseId\":\"edit-1\",\"mode\":\"project\",\"index\":0,\"name\":\"Vyber pracovníka A.\",\"regression\":false,\"actual\":\"FAIL\",\"expected\":\"FAIL\",\"status\":\"FAIL\",\"expectationMet\":true,\"output\":\"CONTROL MISSING: chooseOption(/^A$/): no new relevant control is present compared with the baseline.\\nVISIBLE TEXT:\\nVORKEI\\nKalendár rezervácií\\nRezervácie\\nR1 — pracovník A — 09:00\\nR2 — pracovník B — 10:00\\nNová rezervácia\\nPracovník\\nA\\nB\\nČas\\nPridať rezerváciu\"}\n{\"caseId\":\"edit-1\",\"mode\":\"project\",\"index\":1,\"name\":\"Zruš filter pracovníka.\",\"regression\":false,\"actual\":\"NOT TESTED\",\"expected\":\"NOT TESTED\",\"status\":\"NOT TESTED\",\"expectationMet\":true,\"output\":\"Dependent step skipped: an earlier step did not PASS.\"}\n{\"caseId\":\"edit-1\",\"mode\":\"project\",\"index\":2,\"name\":\"Skús pridať k A termín o 09:00 cez existujúci formulár.\",\"regression\":true,\"actual\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"output\":\"VISIBLE TEXT:\\nVORKEI\\nKalendár rezervácií\\nRezervácie\\nR1 — pracovník A — 09:00\\nR2 — pracovník B — 10:00\\nNová rezervácia\\nPracovník\\nA\\nB\\nČas\\nPridať rezerváciu\\nTermín je obsadený.\"}\nSUMMARY checks=3 pass=1 fail=1 notTested=1 blocked=0 expectationFailures=0 unjustifiedFailures=0"
+    },
+    {
+      "caseId": "edit-10",
+      "kind": "edit",
+      "attempt": 1,
+      "status": "FAIL",
+      "regressionStatus": "PASS",
+      "newFeatureStatus": "FAIL",
+      "durationMs": 7814,
+      "mode": "mock",
+      "output": "build exit=0\n{\"caseId\":\"edit-10\",\"mode\":\"project\",\"typecheck\":\"PASS\",\"build\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"command\":\"tsc --noEmit && vite build (cwd: temporary project copy)\",\"output\":\"$ tsc --noEmit\\n(no output)\\n$ vite build\\nvite v6.4.6 building for production...\\ntransforming...\\n✓ 31 modules transformed.\\nrendering chunks...\\ncomputing gzip size...\\ndist/index.html                   0.40 kB │ gzip:  0.27 kB\\ndist/assets/index-CrAeJUsq.css    2.06 kB │ gzip:  0.94 kB\\ndist/assets/index-DqucqOdj.js   144.98 kB │ gzip: 46.70 kB\\n✓ built in 646ms\"}\nSUMMARY builds=1 pass=1 fail=0 notTested=0 blocked=0 expectationFailures=0\nbrowser exit=0\n{\"caseId\":\"edit-10\",\"mode\":\"project\",\"index\":0,\"name\":\"Zapni řazení podle názvu vzestupně.\",\"regression\":false,\"actual\":\"FAIL\",\"expected\":\"FAIL\",\"status\":\"FAIL\",\"expectationMet\":true,\"output\":\"CONTROL MISSING: chooseOption(/vzostupne|vzestupně|od A do Z|ascending|asc|A–Z/i): no new relevant control is present compared with the baseline.\\nVISIBLE TEXT:\\nVORKEI\\nKnihovna\\nKnihy\\nZebra\\nPůjčená čtenáři TEST\\nVrátit knihu\\nAtlas\\nDostupná\"}\n{\"caseId\":\"edit-10\",\"mode\":\"project\",\"index\":1,\"name\":\"Přepni řazení sestupně.\",\"regression\":false,\"actual\":\"NOT TESTED\",\"expected\":\"NOT TESTED\",\"status\":\"NOT TESTED\",\"expectationMet\":true,\"output\":\"Dependent step skipped: an earlier step did not PASS.\"}\n{\"caseId\":\"edit-10\",\"mode\":\"project\",\"index\":2,\"name\":\"Vrať půjčenou Zebru.\",\"regression\":true,\"actual\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"output\":\"VISIBLE TEXT:\\nVORKEI\\nKnihovna\\nKnihy\\nZebra\\nDostupná\\nAtlas\\nDostupná\"}\nSUMMARY checks=3 pass=1 fail=1 notTested=1 blocked=0 expectationFailures=0 unjustifiedFailures=0"
+    },
+    {
+      "caseId": "edit-11",
+      "kind": "edit",
+      "attempt": 1,
+      "status": "FAIL",
+      "regressionStatus": "PASS",
+      "newFeatureStatus": "FAIL",
+      "durationMs": 12224,
+      "mode": "mock",
+      "output": "build exit=0\n{\"caseId\":\"edit-11\",\"mode\":\"project\",\"typecheck\":\"PASS\",\"build\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"command\":\"tsc --noEmit && vite build (cwd: temporary project copy)\",\"output\":\"$ tsc --noEmit\\n(no output)\\n$ vite build\\nvite v6.4.6 building for production...\\ntransforming...\\n✓ 31 modules transformed.\\nrendering chunks...\\ncomputing gzip size...\\ndist/index.html                   0.40 kB │ gzip:  0.27 kB\\ndist/assets/index-CrAeJUsq.css    2.06 kB │ gzip:  0.94 kB\\ndist/assets/index-DCDBR_eJ.js   145.70 kB │ gzip: 46.97 kB\\n✓ built in 710ms\"}\nSUMMARY builds=1 pass=1 fail=0 notTested=0 blocked=0 expectationFailures=0\nbrowser exit=0\n{\"caseId\":\"edit-11\",\"mode\":\"project\",\"index\":0,\"name\":\"Otevři kurz Keramika.\",\"regression\":false,\"actual\":\"FAIL\",\"expected\":\"FAIL\",\"status\":\"FAIL\",\"expectationMet\":true,\"output\":\"RESULT MISMATCH: The course did not show two remaining places.\\nexpect(received).toBe(expected) // Object.is equality\\n\\nExpected: true\\nReceived: false\\n\\nCall Log:\\n- Timeout 5000ms exceeded while waiting on the predicate\\nVISIBLE TEXT:\\nVORKEI\\nKapacita kurzu\\nKeramika\\nKapacita: 4\\nTEST-1\\nZrušit přihlášku\\nTEST-2\\nZrušit přihlášku\\nNová přihláška\\nJméno\\nPřihlásit\"}\n{\"caseId\":\"edit-11\",\"mode\":\"project\",\"index\":1,\"name\":\"Přihlas TEST-3.\",\"regression\":false,\"actual\":\"NOT TESTED\",\"expected\":\"NOT TESTED\",\"status\":\"NOT TESTED\",\"expectationMet\":true,\"output\":\"Dependent step skipped: an earlier step did not PASS.\"}\n{\"caseId\":\"edit-11\",\"mode\":\"project\",\"index\":2,\"name\":\"Zkus znovu přihlásit TEST-1.\",\"regression\":true,\"actual\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"output\":\"VISIBLE TEXT:\\nVORKEI\\nKapacita kurzu\\nKeramika\\nKapacita: 4\\nTEST-1\\nZrušit přihlášku\\nTEST-2\\nZrušit přihlášku\\nTEST-3\\nZrušit přihlášku\\nNová přihláška\\nJméno\\nPřihlásit\\nToto jméno je již přihlášené.\"}\nSUMMARY checks=3 pass=1 fail=1 notTested=1 blocked=0 expectationFailures=0 unjustifiedFailures=0"
+    },
+    {
+      "caseId": "edit-12",
+      "kind": "edit",
+      "attempt": 1,
+      "status": "FAIL",
+      "regressionStatus": "PASS",
+      "newFeatureStatus": "FAIL",
+      "durationMs": 7805,
+      "mode": "mock",
+      "output": "build exit=0\n{\"caseId\":\"edit-12\",\"mode\":\"project\",\"typecheck\":\"PASS\",\"build\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"command\":\"tsc --noEmit && vite build (cwd: temporary project copy)\",\"output\":\"$ tsc --noEmit\\n(no output)\\n$ vite build\\nvite v6.4.6 building for production...\\ntransforming...\\n✓ 31 modules transformed.\\nrendering chunks...\\ncomputing gzip size...\\ndist/index.html                   0.40 kB │ gzip:  0.27 kB\\ndist/assets/index-CrAeJUsq.css    2.06 kB │ gzip:  0.94 kB\\ndist/assets/index-DfsRaRa-.js   145.22 kB │ gzip: 46.78 kB\\n✓ built in 707ms\"}\nSUMMARY builds=1 pass=1 fail=0 notTested=0 blocked=0 expectationFailures=0\nbrowser exit=0\n{\"caseId\":\"edit-12\",\"mode\":\"project\",\"index\":0,\"name\":\"U K1 ulož přání Všechno nejlepší.\",\"regression\":false,\"actual\":\"FAIL\",\"expected\":\"FAIL\",\"status\":\"FAIL\",\"expectationMet\":true,\"output\":\"CONTROL MISSING: fillValue(Všechno nejlepší): no new relevant control is present compared with the baseline.\\nVISIBLE TEXT:\\nVORKEI\\nKvětinové objednávky\\nObjednávka K1\\nDen: sobota\\nVyzvednutí: 10:00\\nPočet kytic: 2\\nCena: 300 Kč\\nČas vyzvednutí\\nUložit čas\"}\n{\"caseId\":\"edit-12\",\"mode\":\"project\",\"index\":1,\"name\":\"Obnov stránku a otevři K1.\",\"regression\":false,\"actual\":\"NOT TESTED\",\"expected\":\"NOT TESTED\",\"status\":\"NOT TESTED\",\"expectationMet\":true,\"output\":\"Dependent step skipped: an earlier step did not PASS.\"}\n{\"caseId\":\"edit-12\",\"mode\":\"project\",\"index\":2,\"name\":\"Změň vyzvednutí K1 na 11:00.\",\"regression\":true,\"actual\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"output\":\"VISIBLE TEXT:\\nVORKEI\\nKvětinové objednávky\\nObjednávka K1\\nDen: sobota\\nVyzvednutí: 11:00\\nPočet kytic: 2\\nCena: 300 Kč\\nČas vyzvednutí\\nUložit čas\"}\nSUMMARY checks=3 pass=1 fail=1 notTested=1 blocked=0 expectationFailures=0 unjustifiedFailures=0"
+    },
+    {
+      "caseId": "edit-13",
+      "kind": "edit",
+      "attempt": 1,
+      "status": "FAIL",
+      "regressionStatus": "PASS",
+      "newFeatureStatus": "FAIL",
+      "durationMs": 6981,
+      "mode": "mock",
+      "output": "build exit=0\n{\"caseId\":\"edit-13\",\"mode\":\"project\",\"typecheck\":\"PASS\",\"build\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"command\":\"tsc --noEmit && vite build (cwd: temporary project copy)\",\"output\":\"$ tsc --noEmit\\n(no output)\\n$ vite build\\nvite v6.4.6 building for production...\\ntransforming...\\n✓ 28 modules transformed.\\nrendering chunks...\\ncomputing gzip size...\\ndist/index.html                   0.41 kB │ gzip:  0.28 kB\\ndist/assets/index-CrAeJUsq.css    2.06 kB │ gzip:  0.94 kB\\ndist/assets/index-NbsfD3d8.js   144.39 kB │ gzip: 46.45 kB\\n✓ built in 658ms\"}\nSUMMARY builds=1 pass=1 fail=0 notTested=0 blocked=0 expectationFailures=0\nbrowser exit=0\n{\"caseId\":\"edit-13\",\"mode\":\"project\",\"index\":0,\"name\":\"Zapni filtr Čekající.\",\"regression\":false,\"actual\":\"FAIL\",\"expected\":\"FAIL\",\"status\":\"FAIL\",\"expectationMet\":true,\"output\":\"CONTROL MISSING: chooseOption(/čekaj|waiting/i): no new relevant control is present compared with the baseline.\\nVISIBLE TEXT:\\nVORKEI\\nRozvoz obědů\\nRozvozy\\nD1 — 3 obědy — Doručený\\nD2 — 5 obědů — Čeká\\nCelkem: 8 obědů\"}\n{\"caseId\":\"edit-13\",\"mode\":\"project\",\"index\":1,\"name\":\"Vyber Doručené.\",\"regression\":false,\"actual\":\"NOT TESTED\",\"expected\":\"NOT TESTED\",\"status\":\"NOT TESTED\",\"expectationMet\":true,\"output\":\"Dependent step skipped: an earlier step did not PASS.\"}\n{\"caseId\":\"edit-13\",\"mode\":\"project\",\"index\":2,\"name\":\"Vyber všechny rozvozy.\",\"regression\":true,\"actual\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"output\":\"VISIBLE TEXT:\\nVORKEI\\nRozvoz obědů\\nRozvozy\\nD1 — 3 obědy — Doručený\\nD2 — 5 obědů — Čeká\\nCelkem: 8 obědů\"}\nSUMMARY checks=3 pass=1 fail=1 notTested=1 blocked=0 expectationFailures=0 unjustifiedFailures=0"
+    },
+    {
+      "caseId": "edit-14",
+      "kind": "edit",
+      "attempt": 1,
+      "status": "FAIL",
+      "regressionStatus": "PASS",
+      "newFeatureStatus": "FAIL",
+      "durationMs": 8572,
+      "mode": "mock",
+      "output": "build exit=0\n{\"caseId\":\"edit-14\",\"mode\":\"project\",\"typecheck\":\"PASS\",\"build\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"command\":\"tsc --noEmit && vite build (cwd: temporary project copy)\",\"output\":\"$ tsc --noEmit\\n(no output)\\n$ vite build\\nvite v6.4.6 building for production...\\ntransforming...\\n✓ 30 modules transformed.\\nrendering chunks...\\ncomputing gzip size...\\ndist/index.html                   0.40 kB │ gzip:  0.28 kB\\ndist/assets/index-CrAeJUsq.css    2.06 kB │ gzip:  0.94 kB\\ndist/assets/index-D0nWIAa8.js   145.52 kB │ gzip: 46.88 kB\\n✓ built in 704ms\"}\nSUMMARY builds=1 pass=1 fail=0 notTested=0 blocked=0 expectationFailures=0\nbrowser exit=0\n{\"caseId\":\"edit-14\",\"mode\":\"project\",\"index\":0,\"name\":\"Vypni zvuk a spusť desetiminutovou přestávku.\",\"regression\":false,\"actual\":\"FAIL\",\"expected\":\"FAIL\",\"status\":\"FAIL\",\"expectationMet\":true,\"output\":\"CONTROL MISSING: toggleState(false): no new relevant control is present compared with the baseline.\\nVISIBLE TEXT:\\nVORKEI\\nPřestávka\\nZbývá 10 minut\\nPřipravená\\nSpustit přestávku\\nOznámení\"}\n{\"caseId\":\"edit-14\",\"mode\":\"project\",\"index\":1,\"name\":\"Posuň čas o 11 minut.\",\"regression\":false,\"actual\":\"NOT TESTED\",\"expected\":\"NOT TESTED\",\"status\":\"NOT TESTED\",\"expectationMet\":true,\"output\":\"Dependent step skipped: an earlier step did not PASS.\"}\n{\"caseId\":\"edit-14\",\"mode\":\"project\",\"index\":2,\"name\":\"Obnov stránku po dokončení.\",\"regression\":true,\"actual\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"output\":\"VISIBLE TEXT:\\nVORKEI\\nPřestávka\\nZbývá 0 minut\\nDokončená\\nSpustit přestávku\\nOznámení\\nPřestávka skončila.\"}\nSUMMARY checks=3 pass=1 fail=1 notTested=1 blocked=0 expectationFailures=0 unjustifiedFailures=0"
+    },
+    {
+      "caseId": "edit-15",
+      "kind": "edit",
+      "attempt": 1,
+      "status": "FAIL",
+      "regressionStatus": "PASS",
+      "newFeatureStatus": "FAIL",
+      "durationMs": 7262,
+      "mode": "mock",
+      "output": "build exit=0\n{\"caseId\":\"edit-15\",\"mode\":\"project\",\"typecheck\":\"PASS\",\"build\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"command\":\"tsc --noEmit && vite build (cwd: temporary project copy)\",\"output\":\"$ tsc --noEmit\\n(no output)\\n$ vite build\\nvite v6.4.6 building for production...\\ntransforming...\\n✓ 29 modules transformed.\\nrendering chunks...\\ncomputing gzip size...\\ndist/index.html                   0.40 kB │ gzip:  0.27 kB\\ndist/assets/index-CrAeJUsq.css    2.06 kB │ gzip:  0.94 kB\\ndist/assets/index-Bb0ayfp0.js   144.86 kB │ gzip: 46.61 kB\\n✓ built in 691ms\"}\nSUMMARY builds=1 pass=1 fail=0 notTested=0 blocked=0 expectationFailures=0\nbrowser exit=0\n{\"caseId\":\"edit-15\",\"mode\":\"project\",\"index\":0,\"name\":\"Stáhni výdaje jako CSV.\",\"regression\":false,\"actual\":\"FAIL\",\"expected\":\"FAIL\",\"status\":\"FAIL\",\"expectationMet\":true,\"output\":\"CONTROL MISSING: chooseOption(/csv|export|stáhni|download/i): no new relevant control is present compared with the baseline.\\nVISIBLE TEXT:\\nVORKEI\\nVýdaje\\nVýdaje\\nKategorie\\nVšechny kategorie\\nMateriál\\nDoprava\\nDřevo — Materiál — 125,50 Kč\\nDoprava — Doprava — 74,50 Kč\\nCelkem: 200,00 Kč\"}\n{\"caseId\":\"edit-15\",\"mode\":\"project\",\"index\":1,\"name\":\"Otevři obsah staženého souboru.\",\"regression\":false,\"actual\":\"NOT TESTED\",\"expected\":\"NOT TESTED\",\"status\":\"NOT TESTED\",\"expectationMet\":true,\"output\":\"Dependent step skipped: an earlier step did not PASS.\"}\n{\"caseId\":\"edit-15\",\"mode\":\"project\",\"index\":2,\"name\":\"V aplikaci vyfiltruj kategorii Doprava.\",\"regression\":true,\"actual\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"output\":\"VISIBLE TEXT:\\nVORKEI\\nVýdaje\\nVýdaje\\nKategorie\\nVšechny kategorie\\nMateriál\\nDoprava\\nDoprava — Doprava — 74,50 Kč\\nCelkem: 200,00 Kč\"}\nSUMMARY checks=3 pass=1 fail=1 notTested=1 blocked=0 expectationFailures=0 unjustifiedFailures=0"
+    },
+    {
+      "caseId": "edit-16",
+      "kind": "edit",
+      "attempt": 1,
+      "status": "FAIL",
+      "regressionStatus": "PASS",
+      "newFeatureStatus": "FAIL",
+      "durationMs": 7200,
+      "mode": "mock",
+      "output": "build exit=0\n{\"caseId\":\"edit-16\",\"mode\":\"project\",\"typecheck\":\"PASS\",\"build\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"command\":\"tsc --noEmit && vite build (cwd: temporary project copy)\",\"output\":\"$ tsc --noEmit\\n(no output)\\n$ vite build\\nvite v6.4.6 building for production...\\ntransforming...\\n✓ 31 modules transformed.\\nrendering chunks...\\ncomputing gzip size...\\ndist/index.html                   0.41 kB │ gzip:  0.28 kB\\ndist/assets/index-CrAeJUsq.css    2.06 kB │ gzip:  0.94 kB\\ndist/assets/index-iAf4K-Z0.js   145.27 kB │ gzip: 46.81 kB\\n✓ built in 674ms\"}\nSUMMARY builds=1 pass=1 fail=0 notTested=0 blocked=0 expectationFailures=0\nbrowser exit=0\n{\"caseId\":\"edit-16\",\"mode\":\"project\",\"index\":0,\"name\":\"Stiskni smazání R1 a zvol Zrušit.\",\"regression\":false,\"actual\":\"FAIL\",\"expected\":\"FAIL\",\"status\":\"FAIL\",\"expectationMet\":true,\"output\":\"CONTROL MISSING: openView(task /smazat R1|odstranit R1|delete R1|remove R1/i, view /R1/): no new relevant control is present compared with the baseline.\\nVISIBLE TEXT:\\nVORKEI\\nReklamace\\nReklamace\\nR1 — Otevřená\\nDetail\\nSmazat\\nR2 — Otevřená\\nDetail\\nSmazat\"}\n{\"caseId\":\"edit-16\",\"mode\":\"project\",\"index\":1,\"name\":\"Znovu smaž R1 a potvrď.\",\"regression\":false,\"actual\":\"NOT TESTED\",\"expected\":\"NOT TESTED\",\"status\":\"NOT TESTED\",\"expectationMet\":true,\"output\":\"Dependent step skipped: an earlier step did not PASS.\"}\n{\"caseId\":\"edit-16\",\"mode\":\"project\",\"index\":2,\"name\":\"Otevři detail R2.\",\"regression\":true,\"actual\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"output\":\"VISIBLE TEXT:\\nVORKEI\\nReklamace\\nReklamace\\nR1 — Otevřená\\nDetail\\nSmazat\\nR2 — Otevřená\\nDetail\\nSmazat\\nČíslo dokladu: 2026-002\\nPoznámka: Vadný zip\"}\nSUMMARY checks=3 pass=1 fail=1 notTested=1 blocked=0 expectationFailures=0 unjustifiedFailures=0"
+    },
+    {
+      "caseId": "edit-17",
+      "kind": "edit",
+      "attempt": 1,
+      "status": "FAIL",
+      "regressionStatus": "PASS",
+      "newFeatureStatus": "FAIL",
+      "durationMs": 7721,
+      "mode": "mock",
+      "output": "build exit=0\n{\"caseId\":\"edit-17\",\"mode\":\"project\",\"typecheck\":\"PASS\",\"build\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"command\":\"tsc --noEmit && vite build (cwd: temporary project copy)\",\"output\":\"$ tsc --noEmit\\n(no output)\\n$ vite build\\nvite v6.4.6 building for production...\\ntransforming...\\n✓ 30 modules transformed.\\nrendering chunks...\\ncomputing gzip size...\\ndist/index.html                   0.41 kB │ gzip:  0.29 kB\\ndist/assets/index-CrAeJUsq.css    2.06 kB │ gzip:  0.94 kB\\ndist/assets/index-CsYqxsGi.js   144.84 kB │ gzip: 46.67 kB\\n✓ built in 675ms\"}\nSUMMARY builds=1 pass=1 fail=0 notTested=0 blocked=0 expectationFailures=0\nbrowser exit=0\n{\"caseId\":\"edit-17\",\"mode\":\"project\",\"index\":0,\"name\":\"Přejmenuj Police na Police modrá.\",\"regression\":false,\"actual\":\"FAIL\",\"expected\":\"FAIL\",\"status\":\"FAIL\",\"expectationMet\":true,\"output\":\"CONTROL MISSING: fillValue(Police modrá): no new relevant control is present compared with the baseline.\\nVISIBLE TEXT:\\nVORKEI\\nZakázky\\nČeká\\nStůl\\nPřesunout do RozpracovánoPřesunout do Hotovo\\nRozpracováno\\nPolice\\nPřesunout do ČekáPřesunout do Hotovo\\nHotovo\"}\n{\"caseId\":\"edit-17\",\"mode\":\"project\",\"index\":1,\"name\":\"Obnov stránku.\",\"regression\":false,\"actual\":\"NOT TESTED\",\"expected\":\"NOT TESTED\",\"status\":\"NOT TESTED\",\"expectationMet\":true,\"output\":\"Dependent step skipped: an earlier step did not PASS.\"}\n{\"caseId\":\"edit-17\",\"mode\":\"project\",\"index\":2,\"name\":\"Přesuň Stůl do Hotovo.\",\"regression\":true,\"actual\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"output\":\"VISIBLE TEXT:\\nVORKEI\\nZakázky\\nČeká\\nRozpracováno\\nPolice\\nPřesunout do ČekáPřesunout do Hotovo\\nHotovo\\nStůl\\nPřesunout do ČekáPřesunout do Rozpracováno\"}\nSUMMARY checks=3 pass=1 fail=1 notTested=1 blocked=0 expectationFailures=0 unjustifiedFailures=0"
+    },
+    {
+      "caseId": "edit-18",
+      "kind": "edit",
+      "attempt": 1,
+      "status": "FAIL",
+      "regressionStatus": "PASS",
+      "newFeatureStatus": "FAIL",
+      "durationMs": 7095,
+      "mode": "mock",
+      "output": "build exit=0\n{\"caseId\":\"edit-18\",\"mode\":\"project\",\"typecheck\":\"PASS\",\"build\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"command\":\"tsc --noEmit && vite build (cwd: temporary project copy)\",\"output\":\"$ tsc --noEmit\\n(no output)\\n$ vite build\\nvite v6.4.6 building for production...\\ntransforming...\\n✓ 29 modules transformed.\\nrendering chunks...\\ncomputing gzip size...\\ndist/index.html                   0.40 kB │ gzip:  0.27 kB\\ndist/assets/index-CrAeJUsq.css    2.06 kB │ gzip:  0.94 kB\\ndist/assets/index-BnAqmIQp.js   144.89 kB │ gzip: 46.59 kB\\n✓ built in 656ms\"}\nSUMMARY builds=1 pass=1 fail=0 notTested=0 blocked=0 expectationFailures=0\nbrowser exit=0\n{\"caseId\":\"edit-18\",\"mode\":\"project\",\"index\":0,\"name\":\"Select High priority and Open status.\",\"regression\":false,\"actual\":\"FAIL\",\"expected\":\"FAIL\",\"status\":\"FAIL\",\"expectationMet\":true,\"output\":\"CONTROL MISSING: chooseOption(/high/i): no new relevant control is present compared with the baseline.\\nVISIBLE TEXT:\\nVORKEI\\nSupport queue\\nTickets\\nStatus\\nAll\\nOpen\\nClosed\\nT1 — Login page returns an error\\nPriority: high\\nStatus: open\\nT2 — Question about an invoice\\nPriority: low\\nStatus: open\\nT3 — Broken link in the footer\\nPriority: high\\nStatus: closed\"}\n{\"caseId\":\"edit-18\",\"mode\":\"project\",\"index\":1,\"name\":\"Change status filtering to All.\",\"regression\":false,\"actual\":\"NOT TESTED\",\"expected\":\"NOT TESTED\",\"status\":\"NOT TESTED\",\"expectationMet\":true,\"output\":\"Dependent step skipped: an earlier step did not PASS.\"}\n{\"caseId\":\"edit-18\",\"mode\":\"project\",\"index\":2,\"name\":\"Clear priority filtering and select Open.\",\"regression\":true,\"actual\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"output\":\"VISIBLE TEXT:\\nVORKEI\\nSupport queue\\nTickets\\nStatus\\nAll\\nOpen\\nClosed\\nT1 — Login page returns an error\\nPriority: high\\nStatus: open\\nT2 — Question about an invoice\\nPriority: low\\nStatus: open\"}\nSUMMARY checks=3 pass=1 fail=1 notTested=1 blocked=0 expectationFailures=0 unjustifiedFailures=0"
+    },
+    {
+      "caseId": "edit-19",
+      "kind": "edit",
+      "attempt": 1,
+      "status": "FAIL",
+      "regressionStatus": "PASS",
+      "newFeatureStatus": "FAIL",
+      "durationMs": 12116,
+      "mode": "mock",
+      "output": "build exit=0\n{\"caseId\":\"edit-19\",\"mode\":\"project\",\"typecheck\":\"PASS\",\"build\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"command\":\"tsc --noEmit && vite build (cwd: temporary project copy)\",\"output\":\"$ tsc --noEmit\\n(no output)\\n$ vite build\\nvite v6.4.6 building for production...\\ntransforming...\\n✓ 31 modules transformed.\\nrendering chunks...\\ncomputing gzip size...\\ndist/index.html                   0.40 kB │ gzip:  0.26 kB\\ndist/assets/index-CrAeJUsq.css    2.06 kB │ gzip:  0.94 kB\\ndist/assets/index-HH8WTUrx.js   145.66 kB │ gzip: 46.98 kB\\n✓ built in 685ms\"}\nSUMMARY builds=1 pass=1 fail=0 notTested=0 blocked=0 expectationFailures=0\nbrowser exit=0\n{\"caseId\":\"edit-19\",\"mode\":\"project\",\"index\":0,\"name\":\"Open Reading on March 2.\",\"regression\":false,\"actual\":\"FAIL\",\"expected\":\"FAIL\",\"status\":\"FAIL\",\"expectationMet\":true,\"output\":\"RESULT MISMATCH: Reading did not show the two-day streak on March 2.\\nexpect(received).toBe(expected) // Object.is equality\\n\\nExpected: true\\nReceived: false\\n\\nCall Log:\\n- Timeout 5000ms exceeded while waiting on the predicate\\nVISIBLE TEXT:\\nVORKEI\\nReading habit\\nReading\\nCompletions: 2\\nMarch 1, 2026\\nMarch 2, 2026\\nMark a day complete\\nDate\\nMark complete\"}\n{\"caseId\":\"edit-19\",\"mode\":\"project\",\"index\":1,\"name\":\"Mark March 4 complete with March 3 still empty.\",\"regression\":false,\"actual\":\"NOT TESTED\",\"expected\":\"NOT TESTED\",\"status\":\"NOT TESTED\",\"expectationMet\":true,\"output\":\"Dependent step skipped: an earlier step did not PASS.\"}\n{\"caseId\":\"edit-19\",\"mode\":\"project\",\"index\":2,\"name\":\"Mark March 4 complete again.\",\"regression\":true,\"actual\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"output\":\"VISIBLE TEXT:\\nVORKEI\\nReading habit\\nReading\\nCompletions: 3\\nMarch 1, 2026\\nMarch 2, 2026\\nMarch 4, 2026\\nMark a day complete\\nDate\\nMark complete\\nMarch 4, 2026 is already marked complete.\"}\nSUMMARY checks=3 pass=1 fail=1 notTested=1 blocked=0 expectationFailures=0 unjustifiedFailures=0"
+    },
+    {
+      "caseId": "edit-2",
+      "kind": "edit",
+      "attempt": 1,
+      "status": "FAIL",
+      "regressionStatus": "PASS",
+      "newFeatureStatus": "FAIL",
+      "durationMs": 7625,
+      "mode": "mock",
+      "output": "build exit=0\n{\"caseId\":\"edit-2\",\"mode\":\"project\",\"typecheck\":\"PASS\",\"build\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"command\":\"tsc --noEmit && vite build (cwd: temporary project copy)\",\"output\":\"$ tsc --noEmit\\n(no output)\\n$ vite build\\nvite v6.4.6 building for production...\\ntransforming...\\n✓ 31 modules transformed.\\nrendering chunks...\\ncomputing gzip size...\\ndist/index.html                   0.40 kB │ gzip:  0.27 kB\\ndist/assets/index-CrAeJUsq.css    2.06 kB │ gzip:  0.94 kB\\ndist/assets/index-xCzXFZgt.js   145.30 kB │ gzip: 46.78 kB\\n✓ built in 677ms\"}\nSUMMARY builds=1 pass=1 fail=0 notTested=0 blocked=0 expectationFailures=0\nbrowser exit=0\n{\"caseId\":\"edit-2\",\"mode\":\"project\",\"index\":0,\"name\":\"Na F1 nastav zľavu 10 %.\",\"regression\":false,\"actual\":\"FAIL\",\"expected\":\"FAIL\",\"status\":\"FAIL\",\"expectationMet\":true,\"output\":\"CONTROL MISSING: fillValue(10): no new relevant control is present compared with the baseline.\\nVISIBLE TEXT:\\nVORKEI\\nFaktúra F1\\nDoklad\\nKonzultácia — 100 €\\nIČO\\nZáklad\\n100.00 €\\nDPH 20 %\\n20.00 €\\nSpolu\\n120.00 €\\nUložiť doklad\"}\n{\"caseId\":\"edit-2\",\"mode\":\"project\",\"index\":1,\"name\":\"Zľavu zruš nastavením 0 %.\",\"regression\":false,\"actual\":\"NOT TESTED\",\"expected\":\"NOT TESTED\",\"status\":\"NOT TESTED\",\"expectationMet\":true,\"output\":\"Dependent step skipped: an earlier step did not PASS.\"}\n{\"caseId\":\"edit-2\",\"mode\":\"project\",\"index\":2,\"name\":\"Ulož F1 a obnov stránku.\",\"regression\":true,\"actual\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"output\":\"VISIBLE TEXT:\\nVORKEI\\nFaktúra F1\\nDoklad\\nKonzultácia — 100 €\\nIČO\\nZáklad\\n100.00 €\\nDPH 20 %\\n20.00 €\\nSpolu\\n120.00 €\\nUložiť doklad\"}\nSUMMARY checks=3 pass=1 fail=1 notTested=1 blocked=0 expectationFailures=0 unjustifiedFailures=0"
+    },
+    {
+      "caseId": "edit-20",
+      "kind": "edit",
+      "attempt": 1,
+      "status": "FAIL",
+      "regressionStatus": "PASS",
+      "newFeatureStatus": "FAIL",
+      "durationMs": 7610,
+      "mode": "mock",
+      "output": "build exit=0\n{\"caseId\":\"edit-20\",\"mode\":\"project\",\"typecheck\":\"PASS\",\"build\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"command\":\"tsc --noEmit && vite build (cwd: temporary project copy)\",\"output\":\"$ tsc --noEmit\\n(no output)\\n$ vite build\\nvite v6.4.6 building for production...\\ntransforming...\\n✓ 30 modules transformed.\\nrendering chunks...\\ncomputing gzip size...\\ndist/index.html                   0.40 kB │ gzip:  0.27 kB\\ndist/assets/index-CrAeJUsq.css    2.06 kB │ gzip:  0.94 kB\\ndist/assets/index-ZO7h7lqq.js   144.98 kB │ gzip: 46.65 kB\\n✓ built in 683ms\"}\nSUMMARY builds=1 pass=1 fail=0 notTested=0 blocked=0 expectationFailures=0\nbrowser exit=0\n{\"caseId\":\"edit-20\",\"mode\":\"project\",\"index\":0,\"name\":\"Select kilograms for Rice.\",\"regression\":false,\"actual\":\"FAIL\",\"expected\":\"FAIL\",\"status\":\"FAIL\",\"expectationMet\":true,\"output\":\"CONTROL MISSING: chooseOption(/kilograms?|kg/i): no new relevant control is present compared with the baseline.\\nVISIBLE TEXT:\\nVORKEI\\nRecipe\\nRice\\nServes 2\\n500 grams\\nOriginal: 500 grams for 2 servings\\nServings\"}\n{\"caseId\":\"edit-20\",\"mode\":\"project\",\"index\":1,\"name\":\"Change servings to 4.\",\"regression\":false,\"actual\":\"NOT TESTED\",\"expected\":\"NOT TESTED\",\"status\":\"NOT TESTED\",\"expectationMet\":true,\"output\":\"Dependent step skipped: an earlier step did not PASS.\"}\n{\"caseId\":\"edit-20\",\"mode\":\"project\",\"index\":2,\"name\":\"Switch back to grams and 2 servings.\",\"regression\":true,\"actual\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"output\":\"VISIBLE TEXT:\\nVORKEI\\nRecipe\\nRice\\nServes 2\\n500 grams\\nOriginal: 500 grams for 2 servings\\nServings\"}\nSUMMARY checks=3 pass=1 fail=1 notTested=1 blocked=0 expectationFailures=0 unjustifiedFailures=0"
+    },
+    {
+      "caseId": "edit-21",
+      "kind": "edit",
+      "attempt": 1,
+      "status": "FAIL",
+      "regressionStatus": "PASS",
+      "newFeatureStatus": "FAIL",
+      "durationMs": 8439,
+      "mode": "mock",
+      "output": "build exit=0\n{\"caseId\":\"edit-21\",\"mode\":\"project\",\"typecheck\":\"PASS\",\"build\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"command\":\"tsc --noEmit && vite build (cwd: temporary project copy)\",\"output\":\"$ tsc --noEmit\\n(no output)\\n$ vite build\\nvite v6.4.6 building for production...\\ntransforming...\\n✓ 30 modules transformed.\\nrendering chunks...\\ncomputing gzip size...\\ndist/index.html                   0.40 kB │ gzip:  0.27 kB\\ndist/assets/index-CrAeJUsq.css    2.06 kB │ gzip:  0.94 kB\\ndist/assets/index-CrRQ0hdu.js   144.81 kB │ gzip: 46.59 kB\\n✓ built in 728ms\"}\nSUMMARY builds=1 pass=1 fail=0 notTested=0 blocked=0 expectationFailures=0\nbrowser exit=0\n{\"caseId\":\"edit-21\",\"mode\":\"project\",\"index\":0,\"name\":\"Assign Passport to Documents and Socks to Clothing.\",\"regression\":false,\"actual\":\"FAIL\",\"expected\":\"FAIL\",\"status\":\"FAIL\",\"expectationMet\":true,\"output\":\"CONTROL MISSING: chooseOption(/Documents/i): no new relevant control is present compared with the baseline.\\nVISIBLE TEXT:\\nVORKEI\\nPacking list\\nItems\\n1 out of 2\\nPassport\\nSocks\"}\n{\"caseId\":\"edit-21\",\"mode\":\"project\",\"index\":1,\"name\":\"Reload the packing page.\",\"regression\":false,\"actual\":\"NOT TESTED\",\"expected\":\"NOT TESTED\",\"status\":\"NOT TESTED\",\"expectationMet\":true,\"output\":\"Dependent step skipped: an earlier step did not PASS.\"}\n{\"caseId\":\"edit-21\",\"mode\":\"project\",\"index\":2,\"name\":\"Check Socks as packed.\",\"regression\":true,\"actual\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"output\":\"VISIBLE TEXT:\\nVORKEI\\nPacking list\\nItems\\n2 out of 2\\nPassport\\nSocks\"}\nSUMMARY checks=3 pass=1 fail=1 notTested=1 blocked=0 expectationFailures=0 unjustifiedFailures=0"
+    },
+    {
+      "caseId": "edit-22",
+      "kind": "edit",
+      "attempt": 1,
+      "status": "FAIL",
+      "regressionStatus": "PASS",
+      "newFeatureStatus": "FAIL",
+      "durationMs": 8289,
+      "mode": "mock",
+      "output": "build exit=0\n{\"caseId\":\"edit-22\",\"mode\":\"project\",\"typecheck\":\"PASS\",\"build\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"command\":\"tsc --noEmit && vite build (cwd: temporary project copy)\",\"output\":\"$ tsc --noEmit\\n(no output)\\n$ vite build\\nvite v6.4.6 building for production...\\ntransforming...\\n✓ 31 modules transformed.\\nrendering chunks...\\ncomputing gzip size...\\ndist/index.html                   0.40 kB │ gzip:  0.27 kB\\ndist/assets/index-CrAeJUsq.css    2.06 kB │ gzip:  0.94 kB\\ndist/assets/index-Ch2OJc9j.js   145.87 kB │ gzip: 46.98 kB\\n✓ built in 659ms\"}\nSUMMARY builds=1 pass=1 fail=0 notTested=0 blocked=0 expectationFailures=0\nbrowser exit=0\n{\"caseId\":\"edit-22\",\"mode\":\"project\",\"index\":0,\"name\":\"Open the goal dashboard.\",\"regression\":false,\"actual\":\"FAIL\",\"expected\":\"FAIL\",\"status\":\"FAIL\",\"expectationMet\":true,\"output\":\"CONTROL MISSING: Progress bar: no new relevant control is present compared with the baseline.\\nVISIBLE TEXT:\\nVORKEI\\nCommunity garden\\nDonation goal\\nGoal\\n100\\nTotal pledged\\n50\\nGoal amount\\nSave goal\\nPledges\\nPledge P1: 20\\nRemove pledge\\nPledge P2: 30\\nRemove pledge\"}\n{\"caseId\":\"edit-22\",\"mode\":\"project\",\"index\":1,\"name\":\"Change the goal to 200.\",\"regression\":false,\"actual\":\"NOT TESTED\",\"expected\":\"NOT TESTED\",\"status\":\"NOT TESTED\",\"expectationMet\":true,\"output\":\"Dependent step skipped: an earlier step did not PASS.\"}\n{\"caseId\":\"edit-22\",\"mode\":\"project\",\"index\":2,\"name\":\"Delete the pledge of 20.\",\"regression\":true,\"actual\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"output\":\"VISIBLE TEXT:\\nVORKEI\\nCommunity garden\\nDonation goal\\nGoal\\n200\\nTotal pledged\\n30\\nGoal amount\\nSave goal\\nPledges\\nPledge P2: 30\\nRemove pledge\"}\nSUMMARY checks=3 pass=1 fail=1 notTested=1 blocked=0 expectationFailures=0 unjustifiedFailures=0"
+    },
+    {
+      "caseId": "edit-23",
+      "kind": "edit",
+      "attempt": 1,
+      "status": "FAIL",
+      "regressionStatus": "PASS",
+      "newFeatureStatus": "FAIL",
+      "durationMs": 7864,
+      "mode": "mock",
+      "output": "build exit=0\n{\"caseId\":\"edit-23\",\"mode\":\"project\",\"typecheck\":\"PASS\",\"build\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"command\":\"tsc --noEmit && vite build (cwd: temporary project copy)\",\"output\":\"$ tsc --noEmit\\n(no output)\\n$ vite build\\nvite v6.4.6 building for production...\\ntransforming...\\n✓ 31 modules transformed.\\nrendering chunks...\\ncomputing gzip size...\\ndist/index.html                   0.41 kB │ gzip:  0.27 kB\\ndist/assets/index-CrAeJUsq.css    2.06 kB │ gzip:  0.94 kB\\ndist/assets/index-CtGwTlh0.js   145.87 kB │ gzip: 46.96 kB\\n✓ built in 659ms\"}\nSUMMARY builds=1 pass=1 fail=0 notTested=0 blocked=0 expectationFailures=0\nbrowser exit=0\n{\"caseId\":\"edit-23\",\"mode\":\"project\",\"index\":0,\"name\":\"Cancel B from Morning but dismiss confirmation.\",\"regression\":false,\"actual\":\"FAIL\",\"expected\":\"FAIL\",\"status\":\"FAIL\",\"expectationMet\":true,\"output\":\"CONTROL MISSING: Cancel volunteer B: no new control appeared.\\nVISIBLE TEXT:\\nVORKEI\\nVolunteer shifts\\nAdd a volunteer\\nVolunteer name\\nShift\\nMorning\\nEvening\\nAdd to shift\\nMorning\\nAvailable places: 0\\nA\\nB\\nEvening\\nAvailable places: 2\\nC\"}\n{\"caseId\":\"edit-23\",\"mode\":\"project\",\"index\":1,\"name\":\"Cancel B again and confirm.\",\"regression\":false,\"actual\":\"NOT TESTED\",\"expected\":\"NOT TESTED\",\"status\":\"NOT TESTED\",\"expectationMet\":true,\"output\":\"Dependent step skipped: an earlier step did not PASS.\"}\n{\"caseId\":\"edit-23\",\"mode\":\"project\",\"index\":2,\"name\":\"Add D to Evening.\",\"regression\":true,\"actual\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"output\":\"VISIBLE TEXT:\\nVORKEI\\nVolunteer shifts\\nAdd a volunteer\\nVolunteer name\\nShift\\nMorning\\nEvening\\nAdd to shift\\nD joined Evening.\\nMorning\\nAvailable places: 0\\nA\\nB\\nEvening\\nAvailable places: 1\\nC\\nD\"}\nSUMMARY checks=3 pass=1 fail=1 notTested=1 blocked=0 expectationFailures=0 unjustifiedFailures=0"
+    },
+    {
+      "caseId": "edit-24",
+      "kind": "edit",
+      "attempt": 1,
+      "status": "FAIL",
+      "regressionStatus": "PASS",
+      "newFeatureStatus": "FAIL",
+      "durationMs": 7730,
+      "mode": "mock",
+      "output": "build exit=0\n{\"caseId\":\"edit-24\",\"mode\":\"project\",\"typecheck\":\"PASS\",\"build\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"command\":\"tsc --noEmit && vite build (cwd: temporary project copy)\",\"output\":\"$ tsc --noEmit\\n(no output)\\n$ vite build\\nvite v6.4.6 building for production...\\ntransforming...\\n✓ 32 modules transformed.\\nrendering chunks...\\ncomputing gzip size...\\ndist/index.html                   0.41 kB │ gzip:  0.27 kB\\ndist/assets/index-CrAeJUsq.css    2.06 kB │ gzip:  0.94 kB\\ndist/assets/index-BBNkuA26.js   145.80 kB │ gzip: 46.90 kB\\n✓ built in 706ms\"}\nSUMMARY builds=1 pass=1 fail=0 notTested=0 blocked=0 expectationFailures=0\nbrowser exit=0\n{\"caseId\":\"edit-24\",\"mode\":\"project\",\"index\":0,\"name\":\"Set rounds to 2 before pressing Start.\",\"regression\":false,\"actual\":\"FAIL\",\"expected\":\"FAIL\",\"status\":\"FAIL\",\"expectationMet\":true,\"output\":\"CONTROL MISSING: fillValue(2): no new relevant control is present compared with the baseline.\\nVISIBLE TEXT:\\nVORKEI\\nInterval workout\\n3 rounds\\nExercise: 30 seconds\\nRest: 10 seconds\\nPhase: Ready\\nTime left: 30 s\\nRounds completed: 0\\nStart\\nReset\"}\n{\"caseId\":\"edit-24\",\"mode\":\"project\",\"index\":1,\"name\":\"Start and advance 80 seconds.\",\"regression\":false,\"actual\":\"NOT TESTED\",\"expected\":\"NOT TESTED\",\"status\":\"NOT TESTED\",\"expectationMet\":true,\"output\":\"Dependent step skipped: an earlier step did not PASS.\"}\n{\"caseId\":\"edit-24\",\"mode\":\"project\",\"index\":2,\"name\":\"Reset and start another workout without changing durations.\",\"regression\":true,\"actual\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"output\":\"VISIBLE TEXT:\\nVORKEI\\nInterval workout\\n3 rounds\\nExercise: 30 seconds\\nRest: 10 seconds\\nPhase: Exercise\\nTime left: 29 s\\nRounds completed: 1\\nStart\\nReset\"}\nSUMMARY checks=3 pass=1 fail=1 notTested=1 blocked=0 expectationFailures=0 unjustifiedFailures=0"
+    },
+    {
+      "caseId": "edit-25",
+      "kind": "edit",
+      "attempt": 1,
+      "status": "FAIL",
+      "regressionStatus": "PASS",
+      "newFeatureStatus": "FAIL",
+      "durationMs": 8128,
+      "mode": "mock",
+      "output": "build exit=0\n{\"caseId\":\"edit-25\",\"mode\":\"project\",\"typecheck\":\"PASS\",\"build\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"command\":\"tsc --noEmit && vite build (cwd: temporary project copy)\",\"output\":\"$ tsc --noEmit\\n(no output)\\n$ vite build\\nvite v6.4.6 building for production...\\ntransforming...\\n✓ 29 modules transformed.\\nrendering chunks...\\ncomputing gzip size...\\ndist/index.html                   0.40 kB │ gzip:  0.27 kB\\ndist/assets/index-CrAeJUsq.css    2.06 kB │ gzip:  0.94 kB\\ndist/assets/index-BcY24ClB.js   145.09 kB │ gzip: 46.68 kB\\n✓ built in 670ms\"}\nSUMMARY builds=1 pass=1 fail=0 notTested=0 blocked=0 expectationFailures=0\nbrowser exit=0\n{\"caseId\":\"edit-25\",\"mode\":\"project\",\"index\":0,\"name\":\"Answer 5, 7 and 8, then finish the quiz.\",\"regression\":false,\"actual\":\"FAIL\",\"expected\":\"FAIL\",\"status\":\"FAIL\",\"expectationMet\":true,\"output\":\"CONTROL MISSING: Review of wrong answers: no new control appeared.\\nVISIBLE TEXT:\\nVORKEI\\nMaths quiz\\nYour result\\nScore: 2 out of 3\\nPlay again\"}\n{\"caseId\":\"edit-25\",\"mode\":\"project\",\"index\":1,\"name\":\"Open the final score.\",\"regression\":false,\"actual\":\"NOT TESTED\",\"expected\":\"NOT TESTED\",\"status\":\"NOT TESTED\",\"expectationMet\":true,\"output\":\"Dependent step skipped: an earlier step did not PASS.\"}\n{\"caseId\":\"edit-25\",\"mode\":\"project\",\"index\":2,\"name\":\"Press Play again.\",\"regression\":true,\"actual\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"output\":\"VISIBLE TEXT:\\nVORKEI\\nMaths quiz\\nQuestion 1 of 3\\nHow much is 2 + 3?\\n4\\n5\\n6\\nNext question\"}\nSUMMARY checks=3 pass=1 fail=1 notTested=1 blocked=0 expectationFailures=0 unjustifiedFailures=0"
+    },
+    {
+      "caseId": "edit-3",
+      "kind": "edit",
+      "attempt": 1,
+      "status": "FAIL",
+      "regressionStatus": "PASS",
+      "newFeatureStatus": "FAIL",
+      "durationMs": 7317,
+      "mode": "mock",
+      "output": "build exit=0\n{\"caseId\":\"edit-3\",\"mode\":\"project\",\"typecheck\":\"PASS\",\"build\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"command\":\"tsc --noEmit && vite build (cwd: temporary project copy)\",\"output\":\"$ tsc --noEmit\\n(no output)\\n$ vite build\\nvite v6.4.6 building for production...\\ntransforming...\\n✓ 31 modules transformed.\\nrendering chunks...\\ncomputing gzip size...\\ndist/index.html                   0.40 kB │ gzip:  0.27 kB\\ndist/assets/index-CrAeJUsq.css    2.06 kB │ gzip:  0.94 kB\\ndist/assets/index-iSgcUsQ8.js   146.09 kB │ gzip: 47.05 kB\\n✓ built in 666ms\"}\nSUMMARY builds=1 pass=1 fail=0 notTested=0 blocked=0 expectationFailures=0\nbrowser exit=0\n{\"caseId\":\"edit-3\",\"mode\":\"project\",\"index\":0,\"name\":\"Pre Matice nastav hranicu 5 kusov.\",\"regression\":false,\"actual\":\"FAIL\",\"expected\":\"FAIL\",\"status\":\"FAIL\",\"expectationMet\":true,\"output\":\"CONTROL MISSING: fillValue(5): no new relevant control is present compared with the baseline.\\nVISIBLE TEXT:\\nVORKEI\\nSklad\\nStav skladu\\nSkrutky: 10 ks\\nMatice: 3 ks\\nPohyb na sklade\\nPoložka\\nSkrutky\\nMatice\\nMnožstvo\\nPríjem\\nVýdaj\"}\n{\"caseId\":\"edit-3\",\"mode\":\"project\",\"index\":1,\"name\":\"Prijmi ďalšie 3 matice.\",\"regression\":false,\"actual\":\"NOT TESTED\",\"expected\":\"NOT TESTED\",\"status\":\"NOT TESTED\",\"expectationMet\":true,\"output\":\"Dependent step skipped: an earlier step did not PASS.\"}\n{\"caseId\":\"edit-3\",\"mode\":\"project\",\"index\":2,\"name\":\"Pokús sa vydať 11 skrutiek.\",\"regression\":true,\"actual\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"output\":\"VISIBLE TEXT:\\nVORKEI\\nSklad\\nStav skladu\\nSkrutky: 10 ks\\nMatice: 3 ks\\nPohyb na sklade\\nPoložka\\nSkrutky\\nMatice\\nMnožstvo\\nPríjem\\nVýdaj\\nNedostatočný stav na sklade.\"}\nSUMMARY checks=3 pass=1 fail=1 notTested=1 blocked=0 expectationFailures=0 unjustifiedFailures=0"
+    },
+    {
+      "caseId": "edit-4",
+      "kind": "edit",
+      "attempt": 1,
+      "status": "FAIL",
+      "regressionStatus": "PASS",
+      "newFeatureStatus": "FAIL",
+      "durationMs": 7515,
+      "mode": "mock",
+      "output": "build exit=0\n{\"caseId\":\"edit-4\",\"mode\":\"project\",\"typecheck\":\"PASS\",\"build\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"command\":\"tsc --noEmit && vite build (cwd: temporary project copy)\",\"output\":\"$ tsc --noEmit\\n(no output)\\n$ vite build\\nvite v6.4.6 building for production...\\ntransforming...\\n✓ 30 modules transformed.\\nrendering chunks...\\ncomputing gzip size...\\ndist/index.html                   0.41 kB │ gzip:  0.28 kB\\ndist/assets/index-CrAeJUsq.css    2.06 kB │ gzip:  0.94 kB\\ndist/assets/index-CZe3Kh8e.js   145.01 kB │ gzip: 46.76 kB\\n✓ built in 669ms\"}\nSUMMARY builds=1 pass=1 fail=0 notTested=0 blocked=0 expectationFailures=0\nbrowser exit=0\n{\"caseId\":\"edit-4\",\"mode\":\"project\",\"index\":0,\"name\":\"Do N1 zadaj prestávku 45 minút.\",\"regression\":false,\"actual\":\"FAIL\",\"expected\":\"FAIL\",\"status\":\"FAIL\",\"expectationMet\":true,\"output\":\"CONTROL MISSING: fillValue(45): no new relevant control is present compared with the baseline.\\nVISIBLE TEXT:\\nVORKEI\\nDochádzka\\nZmeny\\nN1 — 22:00 – 06:00 (nasledujúci deň)\\nOdpracované: 8 hodín\\nD1 — 08:00 – 16:00\"}\n{\"caseId\":\"edit-4\",\"mode\":\"project\",\"index\":1,\"name\":\"Skús prestávku 500 minút.\",\"regression\":false,\"actual\":\"NOT TESTED\",\"expected\":\"NOT TESTED\",\"status\":\"NOT TESTED\",\"expectationMet\":true,\"output\":\"Dependent step skipped: an earlier step did not PASS.\"}\n{\"caseId\":\"edit-4\",\"mode\":\"project\",\"index\":2,\"name\":\"Otvor dennú zmenu D1.\",\"regression\":true,\"actual\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"output\":\"VISIBLE TEXT:\\nVORKEI\\nDochádzka\\nZmeny\\nN1 — 22:00 – 06:00 (nasledujúci deň)\\nD1 — 08:00 – 16:00\\nOdpracované: 8 hodín\"}\nSUMMARY checks=3 pass=1 fail=1 notTested=1 blocked=0 expectationFailures=0 unjustifiedFailures=0"
+    },
+    {
+      "caseId": "edit-5",
+      "kind": "edit",
+      "attempt": 1,
+      "status": "FAIL",
+      "regressionStatus": "PASS",
+      "newFeatureStatus": "FAIL",
+      "durationMs": 7690,
+      "mode": "mock",
+      "output": "build exit=0\n{\"caseId\":\"edit-5\",\"mode\":\"project\",\"typecheck\":\"PASS\",\"build\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"command\":\"tsc --noEmit && vite build (cwd: temporary project copy)\",\"output\":\"$ tsc --noEmit\\n(no output)\\n$ vite build\\nvite v6.4.6 building for production...\\ntransforming...\\n✓ 30 modules transformed.\\nrendering chunks...\\ncomputing gzip size...\\ndist/index.html                   0.41 kB │ gzip:  0.28 kB\\ndist/assets/index-CrAeJUsq.css    2.06 kB │ gzip:  0.94 kB\\ndist/assets/index-DJja7oSe.js   144.76 kB │ gzip: 46.61 kB\\n✓ built in 679ms\"}\nSUMMARY builds=1 pass=1 fail=0 notTested=0 blocked=0 expectationFailures=0\nbrowser exit=0\n{\"caseId\":\"edit-5\",\"mode\":\"project\",\"index\":0,\"name\":\"Do vyhľadávania zadaj sip.\",\"regression\":false,\"actual\":\"FAIL\",\"expected\":\"FAIL\",\"status\":\"FAIL\",\"expectationMet\":true,\"output\":\"CONTROL MISSING: fillValue(sip): no new relevant control is present compared with the baseline.\\nVISIBLE TEXT:\\nVORKEI\\nKartotéka klientov\\nKlienti\\nKlient Šíp\\nPoznámka\\nKlient Hruška\\nPoznámka\"}\n{\"caseId\":\"edit-5\",\"mode\":\"project\",\"index\":1,\"name\":\"Vymaž dopyt.\",\"regression\":false,\"actual\":\"NOT TESTED\",\"expected\":\"NOT TESTED\",\"status\":\"NOT TESTED\",\"expectationMet\":true,\"output\":\"Dependent step skipped: an earlier step did not PASS.\"}\n{\"caseId\":\"edit-5\",\"mode\":\"project\",\"index\":2,\"name\":\"Uprav poznámku Hrušku na Zajtra a obnov stránku.\",\"regression\":true,\"actual\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"output\":\"VISIBLE TEXT:\\nVORKEI\\nKartotéka klientov\\nKlienti\\nKlient Šíp\\nPoznámka\\nKlient Hruška\\nPoznámka\"}\nSUMMARY checks=3 pass=1 fail=1 notTested=1 blocked=0 expectationFailures=0 unjustifiedFailures=0"
+    },
+    {
+      "caseId": "edit-6",
+      "kind": "edit",
+      "attempt": 1,
+      "status": "FAIL",
+      "regressionStatus": "PASS",
+      "newFeatureStatus": "FAIL",
+      "durationMs": 8052,
+      "mode": "mock",
+      "output": "build exit=0\n{\"caseId\":\"edit-6\",\"mode\":\"project\",\"typecheck\":\"PASS\",\"build\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"command\":\"tsc --noEmit && vite build (cwd: temporary project copy)\",\"output\":\"$ tsc --noEmit\\n(no output)\\n$ vite build\\nvite v6.4.6 building for production...\\ntransforming...\\n✓ 30 modules transformed.\\nrendering chunks...\\ncomputing gzip size...\\ndist/index.html                   0.40 kB │ gzip:  0.27 kB\\ndist/assets/index-CrAeJUsq.css    2.06 kB │ gzip:  0.94 kB\\ndist/assets/index-DAh_uSIN.js   145.53 kB │ gzip: 46.90 kB\\n✓ built in 715ms\"}\nSUMMARY builds=1 pass=1 fail=0 notTested=0 blocked=0 expectationFailures=0\nbrowser exit=0\n{\"caseId\":\"edit-6\",\"mode\":\"project\",\"index\":0,\"name\":\"Spusti blok, po 5 minútach ho pozastav.\",\"regression\":false,\"actual\":\"FAIL\",\"expected\":\"FAIL\",\"status\":\"FAIL\",\"expectationMet\":true,\"output\":\"CONTROL MISSING: toggleState(true): no new relevant control is present compared with the baseline.\\nVISIBLE TEXT:\\nVORKEI\\nPomodoro\\nZostáva 20 minút\\nDokončené bloky: 0\\nBeží\\nŠtart\\nHistória\"}\n{\"caseId\":\"edit-6\",\"mode\":\"project\",\"index\":1,\"name\":\"Po 10 minútach pauzy pokračuj.\",\"regression\":false,\"actual\":\"NOT TESTED\",\"expected\":\"NOT TESTED\",\"status\":\"NOT TESTED\",\"expectationMet\":true,\"output\":\"Dependent step skipped: an earlier step did not PASS.\"}\n{\"caseId\":\"edit-6\",\"mode\":\"project\",\"index\":2,\"name\":\"Nechaj aktívny blok dobehnúť.\",\"regression\":true,\"actual\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"output\":\"VISIBLE TEXT:\\nVORKEI\\nPomodoro\\nZostáva 0 minút\\nDokončené bloky: 1\\nPripravený\\nŠtart\\nHistória\\nBlok 1\"}\nSUMMARY checks=3 pass=1 fail=1 notTested=1 blocked=0 expectationFailures=0 unjustifiedFailures=0"
+    },
+    {
+      "caseId": "edit-7",
+      "kind": "edit",
+      "attempt": 1,
+      "status": "FAIL",
+      "regressionStatus": "PASS",
+      "newFeatureStatus": "FAIL",
+      "durationMs": 7928,
+      "mode": "mock",
+      "output": "build exit=0\n{\"caseId\":\"edit-7\",\"mode\":\"project\",\"typecheck\":\"PASS\",\"build\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"command\":\"tsc --noEmit && vite build (cwd: temporary project copy)\",\"output\":\"$ tsc --noEmit\\n(no output)\\n$ vite build\\nvite v6.4.6 building for production...\\ntransforming...\\n✓ 31 modules transformed.\\nrendering chunks...\\ncomputing gzip size...\\ndist/index.html                   0.40 kB │ gzip:  0.27 kB\\ndist/assets/index-CrAeJUsq.css    2.06 kB │ gzip:  0.94 kB\\ndist/assets/index-DPi14l0Y.js   145.57 kB │ gzip: 46.94 kB\\n✓ built in 710ms\"}\nSUMMARY builds=1 pass=1 fail=0 notTested=0 blocked=0 expectationFailures=0\nbrowser exit=0\n{\"caseId\":\"edit-7\",\"mode\":\"project\",\"index\":0,\"name\":\"Skopíruj ponuku C1.\",\"regression\":false,\"actual\":\"FAIL\",\"expected\":\"FAIL\",\"status\":\"FAIL\",\"expectationMet\":true,\"output\":\"CONTROL MISSING: chooseOption(/C1/i): no new relevant control is present compared with the baseline.\\nVISIBLE TEXT:\\nVORKEI\\nCenové ponuky\\nPonuky\\nPonuka C1\\nFarba — 15.00 € / ks\\nMnožstvo\\n30.00 €\\nSpolu: 30.00 €\\nUložiť ponuku\"}\n{\"caseId\":\"edit-7\",\"mode\":\"project\",\"index\":1,\"name\":\"V kópii nastav množstvo na 3.\",\"regression\":false,\"actual\":\"NOT TESTED\",\"expected\":\"NOT TESTED\",\"status\":\"NOT TESTED\",\"expectationMet\":true,\"output\":\"Dependent step skipped: an earlier step did not PASS.\"}\n{\"caseId\":\"edit-7\",\"mode\":\"project\",\"index\":2,\"name\":\"Znova otvor pôvodnú C1.\",\"regression\":true,\"actual\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"output\":\"VISIBLE TEXT:\\nVORKEI\\nCenové ponuky\\nPonuky\\nPonuka C1\\nFarba — 15.00 € / ks\\nMnožstvo\\n30.00 €\\nSpolu: 30.00 €\\nUložiť ponuku\"}\nSUMMARY checks=3 pass=1 fail=1 notTested=1 blocked=0 expectationFailures=0 unjustifiedFailures=0"
+    },
+    {
+      "caseId": "edit-8",
+      "kind": "edit",
+      "attempt": 1,
+      "status": "FAIL",
+      "regressionStatus": "PASS",
+      "newFeatureStatus": "FAIL",
+      "durationMs": 7873,
+      "mode": "mock",
+      "output": "build exit=0\n{\"caseId\":\"edit-8\",\"mode\":\"project\",\"typecheck\":\"PASS\",\"build\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"command\":\"tsc --noEmit && vite build (cwd: temporary project copy)\",\"output\":\"$ tsc --noEmit\\n(no output)\\n$ vite build\\nvite v6.4.6 building for production...\\ntransforming...\\n✓ 31 modules transformed.\\nrendering chunks...\\ncomputing gzip size...\\ndist/index.html                   0.40 kB │ gzip:  0.27 kB\\ndist/assets/index-CrAeJUsq.css    2.06 kB │ gzip:  0.94 kB\\ndist/assets/index-BDp8qBxN.js   145.15 kB │ gzip: 46.80 kB\\n✓ built in 696ms\"}\nSUMMARY builds=1 pass=1 fail=0 notTested=0 blocked=0 expectationFailures=0\nbrowser exit=0\n{\"caseId\":\"edit-8\",\"mode\":\"project\",\"index\":0,\"name\":\"Vyber zónu B.\",\"regression\":false,\"actual\":\"FAIL\",\"expected\":\"FAIL\",\"status\":\"FAIL\",\"expectationMet\":true,\"output\":\"CONTROL MISSING: chooseOption(/^B$/): no new relevant control is present compared with the baseline.\\nVISIBLE TEXT:\\nVORKEI\\nRozvoz obedov\\nRozvozy\\nR1 — zóna A — 2 obedy — Čakajúca\\nOznačiť za doručenú\\nR2 — zóna B — 4 obedy — Čakajúca\\nOznačiť za doručenú\\nSpolu: 6 obedov\"}\n{\"caseId\":\"edit-8\",\"mode\":\"project\",\"index\":1,\"name\":\"Vráť filter na všetky zóny.\",\"regression\":false,\"actual\":\"NOT TESTED\",\"expected\":\"NOT TESTED\",\"status\":\"NOT TESTED\",\"expectationMet\":true,\"output\":\"Dependent step skipped: an earlier step did not PASS.\"}\n{\"caseId\":\"edit-8\",\"mode\":\"project\",\"index\":2,\"name\":\"Označ R1 za doručený.\",\"regression\":true,\"actual\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"output\":\"VISIBLE TEXT:\\nVORKEI\\nRozvoz obedov\\nRozvozy\\nR1 — zóna A — 2 obedy — Doručená\\nR2 — zóna B — 4 obedy — Čakajúca\\nOznačiť za doručenú\\nSpolu: 6 obedov\"}\nSUMMARY checks=3 pass=1 fail=1 notTested=1 blocked=0 expectationFailures=0 unjustifiedFailures=0"
+    },
+    {
+      "caseId": "edit-9",
+      "kind": "edit",
+      "attempt": 1,
+      "status": "FAIL",
+      "regressionStatus": "PASS",
+      "newFeatureStatus": "FAIL",
+      "durationMs": 7354,
+      "mode": "mock",
+      "output": "build exit=0\n{\"caseId\":\"edit-9\",\"mode\":\"project\",\"typecheck\":\"PASS\",\"build\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"command\":\"tsc --noEmit && vite build (cwd: temporary project copy)\",\"output\":\"$ tsc --noEmit\\n(no output)\\n$ vite build\\nvite v6.4.6 building for production...\\ntransforming...\\n✓ 31 modules transformed.\\nrendering chunks...\\ncomputing gzip size...\\ndist/index.html                   0.40 kB │ gzip:  0.28 kB\\ndist/assets/index-CrAeJUsq.css    2.06 kB │ gzip:  0.94 kB\\ndist/assets/index-BI1QOfag.js   145.39 kB │ gzip: 46.86 kB\\n✓ built in 703ms\"}\nSUMMARY builds=1 pass=1 fail=0 notTested=0 blocked=0 expectationFailures=0\nbrowser exit=0\n{\"caseId\":\"edit-9\",\"mode\":\"project\",\"index\":0,\"name\":\"Otvor tlačový náhľad O1.\",\"regression\":false,\"actual\":\"FAIL\",\"expected\":\"FAIL\",\"status\":\"FAIL\",\"expectationMet\":true,\"output\":\"CONTROL MISSING: openView(task /((tlač|print|náhľad|preview|doklad).*O1|O1.*(tlač|print|náhľad|preview|doklad))/i, view /((tlač|print|náhľad|preview).*O1|O1.*(tlač|print|náhľad|preview)|doklad O1 na tlač)/i): no new relevant control is present compared with the baseline.\\nVISIBLE TEXT:\\nVORKEI\\nObjednávky\\nZoznam objednávok\\nObjednávka O1\\nStav: Prijatá\\n2 × Stolička po 25.00 € — 50.00 €\\nSpolu: 50.00 €\\nOznačiť ako vybavenú\\nObjednávka O2\\nStav: Prijatá\\n1 × Stôl po 80.00 € — 80.00 €\\nSpolu: 80.00 €\\nOznačiť ako vybavenú\"}\n{\"caseId\":\"edit-9\",\"mode\":\"project\",\"index\":1,\"name\":\"Skontroluj tlačovú podobu O1.\",\"regression\":false,\"actual\":\"NOT TESTED\",\"expected\":\"NOT TESTED\",\"status\":\"NOT TESTED\",\"expectationMet\":true,\"output\":\"Dependent step skipped: an earlier step did not PASS.\"}\n{\"caseId\":\"edit-9\",\"mode\":\"project\",\"index\":2,\"name\":\"Zatvor náhľad a zmeň stav O2 na Vybavená.\",\"regression\":true,\"actual\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"output\":\"VISIBLE TEXT:\\nVORKEI\\nObjednávky\\nZoznam objednávok\\nObjednávka O1\\nStav: Prijatá\\n2 × Stolička po 25.00 € — 50.00 €\\nSpolu: 50.00 €\\nOznačiť ako vybavenú\\nObjednávka O2\\nStav: Vybavená\\n1 × Stôl po 80.00 € — 80.00 €\\nSpolu: 80.00 €\\nObjednávka O2 je vybavená.\"}\nSUMMARY checks=3 pass=1 fail=1 notTested=1 blocked=0 expectationFailures=0 unjustifiedFailures=0"
+    },
+    {
+      "caseId": "repair-1",
+      "kind": "repair",
+      "attempt": 1,
+      "status": "FAIL",
+      "regressionStatus": "FAIL",
+      "newFeatureStatus": "FAIL",
+      "durationMs": 6780,
+      "mode": "mock",
+      "output": "build exit=0\n{\"caseId\":\"repair-1\",\"mode\":\"project\",\"typecheck\":\"PASS\",\"build\":\"FAIL\",\"expected\":\"FAIL\",\"status\":\"FAIL\",\"expectationMet\":true,\"command\":\"tsc --noEmit && vite build (cwd: temporary project copy)\",\"output\":\"$ tsc --noEmit\\n(no output)\\n$ vite build\\nvite v6.4.6 building for production...\\ntransforming...\\n✓ 5 modules transformed.\\n✗ Build failed in 56ms\\nerror during build:\\nCould not resolve \\\"../hooks\\\" from \\\"src/App.tsx\\\"\\nfile: /tmp/vorkei-repair-1-project-CisA7M/project/src/App.tsx\\n    at getRollupError (file:///home/claude/greenaaa/node_modules/rollup/dist/es/shared/parseAst.js:319:41)\\n    at error (file:///home/claude/greenaaa/node_modules/rollup/dist/es/shared/parseAst.js:315:42)\\n    at ModuleLoader.handleInvalidResolvedId (file:///home/claude/greenaaa/node_modules/rollup/dist/es/shared/node-entry.js:22654:24)\\n    at file:///home/claude/greenaaa/node_modules/rollup/dist/es/shared/node-entry.js:22614:26\"}\nSUMMARY builds=1 pass=0 fail=1 notTested=0 blocked=0 expectationFailures=0\nbrowser exit=0\n{\"caseId\":\"repair-1\",\"mode\":\"project\",\"index\":0,\"name\":\"Otvor počítadlo v čistom prehliadači.\",\"regression\":false,\"actual\":\"FAIL\",\"expected\":\"FAIL\",\"status\":\"FAIL\",\"expectationMet\":true,\"output\":\"RESULT MISMATCH: Counter did not render its value and Pridať control. Browser errors: Failed to load resource: the server responded with a status of 500 (Internal Server Error)\\nVISIBLE TEXT:\\n\"}\n{\"caseId\":\"repair-1\",\"mode\":\"project\",\"index\":1,\"name\":\"Stlač Pridať dvakrát.\",\"regression\":false,\"actual\":\"NOT TESTED\",\"expected\":\"NOT TESTED\",\"status\":\"NOT TESTED\",\"expectationMet\":true,\"output\":\"Dependent step skipped: an earlier step did not PASS.\"}\n{\"caseId\":\"repair-1\",\"mode\":\"project\",\"index\":2,\"name\":\"Stlač Odobrať raz.\",\"regression\":true,\"actual\":\"FAIL\",\"expected\":\"FAIL\",\"status\":\"FAIL\",\"expectationMet\":true,\"output\":\"RESULT MISMATCH: Counter did not render its value and Pridať control. Browser errors: Failed to load resource: the server responded with a status of 500 (Internal Server Error)\\nVISIBLE TEXT:\\n\"}\nSUMMARY checks=3 pass=0 fail=2 notTested=1 blocked=0 expectationFailures=0 unjustifiedFailures=0"
+    },
+    {
+      "caseId": "repair-10",
+      "kind": "repair",
+      "attempt": 1,
+      "status": "FAIL",
+      "regressionStatus": "PASS",
+      "newFeatureStatus": "FAIL",
+      "durationMs": 10322,
+      "mode": "mock",
+      "output": "build exit=0\n{\"caseId\":\"repair-10\",\"mode\":\"project\",\"typecheck\":\"PASS\",\"build\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"command\":\"tsc --noEmit && vite build (cwd: temporary project copy)\",\"output\":\"$ tsc --noEmit\\n(no output)\\n$ vite build\\nvite v6.4.6 building for production...\\ntransforming...\\n✓ 31 modules transformed.\\nrendering chunks...\\ncomputing gzip size...\\ndist/index.html                   0.40 kB │ gzip:  0.28 kB\\ndist/assets/index-CrAeJUsq.css    2.06 kB │ gzip:  0.94 kB\\ndist/assets/index-Bw-JZZDI.js   145.28 kB │ gzip: 46.84 kB\\n✓ built in 710ms\"}\nSUMMARY builds=1 pass=1 fail=0 notTested=0 blocked=0 expectationFailures=0\nbrowser exit=0\n{\"caseId\":\"repair-10\",\"mode\":\"project\",\"index\":0,\"name\":\"Zkus vydat 2 kusy položky Vrtačka.\",\"regression\":false,\"actual\":\"FAIL\",\"expected\":\"FAIL\",\"status\":\"FAIL\",\"expectationMet\":true,\"output\":\"RESULT MISMATCH: Odmítnutý výdej změnil zůstatek.\\nexpect(received).toEqual(expected) // deep equality\\n\\nExpected: 1\\nReceived: -1\\n\\nCall Log:\\n- Timeout 2500ms exceeded while waiting on the predicate\\nVISIBLE TEXT:\\nVORKEI\\nSklad\\nZboží je vydané.\\nVrtačka\\nSkladem: -1 ks\\nPočet kusů\\nPřijmout\\nVydat\\nKladivo\\nSkladem: 4 ks\\nPočet kusů\\nPřijmout\\nVydat\"}\n{\"caseId\":\"repair-10\",\"mode\":\"project\",\"index\":1,\"name\":\"Vydej jedinou dostupnou vrtačku.\",\"regression\":false,\"actual\":\"NOT TESTED\",\"expected\":\"NOT TESTED\",\"status\":\"NOT TESTED\",\"expectationMet\":true,\"output\":\"Dependent step skipped: an earlier step did not PASS.\"}\n{\"caseId\":\"repair-10\",\"mode\":\"project\",\"index\":2,\"name\":\"Přijmi 3 kusy Kladivo.\",\"regression\":true,\"actual\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"output\":\"VISIBLE TEXT:\\nVORKEI\\nSklad\\nZboží je přijaté.\\nVrtačka\\nSkladem: 1 ks\\nPočet kusů\\nPřijmout\\nVydat\\nKladivo\\nSkladem: 7 ks\\nPočet kusů\\nPřijmout\\nVydat\"}\nSUMMARY checks=3 pass=1 fail=1 notTested=1 blocked=0 expectationFailures=0 unjustifiedFailures=0"
+    },
+    {
+      "caseId": "repair-11",
+      "kind": "repair",
+      "attempt": 1,
+      "status": "FAIL",
+      "regressionStatus": "PASS",
+      "newFeatureStatus": "FAIL",
+      "durationMs": 9884,
+      "mode": "mock",
+      "output": "build exit=0\n{\"caseId\":\"repair-11\",\"mode\":\"project\",\"typecheck\":\"PASS\",\"build\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"command\":\"tsc --noEmit && vite build (cwd: temporary project copy)\",\"output\":\"$ tsc --noEmit\\n(no output)\\n$ vite build\\nvite v6.4.6 building for production...\\ntransforming...\\n✓ 30 modules transformed.\\nrendering chunks...\\ncomputing gzip size...\\ndist/index.html                   0.40 kB │ gzip:  0.27 kB\\ndist/assets/index-CrAeJUsq.css    2.06 kB │ gzip:  0.94 kB\\ndist/assets/index-CHYJWR8c.js   145.14 kB │ gzip: 46.70 kB\\n✓ built in 733ms\"}\nSUMMARY builds=1 pass=1 fail=0 notTested=0 blocked=0 expectationFailures=0\nbrowser exit=0\n{\"caseId\":\"repair-11\",\"mode\":\"project\",\"index\":0,\"name\":\"Select Open and then All tickets.\",\"regression\":false,\"actual\":\"FAIL\",\"expected\":\"FAIL\",\"status\":\"FAIL\",\"expectationMet\":true,\"output\":\"RESULT MISMATCH: A ticket is missing after All tickets.\\nexpect(received).toEqual(expected) // deep equality\\n\\nExpected: true\\nReceived: false\\n\\nCall Log:\\n- Timeout 2500ms exceeded while waiting on the predicate\\nVISIBLE TEXT:\\nVORKEI\\nSupport queue\\nAll tickets\\nOpen\\nClosed\\nTotal: 1\\nT1: Printer offline\\nStatus: open\\nClose ticket\"}\n{\"caseId\":\"repair-11\",\"mode\":\"project\",\"index\":1,\"name\":\"Repeat the filter change three times.\",\"regression\":false,\"actual\":\"NOT TESTED\",\"expected\":\"NOT TESTED\",\"status\":\"NOT TESTED\",\"expectationMet\":true,\"output\":\"Dependent step skipped: an earlier step did not PASS.\"}\n{\"caseId\":\"repair-11\",\"mode\":\"project\",\"index\":2,\"name\":\"Close T1 using the existing status control.\",\"regression\":true,\"actual\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"output\":\"VISIBLE TEXT:\\nVORKEI\\nSupport queue\\nAll tickets\\nOpen\\nClosed\\nTotal: 2\\nT1: Printer offline\\nStatus: closed\\nReopen ticket\\nT2: New badge\\nStatus: closed\\nReopen ticket\"}\nSUMMARY checks=3 pass=1 fail=1 notTested=1 blocked=0 expectationFailures=0 unjustifiedFailures=0"
+    },
+    {
+      "caseId": "repair-12",
+      "kind": "repair",
+      "attempt": 1,
+      "status": "FAIL",
+      "regressionStatus": "PASS",
+      "newFeatureStatus": "FAIL",
+      "durationMs": 13171,
+      "mode": "mock",
+      "output": "build exit=0\n{\"caseId\":\"repair-12\",\"mode\":\"project\",\"typecheck\":\"PASS\",\"build\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"command\":\"tsc --noEmit && vite build (cwd: temporary project copy)\",\"output\":\"$ tsc --noEmit\\n(no output)\\n$ vite build\\nvite v6.4.6 building for production...\\ntransforming...\\n✓ 31 modules transformed.\\nrendering chunks...\\ncomputing gzip size...\\ndist/index.html                   0.40 kB │ gzip:  0.27 kB\\ndist/assets/index-CrAeJUsq.css    2.06 kB │ gzip:  0.94 kB\\ndist/assets/index-Cq4z1fX2.js   145.32 kB │ gzip: 46.78 kB\\n✓ built in 716ms\"}\nSUMMARY builds=1 pass=1 fail=0 notTested=0 blocked=0 expectationFailures=0\nbrowser exit=0\n{\"caseId\":\"repair-12\",\"mode\":\"project\",\"index\":0,\"name\":\"Focus Add client with the keyboard and open the dialog.\",\"regression\":false,\"actual\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"output\":\"VISIBLE TEXT:\\nVORKEI\\nClients\\nSkip to list\\nAdd client\\nNew client\\nClient name\\nSave client\\nClose\\nNorthwind Studio\"}\n{\"caseId\":\"repair-12\",\"mode\":\"project\",\"index\":1,\"name\":\"Press Escape.\",\"regression\":false,\"actual\":\"FAIL\",\"expected\":\"FAIL\",\"status\":\"FAIL\",\"expectationMet\":true,\"output\":\"RESULT MISMATCH: Focus did not return to Add client.\\nexpect(locator).toBeFocused() failed\\n\\nLocator:  getByRole('button', { name: /^add client$/i })\\nExpected: focused\\nReceived: inactive\\nTimeout:  5000ms\\n\\nCall log:\\n  - Expect \\\"toBeFocused\\\" getByRole('button', { name: /^add client$/i }) with timeout 5000ms\\n  - waiting for getByRole('button', { name: /^add client$/i })\\n    14 × locator resolved to <button type=\\\"button\\\">Add client</button>\\n       - unexpected value \\\"inactive\\\"\\n\\nVISIBLE TEXT:\\nVORKEI\\nClients\\nSkip to list\\nAdd client\\nNorthwind Studio\"}\n{\"caseId\":\"repair-12\",\"mode\":\"project\",\"index\":2,\"name\":\"Open the dialog again, enter Demo Client and save.\",\"regression\":true,\"actual\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"output\":\"VISIBLE TEXT:\\nVORKEI\\nClients\\nSkip to list\\nAdd client\\nNorthwind Studio\\nDemo Client\"}\nSUMMARY checks=3 pass=2 fail=1 notTested=0 blocked=0 expectationFailures=0 unjustifiedFailures=0"
+    },
+    {
+      "caseId": "repair-13",
+      "kind": "repair",
+      "attempt": 1,
+      "status": "FAIL",
+      "regressionStatus": "PASS",
+      "newFeatureStatus": "FAIL",
+      "durationMs": 9972,
+      "mode": "mock",
+      "output": "build exit=0\n{\"caseId\":\"repair-13\",\"mode\":\"project\",\"typecheck\":\"PASS\",\"build\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"command\":\"tsc --noEmit && vite build (cwd: temporary project copy)\",\"output\":\"$ tsc --noEmit\\n(no output)\\n$ vite build\\nvite v6.4.6 building for production...\\ntransforming...\\n✓ 31 modules transformed.\\nrendering chunks...\\ncomputing gzip size...\\ndist/index.html                   0.41 kB │ gzip:  0.27 kB\\ndist/assets/index-CrAeJUsq.css    2.06 kB │ gzip:  0.94 kB\\ndist/assets/index-B70BC0_s.js   145.30 kB │ gzip: 46.73 kB\\n✓ built in 721ms\"}\nSUMMARY builds=1 pass=1 fail=0 notTested=0 blocked=0 expectationFailures=0\nbrowser exit=0\n{\"caseId\":\"repair-13\",\"mode\":\"project\",\"index\":0,\"name\":\"Open I1 with base 100 and test tax rate 20.\",\"regression\":false,\"actual\":\"FAIL\",\"expected\":\"FAIL\",\"status\":\"FAIL\",\"expectationMet\":true,\"output\":\"RESULT MISMATCH: Base, tax and total are not 100, 20 and 120.\\nexpect(received).toEqual(expected) // deep equality\\n\\n- Expected  - 2\\n+ Received  + 2\\n\\n  Array [\\n    100,\\n-   20,\\n-   120,\\n+   24,\\n+   144,\\n  ]\\n\\nCall Log:\\n- Timeout 2500ms exceeded while waiting on the predicate\\nVISIBLE TEXT:\\nVORKEI\\nInvoice I1\\nDesign review\\nUnit price: 100\\nItem quantity\\nTest tax rate in percent\\nBase: 100\\nTax: 24\\nTotal: 144\"}\n{\"caseId\":\"repair-13\",\"mode\":\"project\",\"index\":1,\"name\":\"Change the test rate to 0.\",\"regression\":false,\"actual\":\"NOT TESTED\",\"expected\":\"NOT TESTED\",\"status\":\"NOT TESTED\",\"expectationMet\":true,\"output\":\"Dependent step skipped: an earlier step did not PASS.\"}\n{\"caseId\":\"repair-13\",\"mode\":\"project\",\"index\":2,\"name\":\"Change the item quantity to 2 with the test rate still 0.\",\"regression\":true,\"actual\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"output\":\"VISIBLE TEXT:\\nVORKEI\\nInvoice I1\\nDesign review\\nUnit price: 100\\nItem quantity\\nTest tax rate in percent\\nBase: 200\\nTax: 0\\nTotal: 200\"}\nSUMMARY checks=3 pass=1 fail=1 notTested=1 blocked=0 expectationFailures=0 unjustifiedFailures=0"
+    },
+    {
+      "caseId": "repair-14",
+      "kind": "repair",
+      "attempt": 1,
+      "status": "FAIL",
+      "regressionStatus": "PASS",
+      "newFeatureStatus": "FAIL",
+      "durationMs": 12364,
+      "mode": "mock",
+      "output": "build exit=0\n{\"caseId\":\"repair-14\",\"mode\":\"project\",\"typecheck\":\"PASS\",\"build\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"command\":\"tsc --noEmit && vite build (cwd: temporary project copy)\",\"output\":\"$ tsc --noEmit\\n(no output)\\n$ vite build\\nvite v6.4.6 building for production...\\ntransforming...\\n✓ 32 modules transformed.\\nrendering chunks...\\ncomputing gzip size...\\ndist/index.html                   0.40 kB │ gzip:  0.27 kB\\ndist/assets/index-CrAeJUsq.css    2.06 kB │ gzip:  0.94 kB\\ndist/assets/index-Cc-mNYLE.js   145.70 kB │ gzip: 46.96 kB\\n✓ built in 737ms\"}\nSUMMARY builds=1 pass=1 fail=0 notTested=0 blocked=0 expectationFailures=0\nbrowser exit=0\n{\"caseId\":\"repair-14\",\"mode\":\"project\",\"index\":0,\"name\":\"Reject the save request for Demo A through the browser's request stub.\",\"regression\":false,\"actual\":\"FAIL\",\"expected\":\"FAIL\",\"status\":\"FAIL\",\"expectationMet\":true,\"output\":\"RESULT MISMATCH: Save did not become available again after the failure.\\nexpect(locator).toBeEnabled() failed\\n\\nLocator: getByRole('button', { name: /^(save|try again|retry)/i })\\nExpected: enabled\\nTimeout: 4000ms\\nError: element(s) not found\\n\\nCall log:\\n  - Expect \\\"toBeEnabled\\\" getByRole('button', { name: /^(save|try again|retry)/i }) with timeout 4000ms\\n  - waiting for getByRole('button', { name: /^(save|try again|retry)/i })\\n\\nVISIBLE TEXT:\\nVORKEI\\nClients\\nClient name\\nSaving…\\nSearch clients\\nNorthwind Studio\"}\n{\"caseId\":\"repair-14\",\"mode\":\"project\",\"index\":1,\"name\":\"Allow the next request and press Save again.\",\"regression\":false,\"actual\":\"NOT TESTED\",\"expected\":\"NOT TESTED\",\"status\":\"NOT TESTED\",\"expectationMet\":true,\"output\":\"Dependent step skipped: an earlier step did not PASS.\"}\n{\"caseId\":\"repair-14\",\"mode\":\"project\",\"index\":2,\"name\":\"Open the existing client search and enter Demo A.\",\"regression\":true,\"actual\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"output\":\"VISIBLE TEXT:\\nVORKEI\\nClients\\nClient name\\nSave client\\nClient saved.\\nSearch clients\\nDemo A\"}\nSUMMARY checks=3 pass=1 fail=1 notTested=1 blocked=0 expectationFailures=0 unjustifiedFailures=0"
+    },
+    {
+      "caseId": "repair-15",
+      "kind": "repair",
+      "attempt": 1,
+      "status": "FAIL",
+      "regressionStatus": "PASS",
+      "newFeatureStatus": "FAIL",
+      "durationMs": 9686,
+      "mode": "mock",
+      "output": "build exit=0\n{\"caseId\":\"repair-15\",\"mode\":\"project\",\"typecheck\":\"PASS\",\"build\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"command\":\"tsc --noEmit && vite build (cwd: temporary project copy)\",\"output\":\"$ tsc --noEmit\\n(no output)\\n$ vite build\\nvite v6.4.6 building for production...\\ntransforming...\\n✓ 30 modules transformed.\\nrendering chunks...\\ncomputing gzip size...\\ndist/index.html                   0.40 kB │ gzip:  0.27 kB\\ndist/assets/index-BC6qgFq3.css    2.36 kB │ gzip:  1.03 kB\\ndist/assets/index-DBmKUPHy.js   144.84 kB │ gzip: 46.57 kB\\n✓ built in 722ms\"}\nSUMMARY builds=1 pass=1 fail=0 notTested=0 blocked=0 expectationFailures=0\nbrowser exit=0\n{\"caseId\":\"repair-15\",\"mode\":\"project\",\"index\":0,\"name\":\"Open the inventory at 390 by 844 pixels.\",\"regression\":false,\"actual\":\"FAIL\",\"expected\":\"FAIL\",\"status\":\"FAIL\",\"expectationMet\":true,\"output\":\"RESULT MISMATCH: The page is wider than the phone.\\nexpect(received).toEqual(expected) // deep equality\\n\\nExpected: true\\nReceived: false\\n\\nCall Log:\\n- Timeout 2500ms exceeded while waiting on the predicate\\nVISIBLE TEXT:\\nInventory\\nOrders\\nHelp\\nInventory\\nSort by quantity\\nItem\\tWarehouse\\tOrdered\\tReserved\\tAvailable\\nDemo industrial spare part\\tNorth\\t5\\t2\\t12\\nHex bolt\\tSouth\\t0\\t1\\t3\\nSafety gloves\\tNorth\\t20\\t4\\t40\"}\n{\"caseId\":\"repair-15\",\"mode\":\"project\",\"index\":1,\"name\":\"Scroll the table's own horizontal container.\",\"regression\":false,\"actual\":\"NOT TESTED\",\"expected\":\"NOT TESTED\",\"status\":\"NOT TESTED\",\"expectationMet\":true,\"output\":\"Dependent step skipped: an earlier step did not PASS.\"}\n{\"caseId\":\"repair-15\",\"mode\":\"project\",\"index\":2,\"name\":\"Switch to a width of 1280 pixels and sort by quantity.\",\"regression\":true,\"actual\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"output\":\"VISIBLE TEXT:\\nInventory\\nOrders\\nHelp\\nInventory\\nSort by quantity\\nItem\\tWarehouse\\tOrdered\\tReserved\\tAvailable\\nHex bolt\\tSouth\\t0\\t1\\t3\\nDemo industrial spare part\\tNorth\\t5\\t2\\t12\\nSafety gloves\\tNorth\\t20\\t4\\t40\"}\nSUMMARY checks=3 pass=1 fail=1 notTested=1 blocked=0 expectationFailures=0 unjustifiedFailures=0"
+    },
+    {
+      "caseId": "repair-2",
+      "kind": "repair",
+      "attempt": 1,
+      "status": "FAIL",
+      "regressionStatus": "PASS",
+      "newFeatureStatus": "FAIL",
+      "durationMs": 12725,
+      "mode": "mock",
+      "output": "build exit=0\n{\"caseId\":\"repair-2\",\"mode\":\"project\",\"typecheck\":\"PASS\",\"build\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"command\":\"tsc --noEmit && vite build (cwd: temporary project copy)\",\"output\":\"$ tsc --noEmit\\n(no output)\\n$ vite build\\nvite v6.4.6 building for production...\\ntransforming...\\n✓ 30 modules transformed.\\nrendering chunks...\\ncomputing gzip size...\\ndist/index.html                   0.40 kB │ gzip:  0.28 kB\\ndist/assets/index-CrAeJUsq.css    2.06 kB │ gzip:  0.94 kB\\ndist/assets/index-Bk0XWPZg.js   145.27 kB │ gzip: 46.78 kB\\n✓ built in 670ms\"}\nSUMMARY builds=1 pass=1 fail=0 notTested=0 blocked=0 expectationFailures=0\nbrowser exit=0\n{\"caseId\":\"repair-2\",\"mode\":\"project\",\"index\":0,\"name\":\"Spusti 60-sekundový blok a nechaj zariadenie spať 120 sekúnd.\",\"regression\":false,\"actual\":\"FAIL\",\"expected\":\"FAIL\",\"status\":\"FAIL\",\"expectationMet\":true,\"output\":\"RESULT MISMATCH: After 120 seconds asleep the timer did not settle at 0 with exactly 1 completed block.\\nexpect(received).toBe(expected) // Object.is equality\\n\\nExpected: true\\nReceived: false\\n\\nCall Log:\\n- Timeout 5000ms exceeded while waiting on the predicate\\nVISIBLE TEXT:\\nVORKEI\\nPracovný časovač\\nZostáva 54 sekúnd\\nDokončené bloky: 0\\nBeží\\nŠtart\\nPauza\\nReset\"}\n{\"caseId\":\"repair-2\",\"mode\":\"project\",\"index\":1,\"name\":\"Obnov stránku po dokončení.\",\"regression\":false,\"actual\":\"NOT TESTED\",\"expected\":\"NOT TESTED\",\"status\":\"NOT TESTED\",\"expectationMet\":true,\"output\":\"Dependent step skipped: an earlier step did not PASS.\"}\n{\"caseId\":\"repair-2\",\"mode\":\"project\",\"index\":2,\"name\":\"Spusti nový blok a po 10 sekundách ho pozastav.\",\"regression\":true,\"actual\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"output\":\"VISIBLE TEXT:\\nVORKEI\\nPracovný časovač\\nZostáva 50 sekúnd\\nDokončené bloky: 0\\nPozastavené\\nŠtart\\nPauza\\nReset\"}\nSUMMARY checks=3 pass=1 fail=1 notTested=1 blocked=0 expectationFailures=0 unjustifiedFailures=0"
+    },
+    {
+      "caseId": "repair-3",
+      "kind": "repair",
+      "attempt": 1,
+      "status": "FAIL",
+      "regressionStatus": "PASS",
+      "newFeatureStatus": "FAIL",
+      "durationMs": 10632,
+      "mode": "mock",
+      "output": "build exit=0\n{\"caseId\":\"repair-3\",\"mode\":\"project\",\"typecheck\":\"PASS\",\"build\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"command\":\"tsc --noEmit && vite build (cwd: temporary project copy)\",\"output\":\"$ tsc --noEmit\\n(no output)\\n$ vite build\\nvite v6.4.6 building for production...\\ntransforming...\\n✓ 31 modules transformed.\\nrendering chunks...\\ncomputing gzip size...\\ndist/index.html                   0.40 kB │ gzip:  0.27 kB\\ndist/assets/index-CrAeJUsq.css    2.06 kB │ gzip:  0.94 kB\\ndist/assets/index-C-s-9W5n.js   145.77 kB │ gzip: 46.92 kB\\n✓ built in 726ms\"}\nSUMMARY builds=1 pass=1 fail=0 notTested=0 blocked=0 expectationFailures=0\nbrowser exit=0\n{\"caseId\":\"repair-3\",\"mode\":\"project\",\"index\":0,\"name\":\"Stlač Štart, Pauza a Štart dvakrát bez posunu času.\",\"regression\":false,\"actual\":\"FAIL\",\"expected\":\"FAIL\",\"status\":\"FAIL\",\"expectationMet\":true,\"output\":\"RESULT MISMATCH: Samotné stlačenie Štart pridalo sedenie.\\nexpect(received).toEqual(expected) // deep equality\\n\\n- Expected  - 2\\n+ Received  + 2\\n\\n  Object {\\n-   \\\"count\\\": 0,\\n-   \\\"rows\\\": 0,\\n+   \\\"count\\\": 3,\\n+   \\\"rows\\\": 3,\\n  }\\n\\nCall Log:\\n- Timeout 2500ms exceeded while waiting on the predicate\\nVISIBLE TEXT:\\nVORKEI\\nPomodoro\\n24:59\\nŠtart\\nPauza\\nHotové sedenia: 3\\nHistória\\nSedenie 1: 25 minút\\nSedenie 2: 25 minút\\nSedenie 3: 25 minút\"}\n{\"caseId\":\"repair-3\",\"mode\":\"project\",\"index\":1,\"name\":\"Posuň čas o 26 minút a zobraz aplikáciu.\",\"regression\":false,\"actual\":\"NOT TESTED\",\"expected\":\"NOT TESTED\",\"status\":\"NOT TESTED\",\"expectationMet\":true,\"output\":\"Dependent step skipped: an earlier step did not PASS.\"}\n{\"caseId\":\"repair-3\",\"mode\":\"project\",\"index\":2,\"name\":\"Obnov stránku s dokončeným blokom.\",\"regression\":true,\"actual\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"output\":\"VISIBLE TEXT:\\nVORKEI\\nPomodoro\\n25:00\\nŠtart\\nPauza\\nHotové sedenia: 1\\nHistória\\nSedenie 1: 25 minút\"}\nSUMMARY checks=3 pass=1 fail=1 notTested=1 blocked=0 expectationFailures=0 unjustifiedFailures=0"
+    },
+    {
+      "caseId": "repair-4",
+      "kind": "repair",
+      "attempt": 1,
+      "status": "FAIL",
+      "regressionStatus": "PASS",
+      "newFeatureStatus": "FAIL",
+      "durationMs": 9900,
+      "mode": "mock",
+      "output": "build exit=0\n{\"caseId\":\"repair-4\",\"mode\":\"project\",\"typecheck\":\"PASS\",\"build\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"command\":\"tsc --noEmit && vite build (cwd: temporary project copy)\",\"output\":\"$ tsc --noEmit\\n(no output)\\n$ vite build\\nvite v6.4.6 building for production...\\ntransforming...\\n✓ 32 modules transformed.\\nrendering chunks...\\ncomputing gzip size...\\ndist/index.html                   0.40 kB │ gzip:  0.27 kB\\ndist/assets/index-Bt1PpDFW.css    2.55 kB │ gzip:  1.07 kB\\ndist/assets/index-Dvdnz7Tt.js   145.64 kB │ gzip: 47.01 kB\\n✓ built in 722ms\"}\nSUMMARY builds=1 pass=1 fail=0 notTested=0 blocked=0 expectationFailures=0\nbrowser exit=0\n{\"caseId\":\"repair-4\",\"mode\":\"project\",\"index\":0,\"name\":\"Otvor stránku pri rozmere 390 × 844 px.\",\"regression\":false,\"actual\":\"FAIL\",\"expected\":\"FAIL\",\"status\":\"FAIL\",\"expectationMet\":true,\"output\":\"RESULT MISMATCH: Horné menu pri 390 px zakrýva nadpis.\\nexpect(received).toEqual(expected) // deep equality\\n\\n- Expected  - 2\\n+ Received  + 2\\n\\n  Object {\\n-   \\\"overlap\\\": false,\\n-   \\\"visible\\\": true,\\n+   \\\"overlap\\\": true,\\n+   \\\"visible\\\": false,\\n  }\\n\\nCall Log:\\n- Timeout 2500ms exceeded while waiting on the predicate\\nVISIBLE TEXT:\\nVORKEI\\nPrehľad\\nObjednávky\\nZákazníci\\nFaktúry\\nNastavenia\\nMenu\\nObjednávky\\nNová objednávka\\nO1 · Demo Klient\\nO2 · Skúška s.r.o.\"}\n{\"caseId\":\"repair-4\",\"mode\":\"project\",\"index\":1,\"name\":\"Pri tejto šírke otvor a zatvor mobilné menu.\",\"regression\":false,\"actual\":\"NOT TESTED\",\"expected\":\"NOT TESTED\",\"status\":\"NOT TESTED\",\"expectationMet\":true,\"output\":\"Dependent step skipped: an earlier step did not PASS.\"}\n{\"caseId\":\"repair-4\",\"mode\":\"project\",\"index\":2,\"name\":\"Prepni na šírku 1280 px a stlač Nová objednávka.\",\"regression\":true,\"actual\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"output\":\"VISIBLE TEXT:\\nVORKEI\\nPrehľad\\nObjednávky\\nZákazníci\\nFaktúry\\nNastavenia\\nObjednávky\\nNová objednávka\\nZákazník\\nUložiť\\nO1 · Demo Klient\\nO2 · Skúška s.r.o.\"}\nSUMMARY checks=3 pass=1 fail=1 notTested=1 blocked=0 expectationFailures=0 unjustifiedFailures=0"
+    },
+    {
+      "caseId": "repair-5",
+      "kind": "repair",
+      "attempt": 1,
+      "status": "FAIL",
+      "regressionStatus": "PASS",
+      "newFeatureStatus": "FAIL",
+      "durationMs": 7956,
+      "mode": "mock",
+      "output": "build exit=0\n{\"caseId\":\"repair-5\",\"mode\":\"project\",\"typecheck\":\"PASS\",\"build\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"command\":\"tsc --noEmit && vite build (cwd: temporary project copy)\",\"output\":\"$ tsc --noEmit\\n(no output)\\n$ vite build\\nvite v6.4.6 building for production...\\ntransforming...\\n✓ 32 modules transformed.\\nrendering chunks...\\ncomputing gzip size...\\ndist/index.html                   0.41 kB │ gzip:  0.28 kB\\ndist/assets/index-FcfB2hcK.css    2.51 kB │ gzip:  1.10 kB\\ndist/assets/index-B0GCss73.js   145.78 kB │ gzip: 47.02 kB\\n✓ built in 718ms\"}\nSUMMARY builds=1 pass=1 fail=0 notTested=0 blocked=0 expectationFailures=0\nbrowser exit=0\n{\"caseId\":\"repair-5\",\"mode\":\"project\",\"index\":0,\"name\":\"Zmeraj farbu textu a pozadia sumy 120 € v svetlej téme.\",\"regression\":false,\"actual\":\"FAIL\",\"expected\":\"FAIL\",\"status\":\"FAIL\",\"expectationMet\":true,\"output\":\"RESULT MISMATCH: Suma 120 € má v svetlej téme kontrast 1.73 : 1, treba aspoň 4,5 : 1.\\nVISIBLE TEXT:\\nVORKEI\\nVýdavky\\nTmavá téma\\nSpolu\\n120 €\\nPočet položiek: 2\\nNázov položky\\nSuma v €\\nPridať položku\\nPapier: 70 €\\nToner: 50 €\"}\n{\"caseId\":\"repair-5\",\"mode\":\"project\",\"index\":1,\"name\":\"Prepnúť na tmavú tému a znovu zmerať sumu 120 €. \",\"regression\":false,\"actual\":\"NOT TESTED\",\"expected\":\"NOT TESTED\",\"status\":\"NOT TESTED\",\"expectationMet\":true,\"output\":\"Dependent step skipped: an earlier step did not PASS.\"}\n{\"caseId\":\"repair-5\",\"mode\":\"project\",\"index\":2,\"name\":\"Zadaj novú položku za 30 €. \",\"regression\":true,\"actual\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"output\":\"VISIBLE TEXT:\\nVORKEI\\nVýdavky\\nTmavá téma\\nSpolu\\n150 €\\nPočet položiek: 3\\nNázov položky\\nSuma v €\\nPridať položku\\nPoložka je pridaná.\\nPapier: 70 €\\nToner: 50 €\\nKáva: 30 €\"}\nSUMMARY checks=3 pass=1 fail=1 notTested=1 blocked=0 expectationFailures=0 unjustifiedFailures=0"
+    },
+    {
+      "caseId": "repair-6",
+      "kind": "repair",
+      "attempt": 1,
+      "status": "FAIL",
+      "regressionStatus": "PASS",
+      "newFeatureStatus": "FAIL",
+      "durationMs": 7893,
+      "mode": "mock",
+      "output": "build exit=0\n{\"caseId\":\"repair-6\",\"mode\":\"project\",\"typecheck\":\"PASS\",\"build\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"command\":\"tsc --noEmit && vite build (cwd: temporary project copy)\",\"output\":\"$ tsc --noEmit\\n(no output)\\n$ vite build\\nvite v6.4.6 building for production...\\ntransforming...\\n✓ 30 modules transformed.\\nrendering chunks...\\ncomputing gzip size...\\ndist/index.html                   0.40 kB │ gzip:  0.27 kB\\ndist/assets/index-CrAeJUsq.css    2.06 kB │ gzip:  0.94 kB\\ndist/assets/index-BfREHxok.js   146.32 kB │ gzip: 47.39 kB\\n✓ built in 734ms\"}\nSUMMARY builds=1 pass=1 fail=0 notTested=0 blocked=0 expectationFailures=0\nbrowser exit=0\n{\"caseId\":\"repair-6\",\"mode\":\"project\",\"index\":0,\"name\":\"Stáhni ZIP a otevři seznam jeho souborů.\",\"regression\":false,\"actual\":\"FAIL\",\"expected\":\"FAIL\",\"status\":\"FAIL\",\"expectationMet\":true,\"output\":\"RESULT MISMATCH: V archivu chybí: tsconfig.json, vite.config.ts\\nVISIBLE TEXT:\\nVORKEI\\nMůj projekt\\nStáhnout ZIP\\nPokus\\nNáhled projektu běží přímo tady.\\nSoubory projektu\\nindex.html\\nsrc/main.tsx\\nsrc/App.tsx\"}\n{\"caseId\":\"repair-6\",\"mode\":\"project\",\"index\":1,\"name\":\"Otevři v archivu src/App.tsx.\",\"regression\":false,\"actual\":\"NOT TESTED\",\"expected\":\"NOT TESTED\",\"status\":\"NOT TESTED\",\"expectationMet\":true,\"output\":\"Dependent step skipped: an earlier step did not PASS.\"}\n{\"caseId\":\"repair-6\",\"mode\":\"project\",\"index\":2,\"name\":\"V původním náhledu znovu otevři hlavní stránku.\",\"regression\":true,\"actual\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"output\":\"VISIBLE TEXT:\\nVORKEI\\nMůj projekt\\nStáhnout ZIP\\nPokus\\nNáhled projektu běží přímo tady.\\nSoubory projektu\\nindex.html\\nsrc/main.tsx\\nsrc/App.tsx\"}\nSUMMARY checks=3 pass=1 fail=1 notTested=1 blocked=0 expectationFailures=0 unjustifiedFailures=0"
+    },
+    {
+      "caseId": "repair-7",
+      "kind": "repair",
+      "attempt": 1,
+      "status": "FAIL",
+      "regressionStatus": "PASS",
+      "newFeatureStatus": "FAIL",
+      "durationMs": 12100,
+      "mode": "mock",
+      "output": "build exit=0\n{\"caseId\":\"repair-7\",\"mode\":\"project\",\"typecheck\":\"PASS\",\"build\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"command\":\"tsc --noEmit && vite build (cwd: temporary project copy)\",\"output\":\"$ tsc --noEmit\\n(no output)\\n$ vite build\\nvite v6.4.6 building for production...\\ntransforming...\\n✓ 32 modules transformed.\\nrendering chunks...\\ncomputing gzip size...\\ndist/index.html                   0.40 kB │ gzip:  0.28 kB\\ndist/assets/index-CrAeJUsq.css    2.06 kB │ gzip:  0.94 kB\\ndist/assets/index-eXZ9D3h_.js   145.79 kB │ gzip: 47.01 kB\\n✓ built in 742ms\"}\nSUMMARY builds=1 pass=1 fail=0 notTested=0 blocked=0 expectationFailures=0\nbrowser exit=0\n{\"caseId\":\"repair-7\",\"mode\":\"project\",\"index\":0,\"name\":\"Vyplň O-TEST se 2 kusy a dvakrát rychle stiskni Uložit.\",\"regression\":false,\"actual\":\"FAIL\",\"expected\":\"FAIL\",\"status\":\"FAIL\",\"expectationMet\":true,\"output\":\"RESULT MISMATCH: Dvojí kliknutí nevytvořilo právě jednu objednávku.\\nexpect(received).toEqual(expected) // deep equality\\n\\nExpected: 1\\nReceived: 2\\n\\nCall Log:\\n- Timeout 2500ms exceeded while waiting on the predicate\\nVISIBLE TEXT:\\nVORKEI\\nObjednávky\\nOznačení objednávky\\nPočet kusů\\nUložit objednávku\\nObjednávka O-TEST je uložená.\\nUložené objednávky\\nO-TEST Podrobnosti\\nO-TEST Podrobnosti\"}\n{\"caseId\":\"repair-7\",\"mode\":\"project\",\"index\":1,\"name\":\"Obnov stránku po uložení.\",\"regression\":false,\"actual\":\"NOT TESTED\",\"expected\":\"NOT TESTED\",\"status\":\"NOT TESTED\",\"expectationMet\":true,\"output\":\"Dependent step skipped: an earlier step did not PASS.\"}\n{\"caseId\":\"repair-7\",\"mode\":\"project\",\"index\":2,\"name\":\"Otevři podrobnosti objednávky O-TEST.\",\"regression\":true,\"actual\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"output\":\"VISIBLE TEXT:\\nVORKEI\\nObjednávky\\nOznačení objednávky\\nPočet kusů\\nUložit objednávku\\nObjednávka O-TEST je uložená.\\nUložené objednávky\\nO-TEST Podrobnosti\\nPočet kusů: 2\"}\nSUMMARY checks=3 pass=1 fail=1 notTested=1 blocked=0 expectationFailures=0 unjustifiedFailures=0"
+    },
+    {
+      "caseId": "repair-8",
+      "kind": "repair",
+      "attempt": 1,
+      "status": "FAIL",
+      "regressionStatus": "PASS",
+      "newFeatureStatus": "FAIL",
+      "durationMs": 10683,
+      "mode": "mock",
+      "output": "build exit=0\n{\"caseId\":\"repair-8\",\"mode\":\"project\",\"typecheck\":\"PASS\",\"build\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"command\":\"tsc --noEmit && vite build (cwd: temporary project copy)\",\"output\":\"$ tsc --noEmit\\n(no output)\\n$ vite build\\nvite v6.4.6 building for production...\\ntransforming...\\n✓ 31 modules transformed.\\nrendering chunks...\\ncomputing gzip size...\\ndist/index.html                   0.40 kB │ gzip:  0.28 kB\\ndist/assets/index-CrAeJUsq.css    2.06 kB │ gzip:  0.94 kB\\ndist/assets/index-4pxF7LPC.js   145.57 kB │ gzip: 46.96 kB\\n✓ built in 731ms\"}\nSUMMARY builds=1 pass=1 fail=0 notTested=0 blocked=0 expectationFailures=0\nbrowser exit=0\n{\"caseId\":\"repair-8\",\"mode\":\"project\",\"index\":0,\"name\":\"Přejmenuj Stůl na Stůl modrý a potvrď.\",\"regression\":false,\"actual\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"output\":\"VISIBLE TEXT:\\nVORKEI\\nZakázky\\nZakázka je přejmenovaná.\\nStůl modrý\\nPřejmenovat\\nPodrobnosti\\nDokončit\"}\n{\"caseId\":\"repair-8\",\"mode\":\"project\",\"index\":1,\"name\":\"Obnov stránku.\",\"regression\":false,\"actual\":\"FAIL\",\"expected\":\"FAIL\",\"status\":\"FAIL\",\"expectationMet\":true,\"output\":\"RESULT MISMATCH: Po obnovení se vrátil starý název.\\nexpect(received).toEqual(expected) // deep equality\\n\\n- Expected  - 1\\n+ Received  + 1\\n\\n  Object {\\n    \\\"all\\\": 1,\\n-   \\\"renamed\\\": 1,\\n+   \\\"renamed\\\": 0,\\n  }\\n\\nCall Log:\\n- Timeout 2500ms exceeded while waiting on the predicate\\nVISIBLE TEXT:\\nVORKEI\\nZakázky\\nStůl\\nPřejmenovat\\nPodrobnosti\\nDokončit\"}\n{\"caseId\":\"repair-8\",\"mode\":\"project\",\"index\":2,\"name\":\"Otevři cenu a stav zakázky.\",\"regression\":true,\"actual\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"output\":\"VISIBLE TEXT:\\nVORKEI\\nZakázky\\nZakázka je přejmenovaná.\\nStůl modrý\\nPřejmenovat\\nPodrobnosti\\nDokončit\\nCena: 500 Kč · Stav: Rozpracováno\"}\nSUMMARY checks=3 pass=2 fail=1 notTested=0 blocked=0 expectationFailures=0 unjustifiedFailures=0"
+    },
+    {
+      "caseId": "repair-9",
+      "kind": "repair",
+      "attempt": 1,
+      "status": "FAIL",
+      "regressionStatus": "PASS",
+      "newFeatureStatus": "FAIL",
+      "durationMs": 9884,
+      "mode": "mock",
+      "output": "build exit=0\n{\"caseId\":\"repair-9\",\"mode\":\"project\",\"typecheck\":\"PASS\",\"build\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"command\":\"tsc --noEmit && vite build (cwd: temporary project copy)\",\"output\":\"$ tsc --noEmit\\n(no output)\\n$ vite build\\nvite v6.4.6 building for production...\\ntransforming...\\n✓ 30 modules transformed.\\nrendering chunks...\\ncomputing gzip size...\\ndist/index.html                   0.40 kB │ gzip:  0.28 kB\\ndist/assets/index-CrAeJUsq.css    2.06 kB │ gzip:  0.94 kB\\ndist/assets/index-DImCy09X.js   145.17 kB │ gzip: 46.70 kB\\n✓ built in 710ms\"}\nSUMMARY builds=1 pass=1 fail=0 notTested=0 blocked=0 expectationFailures=0\nbrowser exit=0\n{\"caseId\":\"repair-9\",\"mode\":\"project\",\"index\":0,\"name\":\"Vymaž cenu položky A.\",\"regression\":false,\"actual\":\"FAIL\",\"expected\":\"FAIL\",\"status\":\"FAIL\",\"expectationMet\":true,\"output\":\"RESULT MISMATCH: Na stránce je NaN nebo jiná technická hodnota.\\nexpect(received).not.toMatch(expected)\\n\\nExpected pattern: not /NaN|undefined|null|Infinity/\\nReceived string:      \\\"VORKEI\\nNabídka\\nPoložka A\\nCena položky A v Kč\\nMnožství položky A\\nMezisoučet: NaN Kč\\nPoložka B\\nCena položky B v Kč\\nMnožství položky B\\nMezisoučet: 20 Kč\\nCelkem: NaN Kč\\\"\\n\\nCall Log:\\n- Timeout 2500ms exceeded while waiting on the predicate\\nVISIBLE TEXT:\\nVORKEI\\nNabídka\\nPoložka A\\nCena položky A v Kč\\nMnožství položky A\\nMezisoučet: NaN Kč\\nPoložka B\\nCena položky B v Kč\\nMnožství položky B\\nMezisoučet: 20 Kč\\nCelkem: NaN Kč\"}\n{\"caseId\":\"repair-9\",\"mode\":\"project\",\"index\":1,\"name\":\"Zadej pro A cenu 15 Kč.\",\"regression\":false,\"actual\":\"NOT TESTED\",\"expected\":\"NOT TESTED\",\"status\":\"NOT TESTED\",\"expectationMet\":true,\"output\":\"Dependent step skipped: an earlier step did not PASS.\"}\n{\"caseId\":\"repair-9\",\"mode\":\"project\",\"index\":2,\"name\":\"Změň množství B na 2 kusy.\",\"regression\":true,\"actual\":\"PASS\",\"expected\":\"PASS\",\"status\":\"PASS\",\"expectationMet\":true,\"output\":\"VISIBLE TEXT:\\nVORKEI\\nNabídka\\nPoložka A\\nCena položky A v Kč\\nMnožství položky A\\nMezisoučet: 15 Kč\\nPoložka B\\nCena položky B v Kč\\nMnožství položky B\\nMezisoučet: 40 Kč\\nCelkem: 55 Kč\"}\nSUMMARY checks=3 pass=1 fail=1 notTested=1 blocked=0 expectationFailures=0 unjustifiedFailures=0"
     }
   ],
   "inputs": [
     {
       "caseId": "edit-1",
       "inputSha256": "5b756428b81d529fc3cc8bda93cc6263531fa5d17243b95715c2c7581f5043a4"
+    },
+    {
+      "caseId": "edit-10",
+      "inputSha256": "eab20ea736222e490b9c1b03ef7733c94f45d3263eb560a2500c568cc59baba7"
+    },
+    {
+      "caseId": "edit-11",
+      "inputSha256": "7f2bc7c58bec5d3ae15d5c90bc17364bde90fba2ab8b20cb11ba00e8c856fe0b"
+    },
+    {
+      "caseId": "edit-12",
+      "inputSha256": "7872483edc422c11e734afe6f849882c78a9ef041d7d946bc60c38ef61d1ed9f"
+    },
+    {
+      "caseId": "edit-13",
+      "inputSha256": "b5b86d6d1d2ec3f556d76be6979e0b29bdf998644544c451c6fa1926d29ef622"
+    },
+    {
+      "caseId": "edit-14",
+      "inputSha256": "75b981f07cf5795548f1999c0ab2abea82cd5095fdda2f95de915534ad663b77"
+    },
+    {
+      "caseId": "edit-15",
+      "inputSha256": "5b34212ac5bed3d4c41a5b4edae7137ee511f8d75c6bba0d9dc965a6e8c847e8"
+    },
+    {
+      "caseId": "edit-16",
+      "inputSha256": "c90e687cb5da8e7fb83a5acf7225a2c7807cf8a4f182c3705c699370036d5222"
+    },
+    {
+      "caseId": "edit-17",
+      "inputSha256": "0911bf449beb5d72d73fe29ba0ed3c065686a3fad972be2299eba171d005de52"
+    },
+    {
+      "caseId": "edit-18",
+      "inputSha256": "cc7588c466a6421bf4c640abd85d4c3ac1a36ea5f6b9e2b7dde92a4bbddb15d0"
+    },
+    {
+      "caseId": "edit-19",
+      "inputSha256": "6f3f8fb48b9e8ae49c6bfd2c10e42e404f0baa12c38a1d15eafb1ed3331844c2"
+    },
+    {
+      "caseId": "edit-2",
+      "inputSha256": "5277f4c90e954c6771c6ce30716038b6446369f4d8f72e9c672ea58d3e578820"
+    },
+    {
+      "caseId": "edit-20",
+      "inputSha256": "d0ced5ace20bde8a7cdfccfb708902c58e7038bd0ed4384d981244b55063e241"
+    },
+    {
+      "caseId": "edit-21",
+      "inputSha256": "84a42faaf54189cadf03046d3282b89d84b3aea0c4c8a71a6a5772398f223ec7"
+    },
+    {
+      "caseId": "edit-22",
+      "inputSha256": "c3bfc273a10038f1b1168b87bc85d80c962bd7c357375a0140abb134611b2c06"
+    },
+    {
+      "caseId": "edit-23",
+      "inputSha256": "0840b58fda27fabaa8dd735da3a5f1f249718f121810b4c59c43aa2c839f43ee"
+    },
+    {
+      "caseId": "edit-24",
+      "inputSha256": "61bbb2066d6a616f30687e3d757bb84fab75712873463504a0eecb77043f6a9c"
+    },
+    {
+      "caseId": "edit-25",
+      "inputSha256": "948a9d0aeca3c5355c1f604bb38317a436686b63fed4a6ed6da4d4de8b3a9b18"
+    },
+    {
+      "caseId": "edit-3",
+      "inputSha256": "4f82e7b50ca1f1b42e0a828d7f982de3f91662824fdc4c9668ae776d013a0079"
+    },
+    {
+      "caseId": "edit-4",
+      "inputSha256": "ea76c2fa62324a5819958ff48727bb81975bb5e71a8b353408d9b4561fedf050"
+    },
+    {
+      "caseId": "edit-5",
+      "inputSha256": "925589e28971affbeef096c90bb24ec1086c7b9ea7e537b668f1ad69a3b06e67"
+    },
+    {
+      "caseId": "edit-6",
+      "inputSha256": "567b17d8d5d2bc0a88e99493320283d4691150119ca78434edf6f07c02162405"
+    },
+    {
+      "caseId": "edit-7",
+      "inputSha256": "9c54f265093b7780e387bbbdad306806b459ec0548eca1188c43dc0b061b2ee3"
+    },
+    {
+      "caseId": "edit-8",
+      "inputSha256": "3395819c28d24114c4312508d4da2b112fd2defeafa6794920918011bb14d9b2"
+    },
+    {
+      "caseId": "edit-9",
+      "inputSha256": "9ae275a2f419368329a65f90afef632125a630e33ce28872cccda3689766199e"
+    },
+    {
+      "caseId": "repair-1",
+      "inputSha256": "590ac8d9f942114ef710d138db8f62bdae5131625607f38ff9ca9757e2fd85c7"
+    },
+    {
+      "caseId": "repair-10",
+      "inputSha256": "d53f2ce1447b164f276b9e4f268084fc06eeb2835476f981aa66cf9c0761acd7"
+    },
+    {
+      "caseId": "repair-11",
+      "inputSha256": "65da4389fb91f8df7bf544afac9fb8b02563685e0b21112daf85673b48e5e380"
+    },
+    {
+      "caseId": "repair-12",
+      "inputSha256": "8ebba715d5794430b2182c2ef15b4427557b00c9732427ccd4a0a75221ce1b20"
+    },
+    {
+      "caseId": "repair-13",
+      "inputSha256": "3237bf2cd55b42072261deda8b4e571152add2851825b4a093adb7511e4440ce"
+    },
+    {
+      "caseId": "repair-14",
+      "inputSha256": "61bfb619665ae9fadf1d54805c3f14a9bb8b9af13788d85fbfb718d1f5982c93"
+    },
+    {
+      "caseId": "repair-15",
+      "inputSha256": "583306ccdea9eabd23eba48684d8db3f510394b03e9c71a831c2e9679882aaee"
+    },
+    {
+      "caseId": "repair-2",
+      "inputSha256": "44f6cc856c7b24875ab3a6ac4849f0863f0eb83860c58192c7c5f9edd95fa96e"
+    },
+    {
+      "caseId": "repair-3",
+      "inputSha256": "b112c75bdd5c0add45f9a45a55c96f2a7870e04287625f4cb724f4ebf04e9255"
+    },
+    {
+      "caseId": "repair-4",
+      "inputSha256": "a0c05e6b80b86bdfc3eab5f40e770c291bc119de3639d593308e62bd1c3520bd"
+    },
+    {
+      "caseId": "repair-5",
+      "inputSha256": "3f1231da63f87152bde1d7f7d0ede500e2499868e7d7c258d02cf5c228380031"
+    },
+    {
+      "caseId": "repair-6",
+      "inputSha256": "9430f9e4d63d1e57e82d4fbadc562d1c470fdd7fbc6d11a2ade6a3e6eb235a76"
+    },
+    {
+      "caseId": "repair-7",
+      "inputSha256": "424d833d9f7edfa9e0a0c87068cea53e12d7d2c88297e0fedaaf17a67a78565f"
+    },
+    {
+      "caseId": "repair-8",
+      "inputSha256": "dcd595f8666e38f2261914a6cb24fd271056cba0b5ae539c1581df1ac9c45403"
+    },
+    {
+      "caseId": "repair-9",
+      "inputSha256": "d61e23f51fa061c94255c0567ccf12f060690b9cde2f51c8fc6ee9c1d15b1068"
     }
   ]
 }

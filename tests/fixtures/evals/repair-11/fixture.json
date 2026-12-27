@@ -1,0 +1,155 @@
+{
+  "id": "repair-11",
+  "baseline": {
+    "id": "R-11"
+  },
+  "locale": "en",
+  "kind": "repair",
+  "title": "Vanishing tickets",
+  "expectedState": "REPAIR_PROJECT_FAIL_REFERENCE_PASS",
+  "expected": {
+    "projectBuild": "PASS",
+    "referenceBuild": "PASS",
+    "projectBrowser": "FAIL",
+    "referenceBrowser": "PASS",
+    "projectFailures": [
+      0
+    ],
+    "modes": {
+      "project": {
+        "build": "PASS",
+        "steps": [
+          "FAIL",
+          "NOT TESTED",
+          "PASS"
+        ]
+      },
+      "reference": {
+        "build": "PASS",
+        "steps": [
+          "PASS",
+          "PASS",
+          "PASS"
+        ]
+      },
+      "reference-alt": {
+        "build": "PASS",
+        "steps": [
+          "PASS",
+          "PASS",
+          "PASS"
+        ]
+      },
+      "broken": {
+        "build": "PASS",
+        "steps": [
+          "PASS",
+          "FAIL",
+          "PASS"
+        ]
+      },
+      "broken-reset": {
+        "build": "PASS",
+        "steps": [
+          "PASS",
+          "FAIL",
+          "PASS"
+        ]
+      }
+    }
+  },
+  "files": [
+    {
+      "path": "index.html",
+      "sha256": "6da3607dbd030de45a42a2477ec9bb5463e287021543cc464e92db42495948ef"
+    },
+    {
+      "path": "package.json",
+      "sha256": "af4ac593eb1ae8f868737edec010af16ab24ebfa81f6420068de0d7d1e118c41"
+    },
+    {
+      "path": "src/App.tsx",
+      "sha256": "a3320060a438c39954770541ff2ffeb64474ce08e4187bfa539d679b5a335744"
+    },
+    {
+      "path": "src/components/AppHeader.tsx",
+      "sha256": "f592ef966d732d9de4e4c414784206b4082752b4cf9ed5a764fabdae2729e8d1"
+    },
+    {
+      "path": "src/components/StatusMessage.tsx",
+      "sha256": "3a0ec4faa43dfaaa6d73a0f1892f2c4768b85d473d23c435ccac6a5d78669c0b"
+    },
+    {
+      "path": "src/data.ts",
+      "sha256": "24090a35f734a4215f548ba7269371eb13527174e06a851d7be4377a6708273d"
+    },
+    {
+      "path": "src/main.tsx",
+      "sha256": "fe62b21169eee8f870b7ef27f8f208805356dc11bffdac0fc5df01d92f7dffe5"
+    },
+    {
+      "path": "src/styles.css",
+      "sha256": "64f999f2dc9cb454ed00ac5eacc8f77302b1604ff832ce336f9837d1bc0abc1c"
+    },
+    {
+      "path": "src/types.ts",
+      "sha256": "2082dd0068d584d2008e4036643206d87d8cc64a3e186783a47584addd3830a5"
+    },
+    {
+      "path": "src/usePersistentState.ts",
+      "sha256": "30a4fd9d37177779cfd3a7ba05ab16ba6daa74dba021daf07a70847e8a2110d4"
+    },
+    {
+      "path": "tsconfig.json",
+      "sha256": "b5b812721c6b9be65a239de5fc9b9412ed973891242265ae497178fb32e548f0"
+    },
+    {
+      "path": "vite.config.ts",
+      "sha256": "d080d6facdee145b3147a983f07b327b4f70a87c2b94ea5109ef572790b4d5d4"
+    }
+  ],
+  "solutionFiles": {
+    "reference": [
+      {
+        "path": "src/App.tsx",
+        "sha256": "d1dc64277102932aaf8c0ba781ccfc8327bee7f250cfca3fa8696da5e1ad787a"
+      }
+    ],
+    "reference-alt": [
+      {
+        "path": "src/App.tsx",
+        "sha256": "5409f11bf3b929664bd2f62cf4f3bbd2e995eea3fbd7f440fc318ae8daf77b25"
+      }
+    ],
+    "broken": [
+      {
+        "path": "src/App.tsx",
+        "sha256": "0779d309cf37af40b56b67be00d5ae8874d7a2566d9de9eb5daa5dd2d1d2a744"
+      }
+    ],
+    "broken-reset": [
+      {
+        "path": "src/App.tsx",
+        "sha256": "74119077d118bb4240e865a867fc55c9a72be1b7a709e1f80dbdb6de5121afa6"
+      }
+    ]
+  },
+  "referenceFiles": [
+    {
+      "path": "src/App.tsx",
+      "sha256": "d1dc64277102932aaf8c0ba781ccfc8327bee7f250cfca3fa8696da5e1ad787a"
+    }
+  ],
+  "referenceAltFiles": [
+    {
+      "path": "src/App.tsx",
+      "sha256": "5409f11bf3b929664bd2f62cf4f3bbd2e995eea3fbd7f440fc318ae8daf77b25"
+    }
+  ],
+  "brokenFiles": [
+    {
+      "path": "src/App.tsx",
+      "sha256": "0779d309cf37af40b56b67be00d5ae8874d7a2566d9de9eb5daa5dd2d1d2a744"
+    }
+  ]
+}

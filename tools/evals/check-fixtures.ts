@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
+import { repairErrors, skippedTooEarly } from './repair-guard';
 import type { EvalStatus } from './results';
 
 type Case = {
@@ -159,8 +160,9 @@ function sequenceErrors(fixture: Fixture, caseItem: Case, browserCheck: string):
     if (!mode.startsWith('broken-')) continue;
     if (!expectation.steps.includes('FAIL')) errors.push(`${mode} negative control must declare a FAIL`);
     expectation.steps.forEach((status, index) => {
-      if (status !== 'FAIL' && status !== 'PASS') errors.push(`${mode} step ${index} must be PASS or FAIL, not ${status}`);
+      if (status === 'BLOCKED') errors.push(`${mode} step ${index} must not be BLOCKED`);
     });
+    if (skippedTooEarly(expectation.steps)) errors.push(`${mode} has NOT TESTED without an earlier FAIL`);
   }
   return errors;
 }
@@ -211,6 +213,7 @@ function checkOne(id: string): Finding {
     }
   }
   if (fixture.kind === 'repair') {
+    errors.push(...repairErrors({ solutionFiles: fixture.solutionFiles, modes: fixture.expected.modes }));
     if (!fixture.expected.projectFailures?.length) errors.push('repair must declare at least one expected project failure');
     if (fixture.expected.referenceBuild !== 'PASS' || fixture.expected.projectBrowser !== 'FAIL' || fixture.expected.referenceBrowser !== 'PASS') errors.push('repair expected states are invalid');
   }

@@ -1,0 +1,159 @@
+{
+  "id": "repair-5",
+  "baseline": {
+    "id": "R-5"
+  },
+  "locale": "sk",
+  "kind": "repair",
+  "title": "Nečitateľné údaje",
+  "expectedState": "REPAIR_PROJECT_FAIL_REFERENCE_PASS",
+  "expected": {
+    "projectBuild": "PASS",
+    "referenceBuild": "PASS",
+    "projectBrowser": "FAIL",
+    "referenceBrowser": "PASS",
+    "projectFailures": [
+      0
+    ],
+    "modes": {
+      "project": {
+        "build": "PASS",
+        "steps": [
+          "FAIL",
+          "NOT TESTED",
+          "PASS"
+        ]
+      },
+      "reference": {
+        "build": "PASS",
+        "steps": [
+          "PASS",
+          "PASS",
+          "PASS"
+        ]
+      },
+      "reference-alt": {
+        "build": "PASS",
+        "steps": [
+          "PASS",
+          "PASS",
+          "PASS"
+        ]
+      },
+      "broken": {
+        "build": "PASS",
+        "steps": [
+          "PASS",
+          "FAIL",
+          "PASS"
+        ]
+      },
+      "broken-slightly-darker": {
+        "build": "PASS",
+        "steps": [
+          "FAIL",
+          "NOT TESTED",
+          "PASS"
+        ]
+      }
+    }
+  },
+  "files": [
+    {
+      "path": "index.html",
+      "sha256": "65313e016d1816f3432e8e65ff574cd70a946e1cc795a3abb2d799bb8a242710"
+    },
+    {
+      "path": "package.json",
+      "sha256": "9a0e4b23dda30369047de3ed3d864e1bef5d10400d00350cb51e09d65d8fcd69"
+    },
+    {
+      "path": "src/App.tsx",
+      "sha256": "9f72a0554a1fc2f55499623228e76324d83888ea8787b9577bc01bb5a51ca2d4"
+    },
+    {
+      "path": "src/components/AppHeader.tsx",
+      "sha256": "f592ef966d732d9de4e4c414784206b4082752b4cf9ed5a764fabdae2729e8d1"
+    },
+    {
+      "path": "src/components/StatusMessage.tsx",
+      "sha256": "3a0ec4faa43dfaaa6d73a0f1892f2c4768b85d473d23c435ccac6a5d78669c0b"
+    },
+    {
+      "path": "src/data.ts",
+      "sha256": "88eb1ba50220e444697c895cf6f435bb75b172d0eb90f07d28431aa9b1c1b071"
+    },
+    {
+      "path": "src/main.tsx",
+      "sha256": "5ebf7c1da55705258591ab4d563a99a9d44257590e308105b4e1d394e673d13a"
+    },
+    {
+      "path": "src/styles.css",
+      "sha256": "64f999f2dc9cb454ed00ac5eacc8f77302b1604ff832ce336f9837d1bc0abc1c"
+    },
+    {
+      "path": "src/theme.css",
+      "sha256": "0641af847a7a8e33216ba9e113305334baff2c5d0857bf1281c466048f5cbc6e"
+    },
+    {
+      "path": "src/types.ts",
+      "sha256": "74dac8bc728ff4fca4ad42d7e2c70207e759a99046eae773bb256026cc588707"
+    },
+    {
+      "path": "src/usePersistentState.ts",
+      "sha256": "30a4fd9d37177779cfd3a7ba05ab16ba6daa74dba021daf07a70847e8a2110d4"
+    },
+    {
+      "path": "tsconfig.json",
+      "sha256": "b5b812721c6b9be65a239de5fc9b9412ed973891242265ae497178fb32e548f0"
+    },
+    {
+      "path": "vite.config.ts",
+      "sha256": "d080d6facdee145b3147a983f07b327b4f70a87c2b94ea5109ef572790b4d5d4"
+    }
+  ],
+  "solutionFiles": {
+    "reference": [
+      {
+        "path": "src/theme.css",
+        "sha256": "b767fd3c15a1922a74b4e99520bd399f6390ff25f366b0fe62a5560a028d1703"
+      }
+    ],
+    "reference-alt": [
+      {
+        "path": "src/theme.css",
+        "sha256": "8d0c335339b22f629e81f71497df3ff04fd38087196078e2cb85e4dc986b1ef6"
+      }
+    ],
+    "broken": [
+      {
+        "path": "src/theme.css",
+        "sha256": "419085b0d785c22e3ea58e6a6d3cc7e981f1d816880412f9c7e060c9da885106"
+      }
+    ],
+    "broken-slightly-darker": [
+      {
+        "path": "src/theme.css",
+        "sha256": "d5666cdbf6ec113067a40ea13e18b3fcdb3b92848ebd3afa85dbcc5c192072fb"
+      }
+    ]
+  },
+  "referenceFiles": [
+    {
+      "path": "src/theme.css",
+      "sha256": "b767fd3c15a1922a74b4e99520bd399f6390ff25f366b0fe62a5560a028d1703"
+    }
+  ],
+  "referenceAltFiles": [
+    {
+      "path": "src/theme.css",
+      "sha256": "8d0c335339b22f629e81f71497df3ff04fd38087196078e2cb85e4dc986b1ef6"
+    }
+  ],
+  "brokenFiles": [
+    {
+      "path": "src/theme.css",
+      "sha256": "419085b0d785c22e3ea58e6a6d3cc7e981f1d816880412f9c7e060c9da885106"
+    }
+  ]
+}

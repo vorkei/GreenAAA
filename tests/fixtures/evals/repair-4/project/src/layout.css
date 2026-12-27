@@ -1,0 +1,10 @@
+
+.top-menu { position: fixed; top: 0; left: 0; right: 0; z-index: 10; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 16px; background: #18181b; color: #fff; }
+.top-menu nav { display: flex; gap: 16px; flex-wrap: wrap; }
+.top-menu a { color: #fff; min-height: 32px; display: inline-flex; align-items: center; }
+.menu-button { display: none; }
+.account-menu { width: 100%; display: flex; gap: 16px; }
+.page { width: min(1100px, 100%); margin: 0 auto; padding: 84px 16px 48px; }
+@media (max-width: 600px) {
+  .menu-button { display: inline-block; }
+}

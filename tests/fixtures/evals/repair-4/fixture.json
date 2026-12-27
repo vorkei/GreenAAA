@@ -1,0 +1,171 @@
+{
+  "id": "repair-4",
+  "baseline": {
+    "id": "R-4"
+  },
+  "locale": "sk",
+  "kind": "repair",
+  "title": "Zakrytý nadpis",
+  "expectedState": "REPAIR_PROJECT_FAIL_REFERENCE_PASS",
+  "expected": {
+    "projectBuild": "PASS",
+    "referenceBuild": "PASS",
+    "projectBrowser": "FAIL",
+    "referenceBrowser": "PASS",
+    "projectFailures": [
+      0
+    ],
+    "modes": {
+      "project": {
+        "build": "PASS",
+        "steps": [
+          "FAIL",
+          "NOT TESTED",
+          "PASS"
+        ]
+      },
+      "reference": {
+        "build": "PASS",
+        "steps": [
+          "PASS",
+          "PASS",
+          "PASS"
+        ]
+      },
+      "reference-alt": {
+        "build": "PASS",
+        "steps": [
+          "PASS",
+          "PASS",
+          "PASS"
+        ]
+      },
+      "broken": {
+        "build": "PASS",
+        "steps": [
+          "FAIL",
+          "NOT TESTED",
+          "PASS"
+        ]
+      },
+      "broken-on-top": {
+        "build": "PASS",
+        "steps": [
+          "FAIL",
+          "NOT TESTED",
+          "PASS"
+        ]
+      }
+    }
+  },
+  "files": [
+    {
+      "path": "index.html",
+      "sha256": "daf08d5f8ab7566834bf72a3a4dfac7fdf3b2edbd0eb42692d4323f718359f3e"
+    },
+    {
+      "path": "package.json",
+      "sha256": "44948f238f30461278c102c10b7a1dddfe43382dbf99cd135118244b2ebe266f"
+    },
+    {
+      "path": "src/App.tsx",
+      "sha256": "721ef6bb91fde88aa27e9448ebb35e0d8f22a2ca4367bfc851f0d11530ec874a"
+    },
+    {
+      "path": "src/components/AppHeader.tsx",
+      "sha256": "f592ef966d732d9de4e4c414784206b4082752b4cf9ed5a764fabdae2729e8d1"
+    },
+    {
+      "path": "src/components/StatusMessage.tsx",
+      "sha256": "3a0ec4faa43dfaaa6d73a0f1892f2c4768b85d473d23c435ccac6a5d78669c0b"
+    },
+    {
+      "path": "src/components/TopMenu.tsx",
+      "sha256": "913f2cf2aabbac85d1409f62d5e5c6730062014cc6322849c2d4e35b72222a4b"
+    },
+    {
+      "path": "src/data.ts",
+      "sha256": "368ae395e01f56e602ba06ee19e317d156ba619cdf0f7b5198538aba7cec40e7"
+    },
+    {
+      "path": "src/layout.css",
+      "sha256": "2623a6687dd850bde7cc92b2562595b30415219097590a9ce66bd5485a0b0968"
+    },
+    {
+      "path": "src/main.tsx",
+      "sha256": "ace2c455b839f5e0e52415c1b116061d150a1e63e83a1c067dc5e8742523df98"
+    },
+    {
+      "path": "src/styles.css",
+      "sha256": "64f999f2dc9cb454ed00ac5eacc8f77302b1604ff832ce336f9837d1bc0abc1c"
+    },
+    {
+      "path": "src/types.ts",
+      "sha256": "1b6947c398ee27cc5a3cb11a7cd3aa6a3534b0df6d43961f6ec1c94bd789653b"
+    },
+    {
+      "path": "src/usePersistentState.ts",
+      "sha256": "30a4fd9d37177779cfd3a7ba05ab16ba6daa74dba021daf07a70847e8a2110d4"
+    },
+    {
+      "path": "tsconfig.json",
+      "sha256": "b5b812721c6b9be65a239de5fc9b9412ed973891242265ae497178fb32e548f0"
+    },
+    {
+      "path": "vite.config.ts",
+      "sha256": "d080d6facdee145b3147a983f07b327b4f70a87c2b94ea5109ef572790b4d5d4"
+    }
+  ],
+  "solutionFiles": {
+    "reference": [
+      {
+        "path": "src/layout.css",
+        "sha256": "8988bba3416ec212f36fa361504a408ad1378a812b1046bea81f40ea805149bf"
+      }
+    ],
+    "reference-alt": [
+      {
+        "path": "src/components/TopMenu.tsx",
+        "sha256": "18d0e1489a992333c601fca2c8fe9a16dc306026876be1e1fbc0b4024a9affb2"
+      },
+      {
+        "path": "src/layout.css",
+        "sha256": "978e41d5fc2de912ab89218db653284ae8304e6af0cbe01c2d6b318cb0a0ac43"
+      }
+    ],
+    "broken": [
+      {
+        "path": "src/layout.css",
+        "sha256": "d79ac0d99751abc922aa0a6d5a5d27b1cbe21382a7688a89273f62a941585060"
+      }
+    ],
+    "broken-on-top": [
+      {
+        "path": "src/layout.css",
+        "sha256": "791b41fb0ffc0e3963bc5a82154f220f97145d415e87d1015ae31adfd7ce057e"
+      }
+    ]
+  },
+  "referenceFiles": [
+    {
+      "path": "src/layout.css",
+      "sha256": "8988bba3416ec212f36fa361504a408ad1378a812b1046bea81f40ea805149bf"
+    }
+  ],
+  "referenceAltFiles": [
+    {
+      "path": "src/components/TopMenu.tsx",
+      "sha256": "18d0e1489a992333c601fca2c8fe9a16dc306026876be1e1fbc0b4024a9affb2"
+    },
+    {
+      "path": "src/layout.css",
+      "sha256": "978e41d5fc2de912ab89218db653284ae8304e6af0cbe01c2d6b318cb0a0ac43"
+    }
+  ],
+  "brokenFiles": [
+    {
+      "path": "src/layout.css",
+      "sha256": "d79ac0d99751abc922aa0a6d5a5d27b1cbe21382a7688a89273f62a941585060"
+    }
+  ]
+}

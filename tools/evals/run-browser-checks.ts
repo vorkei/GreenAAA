@@ -169,7 +169,7 @@ async function captureBaseline(browser: Browser, id: string, modules: string, al
 }
 
 export class CheckToolTimeoutError extends Error {
-  constructor() { super('Check exceeded 15 seconds; tool timeout is BLOCKED, not an AI failure.'); }
+  constructor(limitMs = 15_000) { super(`Check exceeded ${limitMs / 1000} seconds; tool timeout is BLOCKED, not an AI failure.`); }
 }
 
 export function classifyCheckError(error: unknown): { actual: EvalStatus; output: string } {
@@ -195,7 +195,7 @@ async function executeCheck(page: Page, check: BrowserCheck, baseURL: string, co
   try {
     await Promise.race([
       check.run(page, baseURL, context),
-      new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new CheckToolTimeoutError()), 15_000); }),
+      new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new CheckToolTimeoutError(check.timeoutMs)), check.timeoutMs ?? 15_000); }),
     ]);
     return { actual: 'PASS', output: '' };
   } catch (error) {
