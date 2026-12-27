@@ -651,9 +651,14 @@ export const useStore = create<AppState>((set, get) => ({
     set({ viewing: snap, tab: 'preview', sandboxHtml: null, sandboxErrors: [], sandboxBuilding: false });
   },
   backToLive: () => { sandboxController?.abort(); set({ viewing: null, sandboxHtml: null, sandboxErrors: [], sandboxBuilding: false }); },
-  pinSnapshot: id => set(s => ({
-    snapshots: s.snapshots.map(x => (x.id === id ? { ...x, pinned: !x.pinned } : x)),
-  })),
+  pinSnapshot: id => {
+    if (!get().snapshots.some(x => x.id === id)) return;
+    set(s => ({
+      saveStatus: 'dirty',
+      snapshots: s.snapshots.map(x => (x.id === id ? { ...x, pinned: !x.pinned } : x)),
+    }));
+    void get().persistNow();
+  },
   restoreSnapshot: id => {
     const s = get();
     if (s.codeDraftDirty) { s.toast('Najprv ulož alebo zruš koncept v záložke Code.', 'warn'); return; }
@@ -1192,6 +1197,7 @@ export const useStore = create<AppState>((set, get) => ({
     const draft = get().recovery;
     if (!draft) return;
     if (draft.changes) {
+      if (draft.projectId !== get().projectId) get().newProject();
       set({ ...draft.changes, projectId: draft.projectId, projectTitle: draft.projectTitle,
         saveStatus: 'dirty', viewing: null });
       if (draft.changes.liveId) get().setMode('work');
@@ -1276,14 +1282,17 @@ export const useStore = create<AppState>((set, get) => ({
         files: files.map(f => ({ projectId: st.projectId, path: f.name, content: f.content, updatedAt: now, revision: nextRevision() })),
       });
       if (!active()) return false;
-      if (!err) {
-        set({ localVersion: now });
-        if (get().saveStatus === 'dirty') checkpoint(get(), true);
-      }
-      if (pendingWrites.get(st.projectId) === task && get().saveStatus === 'saving') {
-        set({ saveStatus: err ? err.kind === 'conflict' ? 'conflict' : 'error' : 'local' });
-        if (!err) checkpoint(get());
-        else get().toast('Uloženie zlyhalo: ' + err.message.slice(0, 80), 'warn');
+      if (!err) set({ localVersion: now });
+      const latest = pendingWrites.get(st.projectId) === task;
+      if (err && latest) {
+        set({ saveStatus: err.kind === 'conflict' ? 'conflict' : 'error' });
+        get().toast('Uloženie zlyhalo: ' + err.message.slice(0, 80), 'warn');
+      } else if (!err && latest && get().saveStatus === 'saving') {
+        set({ saveStatus: 'local' });
+        checkpoint(get());
+      } else if (!err) {
+        // Keep newer edits and advance their journal to the version just committed.
+        checkpoint(get(), true);
       }
       return !err;
     };

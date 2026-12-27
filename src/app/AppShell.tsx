@@ -36,7 +36,15 @@ export function AppShell() {
     if (!hideEditor && navigator.onLine === false) return;
     const request = ++authRequest.current.sequence;
     if (hideEditor) setAuthState({ state: 'checking' });
-    void fetchAuthStatus().then(status => { if (request === authRequest.current.sequence) setAuthState(status); });
+    void fetchAuthStatus().then(status => {
+      if (request !== authRequest.current.sequence) return;
+      setAuthState(current => {
+        // Only a previously verified editor survives a transient background failure.
+        if (!hideEditor && status.state === 'unavailable' &&
+            (current.state === 'authenticated' || current.state === 'disabled')) return current;
+        return status;
+      });
+    });
   }, []);
   /* OAuth návrat: ?github=connected|error → toast + refresh stavu + vyčistiť URL. */
   useEffect(() => {

@@ -112,8 +112,8 @@ export function findRecovery(id?: string): Recovery | null {
         const { snapshots, messages, liveId, liveHtml, vfs, isPublic, publishedUrl,
           localVersion, remoteRevision, remoteSnapshotIds } = item.changes;
         if (!Array.isArray(snapshots) || !Array.isArray(messages) || !vfs || !remoteSnapshotIds) continue;
-        // A first prompt has no snapshot or IndexedDB record to identify it yet.
-        if (!id && (localVersion !== null || (!snapshots.length && !promptDraft.trim()))) continue;
+        // Another tab can move lastProject while this project's journal is still pending.
+        if (!id && !snapshots.length && !messages.length && !promptDraft.trim()) continue;
         changes = { snapshots, messages, liveId, liveHtml, vfs, isPublic, publishedUrl,
           localVersion, remoteRevision, remoteSnapshotIds };
       } else if (!id && !(item.partial && item.first)) continue;
