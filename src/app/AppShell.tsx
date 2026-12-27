@@ -155,7 +155,11 @@ export function AppShell() {
       if (e.defaultPrevented) return;
       if ((e.ctrlKey || e.metaKey) && e.key === 's'){ e.preventDefault(); if (mode === 'work'&&!libraryOpen) { if (st.tab === 'code') document.getElementById('codeSaveAll')?.click(); else manualSnapshot(); } }
       if ((e.ctrlKey || e.metaKey) && e.key === 'k'){ e.preventDefault(); (document.getElementById('promptInput') || document.getElementById('homeInput'))?.focus(); }
-      if (e.key === 'Escape'){ st.setPublishModalOpen(false); st.setModelMenuOpen(false); st.setSettingsOpen(false); }
+      if (e.key === 'Escape'){
+        /* Panel GitHubu sa so zatvorením odstráni z DOM; bez tohto by fokus spadol na začiatok stránky. */
+        if (document.activeElement?.closest('#settingsPop')) document.getElementById('settingsBtn')?.focus();
+        st.setPublishModalOpen(false); st.setModelMenuOpen(false); st.setSettingsOpen(false);
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
