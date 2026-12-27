@@ -90,3 +90,32 @@ it('does not reoffer discarded edits after explicitly loading the newer version'
   expect(state().projectTitle).toBe('Newer');
   expect(state().recovery).toBeNull();
 });
+
+it('offers a first prompt after closing a tab before generation, only to the same account', async () => {
+  const account = {kind: 'account', userId: 'first-prompt'} as const;
+  try {
+    db.selectDatabaseScope(account);
+    state().newProject();
+    const id = state().projectId;
+    state().setPromptDraft('Prvý návrh bez verzie');
+    sessionStorage.clear();
+    db.selectDatabaseScope({kind: 'account', userId: 'other-prompt'});
+    state().newProject();
+    await state().restoreFromDb();
+    expect(state().recovery).toBeNull();
+
+    db.selectDatabaseScope(account);
+    state().newProject();
+    await state().restoreFromDb();
+    expect(state().recovery?.projectId).toBe(id);
+    state().recoverDraft();
+    expect(state().promptDraft).toBe('Prvý návrh bez verzie');
+    expect(state().snapshots).toHaveLength(0);
+    expect(state().generating).toBe(false);
+    expect(await db.loadProjects()).toEqual([]);
+    state().setPromptDraft('');
+    state().newProject();
+    await state().restoreFromDb();
+    expect(state().recovery).toBeNull();
+  } finally { db.selectDatabaseScope({kind: 'pilot'}); }
+});

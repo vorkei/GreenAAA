@@ -57,7 +57,8 @@ export function findRecovery(id?: string): Recovery | null {
         const { snapshots, messages, liveId, liveHtml, vfs, isPublic, publishedUrl,
           localVersion, remoteRevision, remoteSnapshotIds } = item.changes;
         if (!Array.isArray(snapshots) || !Array.isArray(messages) || !vfs || !remoteSnapshotIds) continue;
-        if (!id && (localVersion !== null || !snapshots.length)) continue;
+        // A first prompt has no snapshot or IndexedDB record to identify it yet.
+        if (!id && (localVersion !== null || (!snapshots.length && !promptDraft.trim()))) continue;
         changes = { snapshots, messages, liveId, liveHtml, vfs, isPublic, publishedUrl,
           localVersion, remoteRevision, remoteSnapshotIds };
       } else if (!id) continue;
