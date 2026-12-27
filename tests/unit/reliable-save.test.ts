@@ -176,3 +176,71 @@ it('includes unsaved file contents in a conflict copy without overwriting the or
   await state().restoreFromDb(original);
   expect(state().vfs[id][0].content).toBe('original');
 });
+
+it('offers unsaved edits from project A when another tab saved B last', async () => {
+  await state().persistNow();
+  const a = state().projectId;
+  state().setTitle('Pending A');
+  state().newProject();
+  const snap = state().createSnapshot('manual', 'B', '<p>B</p>');
+  useStore.setState({liveId:snap.id,liveHtml:snap.html});
+  await state().persistNow();
+  const b = state().projectId;
+  state().newProject();
+  await state().restoreFromDb();
+  expect(state().projectId).toBe(b);
+  expect(state().recovery?.projectId).toBe(a);
+  state().recoverDraft();
+  await vi.waitFor(() => expect(state().saveStatus).toBe('local'));
+  expect(state().projectId).toBe(a);
+  expect(state().projectTitle).toBe('Pending A');
+  await state().restoreFromDb(b);
+  expect(state().liveHtml).toBe('<p>B</p>');
+});
+
+it('recovers a failed queued write using the preceding committed version', async () => {
+  await state().persistNow();
+  const save = db.saveProjectState;
+  vi.spyOn(db,'saveProjectState').mockImplementationOnce(save).mockRejectedValueOnce(new Error('second'));
+  state().setTitle('First');
+  const first = state().persistNow();
+  state().setTitle('Second');
+  const second = state().persistNow();
+  expect(await Promise.all([first,second])).toEqual([true,false]);
+  const version = state().localVersion;
+  state().newProject();
+  await state().restoreFromDb();
+  expect(state().recovery?.changes?.localVersion).toBe(version);
+  state().recoverDraft();
+  await vi.waitFor(() => expect(state().saveStatus).toBe('local'));
+  expect(state().projectTitle).toBe('Second');
+});
+
+it.each(['error','conflict'] as const)('reports %s after renaming during a pending write', async failure => {
+  await state().persistNow();
+  vi.spyOn(db,'saveProjectState').mockRejectedValueOnce(failure === 'conflict' ? new db.LocalConflict() : new Error('IO'));
+  const pending = state().persistNow();
+  state().setTitle('Keep me');
+  expect(await pending).toBe(false);
+  expect(state().saveStatus).toBe(failure);
+  expect(state().projectTitle).toBe('Keep me');
+  state().newProject();
+  await state().restoreFromDb();
+  expect(state().recovery?.projectTitle).toBe('Keep me');
+});
+
+it('persists pinning alone and unpinning while another write is pending', async () => {
+  await state().persistNow();
+  const id = state().liveId!;
+  state().pinSnapshot(id);
+  expect(state().saveStatus).toBe('saving');
+  await vi.waitFor(() => expect(state().saveStatus).toBe('local'));
+  await state().restoreFromDb();
+  expect(state().snapshots[0].pinned).toBe(true);
+  const pending = state().persistNow();
+  state().pinSnapshot(id);
+  await pending;
+  await vi.waitFor(() => expect(state().saveStatus).toBe('local'));
+  await state().restoreFromDb();
+  expect(state().snapshots[0].pinned).toBe(false);
+});
