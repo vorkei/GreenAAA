@@ -1,0 +1,171 @@
+{
+  "id": "edit-24",
+  "baseline": {
+    "id": "B-intervals"
+  },
+  "locale": "en",
+  "kind": "edit",
+  "title": "Interval round setting",
+  "expectedState": "EDIT_BASELINE_NEW_CHECKS_FAIL",
+  "expected": {
+    "projectBuild": "PASS",
+    "referenceBuild": "PASS",
+    "referenceAltBuild": "PASS",
+    "brokenBuild": "PASS",
+    "projectRegression": "PASS",
+    "projectNew": "FAIL",
+    "referenceBrowser": "PASS",
+    "referenceAltBrowser": "PASS",
+    "brokenBrowser": "FAIL",
+    "modes": {
+      "project": {
+        "build": "PASS",
+        "steps": [
+          "FAIL",
+          "NOT TESTED",
+          "PASS"
+        ]
+      },
+      "reference": {
+        "build": "PASS",
+        "steps": [
+          "PASS",
+          "PASS",
+          "PASS"
+        ]
+      },
+      "reference-alt": {
+        "build": "PASS",
+        "steps": [
+          "PASS",
+          "PASS",
+          "PASS"
+        ]
+      },
+      "broken": {
+        "build": "PASS",
+        "steps": [
+          "PASS",
+          "PASS",
+          "FAIL"
+        ]
+      }
+    }
+  },
+  "files": [
+    {
+      "path": "index.html",
+      "sha256": "ed55d9bf1f096b2bc27b8b58d187e6d4aea087e05d9b04a119d3cbb182500633"
+    },
+    {
+      "path": "package.json",
+      "sha256": "8b24a02cdd1b1d248ed31275c6fe6fa63ad8e4381198286088ef5e59852e975e"
+    },
+    {
+      "path": "src/App.tsx",
+      "sha256": "4adfa3d2bb9e7f137923aa238c8bc0deb1f392f806b06ad6c4e3dc3d9bc7abae"
+    },
+    {
+      "path": "src/components/AppHeader.tsx",
+      "sha256": "f592ef966d732d9de4e4c414784206b4082752b4cf9ed5a764fabdae2729e8d1"
+    },
+    {
+      "path": "src/components/StatusMessage.tsx",
+      "sha256": "3a0ec4faa43dfaaa6d73a0f1892f2c4768b85d473d23c435ccac6a5d78669c0b"
+    },
+    {
+      "path": "src/data.ts",
+      "sha256": "59c0fb84b68ed779ba900cc0cad5d598d7577c36ca86cf7b2232db48974460b8"
+    },
+    {
+      "path": "src/main.tsx",
+      "sha256": "fe62b21169eee8f870b7ef27f8f208805356dc11bffdac0fc5df01d92f7dffe5"
+    },
+    {
+      "path": "src/styles.css",
+      "sha256": "64f999f2dc9cb454ed00ac5eacc8f77302b1604ff832ce336f9837d1bc0abc1c"
+    },
+    {
+      "path": "src/types.ts",
+      "sha256": "8dd384cd21170a433baa11adb205546962aabb5a171d3e3760d72cd1930857d8"
+    },
+    {
+      "path": "src/usePersistentState.ts",
+      "sha256": "30a4fd9d37177779cfd3a7ba05ab16ba6daa74dba021daf07a70847e8a2110d4"
+    },
+    {
+      "path": "src/useWorkout.ts",
+      "sha256": "f0d30c115f2291be1cfbd3b7a637754e83cf3898667ac06bf9e987af07dcf06d"
+    },
+    {
+      "path": "tsconfig.json",
+      "sha256": "b5b812721c6b9be65a239de5fc9b9412ed973891242265ae497178fb32e548f0"
+    },
+    {
+      "path": "vite.config.ts",
+      "sha256": "d080d6facdee145b3147a983f07b327b4f70a87c2b94ea5109ef572790b4d5d4"
+    }
+  ],
+  "solutionFiles": {
+    "reference": [
+      {
+        "path": "src/App.tsx",
+        "sha256": "9a9b7864094c813ec15d3d9d09f0a0318ebed225de0359860d6139a56022daef"
+      },
+      {
+        "path": "src/useWorkout.ts",
+        "sha256": "72d891c1f26d466dc3287658621dc82b8bafe54bc32cfecdf94f75f5dd202582"
+      }
+    ],
+    "reference-alt": [
+      {
+        "path": "src/App.tsx",
+        "sha256": "658f6377251fe83caab38ebbf6e9cf4ff34395c00da0e9d1769ad6bb36e09741"
+      },
+      {
+        "path": "src/useWorkout.ts",
+        "sha256": "72d891c1f26d466dc3287658621dc82b8bafe54bc32cfecdf94f75f5dd202582"
+      }
+    ],
+    "broken": [
+      {
+        "path": "src/App.tsx",
+        "sha256": "9a9b7864094c813ec15d3d9d09f0a0318ebed225de0359860d6139a56022daef"
+      },
+      {
+        "path": "src/useWorkout.ts",
+        "sha256": "b35cb169f9d22705cbca26a8aeb663a58cc289da4dc3d730bd1e9db200346515"
+      }
+    ]
+  },
+  "referenceFiles": [
+    {
+      "path": "src/App.tsx",
+      "sha256": "9a9b7864094c813ec15d3d9d09f0a0318ebed225de0359860d6139a56022daef"
+    },
+    {
+      "path": "src/useWorkout.ts",
+      "sha256": "72d891c1f26d466dc3287658621dc82b8bafe54bc32cfecdf94f75f5dd202582"
+    }
+  ],
+  "referenceAltFiles": [
+    {
+      "path": "src/App.tsx",
+      "sha256": "658f6377251fe83caab38ebbf6e9cf4ff34395c00da0e9d1769ad6bb36e09741"
+    },
+    {
+      "path": "src/useWorkout.ts",
+      "sha256": "72d891c1f26d466dc3287658621dc82b8bafe54bc32cfecdf94f75f5dd202582"
+    }
+  ],
+  "brokenFiles": [
+    {
+      "path": "src/App.tsx",
+      "sha256": "9a9b7864094c813ec15d3d9d09f0a0318ebed225de0359860d6139a56022daef"
+    },
+    {
+      "path": "src/useWorkout.ts",
+      "sha256": "b35cb169f9d22705cbca26a8aeb663a58cc289da4dc3d730bd1e9db200346515"
+    }
+  ]
+}

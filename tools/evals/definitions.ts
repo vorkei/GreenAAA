@@ -1,3 +1,4 @@
+import { newCases } from './cases';
 import type { FixtureDefinition } from './fixture-factory';
 import { edit1Broken, edit1Reference, edit1ReferenceAlt, edit1Solutions } from './solutions/edit-1';
 import { edit2Broken, edit2Reference, edit2ReferenceAlt } from './solutions/edit-2';
@@ -1472,4 +1473,5 @@ export function App() {
     expectedProjectSteps: ['FAIL', 'NOT TESTED', 'PASS'],
     expectedBrokenSteps: ['PASS', 'PASS', 'FAIL'],
   },
+  ...newCases,
 ];
