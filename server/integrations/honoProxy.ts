@@ -27,7 +27,7 @@ function abortable<T>(promise: Promise<T>, signal: AbortSignal): Promise<T> {
     promise.then(resolve, reject).finally(() => signal.removeEventListener('abort', abort));
   });
 }
-async function boundedBody(request: Request, signal: AbortSignal, limit = MAX_BODY): Promise<Uint8Array> {
+async function boundedBody(request: Request, signal: AbortSignal, limit = MAX_BODY): Promise<Uint8Array<ArrayBuffer>> {
   const contentLength = request.headers.get('Content-Length');
   if (contentLength !== null) {
     if (!/^\d+$/.test(contentLength)) throw new ProxyFailure('invalid_content_length', 400);
