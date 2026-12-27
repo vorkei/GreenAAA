@@ -32,7 +32,7 @@ if (a[0] === '-H') {
     if (!(a.at(-1) in s.workers)) fail('No such image');
     end(0, s.workers[a.at(-1)]);
   }
-  if (a[0] === 'ps') end(0, s.leftovers.join('\n'));
+  if (a[0] === 'ps') { if (s.leftovers === null) fail('Cannot connect to the Docker daemon'); end(0, s.leftovers.join('\n')); }
   fail('unexpected rootless command ' + a.join(' '));
 }
 if (a[0] === 'ps') end(0, Object.keys(s.containers).filter(n => s.containers[n].running).join('\n'));
@@ -58,7 +58,7 @@ fail('unexpected command ' + a.join(' '));
 
 interface State {
   log: string[]; socket: string; socketFailures: number; readyFailures: number; startFails: boolean; secret: string;
-  workers: Record<string, string>; leftovers: string[];
+  workers: Record<string, string>; leftovers: string[] | null; // null = rootless Docker medzitým vypadol
   containers: Record<string, { running: boolean; revision: string; worker: string; env: string[] }>;
 }
 
@@ -175,6 +175,17 @@ describe('deploy/ops/lov-sandbox-runner-boot.sh', { timeout: 30_000 }, () => {
     expect(r.starts).toHaveLength(1);
   });
 
+  it('keď žiadny worker nezostal, nahlási nulu', () => {
+    expect(run({ readyFailures: -1 }).output).toMatch(/zvyšných workerov: 0\./);
+  });
+
+  it('keď rootless Docker počas čakania vypadne, počet workerov je neznámy, nie nula', () => {
+    const r = run({ readyFailures: -1, leftovers: null });
+    expect(r.status).toBe(1);
+    expect(r.output).toMatch(/zvyšných workerov: neznámy/);
+    expect(r.output).not.toMatch(/workerov: \d/);
+  });
+
   it('chýbajúci runner nevytvára', () => {
     const r = run({ containers: {} });
     expect(r.status).toBe(1);
@@ -210,5 +221,50 @@ describe('deploy/ops/lov-sandbox-runner-boot.service', () => {
     const wait = (name: string) => Number(new RegExp(`${name}:-(\\d+)`).exec(script)?.[1]);
     const limit = Number(/^TimeoutStartSec=(\d+)$/m.exec(readFileSync(UNIT, 'utf8'))?.[1]);
     expect(limit).toBeGreaterThanOrEqual(wait('LOV_RUNNER_SOCKET_WAIT') + wait('LOV_RUNNER_READY_WAIT') + 45);
+  });
+});
+
+describe('skúška služby v tools/ci/production-images.sh', { timeout: 30_000 }, () => {
+  /* Spúšťa skutočný úsek skriptu od inštalácie služby po jej vyhodnotenie. Runner celý čas beží, ak ho `docker stop` nezastaví. */
+  const rehearse = (stop: string) => {
+    const dir = mkdtempSync(join(tmpdir(), 'runner-rehearsal-'));
+    try {
+      const script = readFileSync(join(root, 'tools/ci/production-images.sh'), 'utf8');
+      const from = script.indexOf('UNIT=lov-sandbox-runner-boot');
+      const to = script.indexOf('docker run -d --name "$API"');
+      expect(from).toBeGreaterThan(0);
+      expect(to).toBeGreaterThan(from);
+      const result = spawnSync('bash', ['-c', `
+        set -uo pipefail
+        RUN=runner; PRIV="${dir}"; REPORT="${dir}/report"; tok=tajne; echo true > "${dir}/running"
+        report() { echo "$*"; }
+        docker() { case "$1 $*" in
+          stop*) ${stop} ;;
+          inspect*Running*) cat "${dir}/running" ;;
+          inspect*) echo 2026-12-27T00:00:00Z ;;
+        esac; }
+        sudo() { case "$1 $2" in
+          tee*) cat >/dev/null ;;
+          'systemctl start') echo true > "${dir}/running" ;;
+          journalctl*) echo 'runner-boot: hotovo' ;;
+        esac; }
+        ${script.slice(from, to)}
+        echo POKRACUJE`], { encoding: 'utf8', timeout: 20_000 });
+      return { status: result.status, output: result.stdout + result.stderr };
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  };
+
+  it('zastavený runner služba spustí a skúška pokračuje', () => {
+    const r = rehearse('echo false > "$PRIV/running"');
+    expect(r.output).toContain('zastavený runner ok');
+    expect(r.output).toContain('POKRACUJE');
+    expect(r.status).toBe(0);
+  });
+
+  it.each([['docker stop zlyhá', 'return 1'], ['runner po docker stop stále beží', 'return 0']])('keď %s, skúška skončí chybou', (_name, stop) => {
+    const r = rehearse(stop);
+    expect(r.output).not.toContain('POKRACUJE');
+    expect(r.output).not.toContain('zastavený runner ok');
+    expect(r.status).toBe(1);
   });
 });
