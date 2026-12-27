@@ -35,10 +35,6 @@ for (const width of [390, 1024, 1280]) {
         expect.soft(await tabs.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
       }
       await page.screenshot({path:info.outputPath(mode+'-'+width+'.png')});
-      if (process.env.GITHUB_EVENT_NAME === 'pull_request') {
-        const data = (await page.screenshot({clip:{x:0,y:0,width,height:260},type:'jpeg',quality:60})).toString('base64');
-        for (let i=0;i<data.length;i+=2000) console.log('SHOT-'+width+'-'+mode+'-'+i+'='+data.slice(i,i+2000));
-      }
       if (mobile) {
         await page.locator('.mtabs button[data-view="chat"]').click();
         await page.locator('.mtabs button[data-view="canvas"]').click();
