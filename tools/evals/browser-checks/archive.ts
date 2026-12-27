@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve, sep } from 'node:path';
 import type { Page } from '@playwright/test';
 import JSZip from 'jszip';
+import { childEnv, publicOutput } from '../redact';
 import { EvalToolError } from '../results';
 import { ControlUnrecognizedError, ResultMismatchError } from './controls';
 
@@ -29,9 +30,9 @@ export async function downloadZip(page: Page, button: RegExp): Promise<Record<st
   return files;
 }
 
-function run(command: string, args: string[], cwd: string): Promise<{ code: number | null; output: string }> {
+function run(command: string, args: string[], cwd: string, network = false): Promise<{ code: number | null; output: string }> {
   return new Promise((done, fail) => {
-    const child = spawn(command, args, { cwd, env: { ...process.env, NO_COLOR: '1', NODE_ENV: 'development' } });
+    const child = spawn(command, args, { cwd, env: { ...childEnv({ network }), NODE_ENV: 'development' } });
     let output = '';
     child.stdout.on('data', chunk => { output += String(chunk); });
     child.stderr.on('data', chunk => { output += String(chunk); });
@@ -58,13 +59,13 @@ export async function installAndBuild(files: Record<string, string>): Promise<vo
       mkdirSync(dirname(target), { recursive: true });
       writeFileSync(target, content);
     }
-    const install = await run('npm', ['install', '--ignore-scripts', '--prefer-offline', '--no-audit', '--no-fund'], root);
+    const install = await run('npm', ['install', '--ignore-scripts', '--prefer-offline', '--no-audit', '--no-fund'], root, true);
     if (install.code !== 0) {
-      if (NETWORK.test(install.output)) throw new EvalToolError(`npm could not reach the registry: ${install.output.slice(-300)}`);
-      throw new ResultMismatchError(`npm install failed: ${install.output.slice(-500)}`);
+      if (NETWORK.test(install.output)) throw new EvalToolError(`npm could not reach the registry: ${publicOutput(install.output, { limit: 300, tail: true })}`);
+      throw new ResultMismatchError(`npm install failed: ${publicOutput(install.output, { limit: 500, tail: true })}`);
     }
     const build = await run('npm', ['run', 'build', '--ignore-scripts'], root);
-    if (build.code !== 0) throw new ResultMismatchError(`npm run build failed: ${build.output.slice(-500)}`);
+    if (build.code !== 0) throw new ResultMismatchError(`npm run build failed: ${publicOutput(build.output, { limit: 500, tail: true })}`);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

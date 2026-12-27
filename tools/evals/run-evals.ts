@@ -3,6 +3,7 @@ import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { z } from 'zod';
 import { createModelInput, assertModelInputSafe, modelInputDigest, type FileHash } from './model-input';
+import { publicError } from './redact';
 import { publicAttempt, summarizeAttempts, type AttemptRecord, type EvalStatus } from './metrics';
 
 type Case = {
@@ -184,5 +185,5 @@ async function main() {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename)) {
-  main().catch(error => { console.error(`BLOCKED ${error instanceof Error ? error.message : String(error)}`); process.exitCode = 1; });
+  main().catch(error => { console.error(`BLOCKED ${publicError(error)}`); process.exitCode = 1; });
 }
