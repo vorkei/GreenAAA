@@ -1,0 +1,53 @@
+{
+  "machine": "linux 6.18.44-fc-v5796 x64, 2 × Intel(R) Xeon(R) Processor @ 2.10GHz, 8 GB",
+  "node": "v22.24.0",
+  "warmRuns": 7,
+  "a": {
+    "coldMs": 984,
+    "warmMedianMs": 900,
+    "warmP95Ms": 947,
+    "viteMedianMs": 705,
+    "rssMedianMb": 188,
+    "files": [
+      {
+        "type": "html",
+        "bytes": 393,
+        "gzip": 275
+      },
+      {
+        "type": "css",
+        "bytes": 7962,
+        "gzip": 2249
+      },
+      {
+        "type": "js",
+        "bytes": 146966,
+        "gzip": 47401
+      }
+    ]
+  },
+  "b": {
+    "coldMs": 932,
+    "warmMedianMs": 956,
+    "warmP95Ms": 986,
+    "viteMedianMs": 734,
+    "rssMedianMb": 196,
+    "files": [
+      {
+        "type": "html",
+        "bytes": 393,
+        "gzip": 275
+      },
+      {
+        "type": "js",
+        "bytes": 148542,
+        "gzip": 47952
+      },
+      {
+        "type": "css",
+        "bytes": 14951,
+        "gzip": 4115
+      }
+    ]
+  }
+}
