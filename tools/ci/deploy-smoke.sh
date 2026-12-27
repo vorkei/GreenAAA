@@ -16,11 +16,34 @@ status() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
 image_of() { docker inspect -f '{{.Image}}' lov-devil-api; }
 set_env() { sudo sed -i "/^$1=/d" "$ENV_FILE"; echo "$1=$2" | sudo tee -a "$ENV_FILE" >/dev/null; }
 fingerprint() { docker run --rm --network lov-net --env-file "$WORK/env" "$1" node_modules/.bin/tsx server/db/migrate.ts --schema-fingerprint | grep -Eo '^[0-9a-f]{64}$'; }
-deploy() { PATH="$WORK/bin:$PATH" ./deploy/vps-redeploy.sh root@deploy.invalid > "$WORK/deploy.log" 2>&1; local code=$?; cat "$WORK/deploy.log"; return $code; }
+deploy() { PATH="$WORK/bin:$PATH" "$REPO/deploy/vps-redeploy.sh" --env production --host root@deploy.invalid > "$WORK/deploy.log" 2>&1; local code=$?; cat "$WORK/deploy.log"; return $code; }
+
+# Kópia repa, v ktorej je iba iný cieľ: vymyslený server a jednorazový kľúč. Skutočná adresa sa v skúške nepoužije.
+step 'Cieľ: skutočné ssh sa so serverom s iným kľúčom nespojí'
+REPO="$WORK/repo"
+git clone -q --no-hardlinks . "$REPO"
+ssh-keygen -q -t ed25519 -N '' -f "$WORK/server"; ssh-keygen -q -t ed25519 -N '' -f "$WORK/other"
+target() {
+  printf 'DEPLOY_ENV=production\nDEPLOY_HOST=root@deploy.invalid\nPUBLIC_URL=https://app.example.test\n' > "$REPO/deploy/env/production.conf"
+  echo "vorkei-production $(cut -d' ' -f1,2 "$1.pub")" > "$REPO/deploy/env/production.known_hosts"
+}
+real_ssh() { "$REPO/deploy/vps-redeploy.sh" --env production --host root@deploy.invalid > "$WORK/ssh.log" 2>&1; local code=$?; cat "$WORK/ssh.log"; return $code; }
+sudo mkdir -p /run/sshd
+sudo /usr/sbin/sshd -f /dev/null -h "$WORK/server" -o ListenAddress=127.0.0.1 -o Port=2222 -o PidFile="$WORK/sshd.pid"
+mkdir -p -m 700 ~/.ssh
+printf 'Host deploy.invalid\n  HostName 127.0.0.1\n  Port 2222\n  BatchMode yes\n' >> ~/.ssh/config
+target "$WORK/other"
+real_ssh && die 'server s iným kľúčom mal byť odmietnutý'
+grep -q 'Host key verification failed' "$WORK/ssh.log" && grep -q 'STOP: identita servera' "$WORK/ssh.log" || die 'chýba dôvod odmietnutia'
+target "$WORK/server"
+real_ssh && die 'bez prihlásenia nemal deploy pokračovať'
+grep -q 'Permission denied' "$WORK/ssh.log" && grep -q 'STOP: identita servera' "$WORK/ssh.log" || die 'správny kľúč servera mal prejsť až po prihlásenie'
+sudo kill "$(sudo cat "$WORK/sshd.pid")"
+git -C "$REPO" -c user.name=ci -c user.email=ci@example.test commit -qam 'skúšobný cieľ'
 
 step 'Príprava: falošné ssh spúšťa príkazy lokálne cez sudo'
 mkdir -p "$WORK/bin"
-export SMOKE_REV="$(git rev-parse HEAD)"
+export SMOKE_REV="$(git -C "$REPO" rev-parse HEAD)"
 cat > "$WORK/bin/ssh" <<'S'
 #!/usr/bin/env bash
 while [[ "$1" == -* ]]; do shift 2; done

@@ -1,19 +1,22 @@
 // @vitest-environment node
 /* Kontrola zhody commitu v deploy/vps-redeploy.sh (krok 0/7): pri nezhode runnera alebo workera sa nasadenie zastaví
    a nič nezmení. SSH je nahradené falošným príkazom; skript sa spúšťa skutočne s PARITY_ONLY=1. */
-import { describe, expect, it } from 'vitest';
-import { execFileSync, spawnSync } from 'node:child_process';
+import { afterAll, describe, expect, it } from 'vitest';
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { DEPLOY_ARGS, IDENTITY_CASE, deployRepo, git } from './helpers/deployRepo';
 
-const repo = path.resolve(__dirname, '../..');
-const head = execFileSync('git', ['-C', repo, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+const repo = deployRepo();
+const head = git(repo, 'rev-parse', 'HEAD');
+afterAll(() => fs.rmSync(repo, { recursive: true, force: true }));
 
 function runParity(runnerRev: string, workerRev: string, extraEnv: Record<string, string> = {}) {
   const bin = fs.mkdtempSync(path.join(os.tmpdir(), 'parity-ssh-'));
   // Falošný ssh: posledný argument je vzdialený príkaz; podľa neho vráti hodnotu.
   const fake = `#!/bin/sh
+${IDENTITY_CASE}
 cmd="$(printf '%s' "$@")"
 case "$cmd" in
   *SANDBOX_WORKER_IMAGE*) echo "lov-devil-sandbox:test" ;;
@@ -23,26 +26,12 @@ esac
 `;
   const ssh = path.join(bin, 'ssh');
   fs.writeFileSync(ssh, fake, { mode: 0o755 });
-  const res = spawnSync('bash', [path.join(repo, 'deploy/vps-redeploy.sh'), 'test-host'], {
+  const res = spawnSync('bash', [path.join(repo, 'deploy/vps-redeploy.sh'), ...DEPLOY_ARGS], {
     cwd: repo, encoding: 'utf8',
     env: { PATH: `${bin}:${process.env.PATH}`, HOME: process.env.HOME ?? '', PARITY_ONLY: '1', ...extraEnv },
   });
   fs.rmSync(bin, { recursive: true, force: true });
   return res;
-}
-
-const git = (cwd: string, ...args: string[]) => execFileSync('git', ['-C', cwd, ...args], { encoding: 'utf8' }).trim();
-
-/** Samostatné repo so skutočným deploy skriptom a jedným commitom. */
-function tempRepo(): string {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'parity-repo-'));
-  fs.mkdirSync(path.join(dir, 'deploy'));
-  fs.copyFileSync(path.join(repo, 'deploy/vps-redeploy.sh'), path.join(dir, 'deploy/vps-redeploy.sh'));
-  fs.writeFileSync(path.join(dir, 'app.txt'), 'uložená verzia');
-  git(dir, 'init', '-q');
-  git(dir, 'add', '-A');
-  git(dir, '-c', 'user.name=test', '-c', 'user.email=test@example.test', '-c', 'commit.gpgsign=false', 'commit', '-qm', 'test');
-  return dir;
 }
 
 describe('deploy: zhoda commitu API, runnera a workera', () => {
@@ -77,7 +66,7 @@ describe('deploy: zhoda commitu API, runnera a workera', () => {
   });
 
   it('premenné gitu nepodstrčia iný commit na porovnanie', () => {
-    const other = tempRepo();
+    const other = deployRepo({ 'app.txt': 'iné repo' });
     try {
       const otherHead = git(other, 'rev-parse', 'HEAD');
       expect(otherHead).not.toBe(head);
@@ -89,7 +78,7 @@ describe('deploy: zhoda commitu API, runnera a workera', () => {
   });
 
   it('git replace nepodstrčí pod číslo commitu iný obsah', () => {
-    const project = tempRepo();
+    const project = deployRepo();
     const work = fs.mkdtempSync(path.join(os.tmpdir(), 'parity-replace-'));
     try {
       const rev = git(project, 'rev-parse', 'HEAD');
@@ -101,10 +90,11 @@ describe('deploy: zhoda commitu API, runnera a workera', () => {
       const bin = path.join(work, 'bin'), sent = path.join(work, 'sent');
       fs.mkdirSync(bin);
       const tool = (name: string, body: string) => fs.writeFileSync(path.join(bin, name), `#!/bin/bash\n${body}\n`, { mode: 0o755 });
-      tool('ssh', `case "$*" in *SANDBOX_WORKER_IMAGE*) echo worker:test ;; *) echo ${rev} ;; esac`);
+      tool('ssh', `${IDENTITY_CASE}
+case "$*" in *SANDBOX_WORKER_IMAGE*) echo worker:test ;; *) echo ${rev} ;; esac`);
       tool('npm', 'exit 0');
       tool('rsync', `args=("$@"); cp -R "\${args[\${#args[@]}-2]}" "${sent}"; exit 7`);
-      const res = spawnSync('bash', [path.join(project, 'deploy/vps-redeploy.sh'), 'test-host'], {
+      const res = spawnSync('bash', [path.join(project, 'deploy/vps-redeploy.sh'), ...DEPLOY_ARGS], {
         encoding: 'utf8', env: { PATH: `${bin}:${process.env.PATH}`, HOME: work, TMPDIR: work },
       });
       expect(res.status, res.stdout + res.stderr).toBe(7);
@@ -116,7 +106,7 @@ describe('deploy: zhoda commitu API, runnera a workera', () => {
   });
 
   it('na server ide presný obsah commitu, nie neuložené ani nesledované súbory', () => {
-    const project = tempRepo();
+    const project = deployRepo();
     const work = fs.mkdtempSync(path.join(os.tmpdir(), 'parity-export-'));
     try {
       const rev = git(project, 'rev-parse', 'HEAD');
@@ -125,11 +115,12 @@ describe('deploy: zhoda commitu API, runnera a workera', () => {
       const bin = path.join(work, 'bin'), sent = path.join(work, 'sent');
       fs.mkdirSync(bin);
       const tool = (name: string, body: string) => fs.writeFileSync(path.join(bin, name), `#!/bin/bash\n${body}\n`, { mode: 0o755 });
-      tool('ssh', `case "$*" in *SANDBOX_WORKER_IMAGE*) echo worker:test ;; *) echo ${rev} ;; esac`);
+      tool('ssh', `${IDENTITY_CASE}
+case "$*" in *SANDBOX_WORKER_IMAGE*) echo worker:test ;; *) echo ${rev} ;; esac`);
       // Falošný build vznikne tam, kde ho skript spustí; rsync iba odloží odosielaný priečinok a ukončí nasadenie.
       tool('npm', '[ "$1" = run ] && { mkdir -p dist; echo build > dist/index.html; }; exit 0');
       tool('rsync', `args=("$@"); cp -R "\${args[\${#args[@]}-2]}" "${sent}"; exit 7`);
-      const res = spawnSync('bash', [path.join(project, 'deploy/vps-redeploy.sh'), 'test-host'], {
+      const res = spawnSync('bash', [path.join(project, 'deploy/vps-redeploy.sh'), ...DEPLOY_ARGS], {
         encoding: 'utf8', env: { PATH: `${bin}:${process.env.PATH}`, HOME: work, TMPDIR: work },
       });
       expect(res.status, res.stdout + res.stderr).toBe(7);
