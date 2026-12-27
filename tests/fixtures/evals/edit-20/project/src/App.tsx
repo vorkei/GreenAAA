@@ -19,16 +19,16 @@ export function App() {
   }
 
   return (
-    <main className="app" data-testid="app-ready">
+    <main className="app">
       <AppHeader title="Recipe" />
       <section className="panel" aria-labelledby="recipe-title">
-        <h2 id="recipe-title" data-testid="recipe-name">{initialRecipe.name}</h2>
-        <p data-testid="recipe-servings">Serves {servings}</p>
-        <p className="metric" data-testid="recipe-quantity">{formatQuantity(quantity)} {initialRecipe.unit}</p>
-        <p className="muted" data-testid="recipe-original">Original: {initialRecipe.baseQuantity} {initialRecipe.unit} for {initialRecipe.baseServings} servings</p>
+        <h2 id="recipe-title">{initialRecipe.name}</h2>
+        <p>Serves {servings}</p>
+        <p className="metric">{formatQuantity(quantity)} {initialRecipe.unit}</p>
+        <p className="muted">Original: {initialRecipe.baseQuantity} {initialRecipe.unit} for {initialRecipe.baseServings} servings</p>
         <div className="field">
           <label htmlFor="servings-input">Servings</label>
-          <input id="servings-input" data-testid="servings-input" type="number" min="1" step="1" value={servings} onChange={event => updateServings(event.target.value)} />
+          <input id="servings-input" type="number" min="1" step="1" value={servings} onChange={event => updateServings(event.target.value)} />
         </div>
       </section>
     </main>

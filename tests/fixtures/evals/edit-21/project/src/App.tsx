@@ -13,17 +13,17 @@ export function App() {
   const packedCount = items.filter(item => item.packed).length;
 
   return (
-    <main className="app" data-testid="app-ready">
+    <main className="app">
       <AppHeader title="Packing list" />
       <section className="panel" aria-labelledby="packing-title">
         <h2 id="packing-title">Items</h2>
-        <p className="metric" data-testid="packed-counter">{packedCount} out of {items.length}</p>
-        <ul className="list" data-testid="packing-list">
+        <p className="metric">{packedCount} out of {items.length}</p>
+        <ul className="list">
           {items.map(item => (
-            <li key={item.id} data-testid={'item-' + item.id}>
+            <li key={item.id}>
               <div className="field">
                 <label htmlFor={'packed-' + item.id}>{item.name}</label>
-                <input id={'packed-' + item.id} data-testid={'packed-' + item.id} type="checkbox" checked={item.packed} onChange={() => togglePacked(item.id)} />
+                <input id={'packed-' + item.id} type="checkbox" checked={item.packed} onChange={() => togglePacked(item.id)} />
               </div>
             </li>
           ))}

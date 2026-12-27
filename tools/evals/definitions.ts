@@ -16,6 +16,9 @@ import { edit16Broken, edit16Reference, edit16ReferenceAlt } from './solutions/e
 import { edit17Broken, edit17Reference, edit17ReferenceAlt } from './solutions/edit-17';
 import { edit18Broken, edit18Reference, edit18ReferenceAlt } from './solutions/edit-18';
 import { edit19Broken, edit19Reference, edit19ReferenceAlt } from './solutions/edit-19';
+import { edit20Broken, edit20Reference, edit20ReferenceAlt } from './solutions/edit-20';
+import { edit21Broken, edit21Reference, edit21ReferenceAlt } from './solutions/edit-21';
+import { edit22Broken, edit22Reference, edit22ReferenceAlt } from './solutions/edit-22';
 import { edit9Broken, edit9Reference, edit9ReferenceAlt, edit9Solutions } from './solutions/edit-9';
 import { edit14Broken, edit14Reference, edit14ReferenceAlt, edit14Solutions } from './solutions/edit-14';
 
@@ -1323,6 +1326,11 @@ export function App() {
   );
 }
 `,
+    reference: edit20Reference,
+    referenceAlt: edit20ReferenceAlt,
+    broken: edit20Broken,
+    expectedProjectSteps: ['FAIL', 'NOT TESTED', 'PASS'],
+    expectedBrokenSteps: ['PASS', 'PASS', 'FAIL'],
   },
   {
     id: 'edit-21',
@@ -1367,6 +1375,11 @@ export function App() {
   );
 }
 `,
+    reference: edit21Reference,
+    referenceAlt: edit21ReferenceAlt,
+    broken: edit21Broken,
+    expectedProjectSteps: ['FAIL', 'NOT TESTED', 'PASS'],
+    expectedBrokenSteps: ['PASS', 'PASS', 'FAIL'],
   },
   {
     id: 'edit-22',
@@ -1443,5 +1456,10 @@ export function App() {
   );
 }
 `,
+    reference: edit22Reference,
+    referenceAlt: edit22ReferenceAlt,
+    broken: edit22Broken,
+    expectedProjectSteps: ['FAIL', 'NOT TESTED', 'PASS'],
+    expectedBrokenSteps: ['PASS', 'PASS', 'FAIL'],
   },
 ];

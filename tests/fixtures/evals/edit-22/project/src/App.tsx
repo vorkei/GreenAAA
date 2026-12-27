@@ -31,31 +31,31 @@ export function App() {
   const total = pledges.reduce((sum, pledge) => sum + pledge.amount, 0);
 
   return (
-    <main className="app" data-testid="app-ready">
+    <main className="app">
       <AppHeader title={goal.name} />
       <section className="panel" aria-labelledby="goal-title">
         <h2 id="goal-title">Donation goal</h2>
         <dl>
-          <div><dt>Goal</dt><dd className="metric" data-testid="goal-amount">{goal.target}</dd></div>
-          <div><dt>Total pledged</dt><dd className="metric" data-testid="pledge-total">{total}</dd></div>
+          <div><dt>Goal</dt><dd className="metric">{goal.target}</dd></div>
+          <div><dt>Total pledged</dt><dd className="metric">{total}</dd></div>
         </dl>
         <form onSubmit={saveGoal}>
           <div className="row">
             <div className="field">
               <label htmlFor="goal-input">Goal amount</label>
-              <input id="goal-input" data-testid="goal-input" type="number" min="1" step="1" value={target} onChange={event => setTarget(event.target.value)} />
+              <input id="goal-input" type="number" min="1" step="1" value={target} onChange={event => setTarget(event.target.value)} />
             </div>
-            <button data-testid="save-goal" type="submit">Save goal</button>
+            <button type="submit">Save goal</button>
           </div>
         </form>
       </section>
       <section className="panel" aria-labelledby="pledges-title">
         <h2 id="pledges-title">Pledges</h2>
-        <ul className="list" data-testid="pledge-list">
+        <ul className="list">
           {pledges.map(pledge => (
-            <li key={pledge.id} data-testid={'pledge-' + pledge.id}>
-              <p data-testid={'pledge-amount-' + pledge.id}>Pledge {pledge.id}: {pledge.amount}</p>
-              <button data-testid={'remove-' + pledge.id} className="secondary" type="button" onClick={() => removePledge(pledge.id)}>Remove pledge</button>
+            <li key={pledge.id}>
+              <p>Pledge {pledge.id}: {pledge.amount}</p>
+              <button className="secondary" type="button" onClick={() => removePledge(pledge.id)}>Remove pledge</button>
             </li>
           ))}
         </ul>

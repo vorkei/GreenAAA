@@ -1,0 +1,158 @@
+FAIL edit-20 project check=0 expected=FAIL expectationMet=true regression=false
+Select kilograms for Rice.
+CONTROL MISSING: chooseOption(/kilograms?|kg/i): no new relevant control is present compared with the baseline.
+VISIBLE TEXT:
+VORKEI
+Recipe
+Rice
+Serves 2
+500 grams
+Original: 500 grams for 2 servings
+Servings
+NOT TESTED edit-20 project check=1 expected=NOT TESTED expectationMet=true regression=false
+Change servings to 4.
+Dependent step skipped: an earlier step did not PASS.
+PASS edit-20 project check=2 expected=PASS expectationMet=true regression=true
+Switch back to grams and 2 servings.
+VISIBLE TEXT:
+VORKEI
+Recipe
+Rice
+Serves 2
+500 grams
+Original: 500 grams for 2 servings
+Servings
+FAIL edit-20 reference check=0 expected=PASS expectationMet=false regression=false
+Select kilograms for Rice.
+RESULT MISMATCH: The initial Rice amount or servings changed.
+expect(received).toBe(expected) // Object.is equality
+
+Expected: true
+Received: false
+
+Call Log:
+- Timeout 5000ms exceeded while waiting on the predicate
+VISIBLE TEXT:
+VORKEI
+Recipe
+Rice
+Serves 2
+500 grams
+Original: 500 grams for 2 servings
+Unit
+Grams
+Kilograms
+Servings
+NOT TESTED edit-20 reference check=1 expected=PASS expectationMet=false regression=false
+Change servings to 4.
+Dependent step skipped: an earlier step did not PASS.
+FAIL edit-20 reference check=2 expected=PASS expectationMet=false regression=true
+Switch back to grams and 2 servings.
+RESULT MISMATCH: The original gram amount is not intact.
+expect(received).toBe(expected) // Object.is equality
+
+Expected: true
+Received: false
+
+Call Log:
+- Timeout 5000ms exceeded while waiting on the predicate
+VISIBLE TEXT:
+VORKEI
+Recipe
+Rice
+Serves 2
+500 grams
+Original: 500 grams for 2 servings
+Unit
+Grams
+Kilograms
+Servings
+FAIL edit-20 reference-alt check=0 expected=PASS expectationMet=false regression=false
+Select kilograms for Rice.
+RESULT MISMATCH: The initial Rice amount or servings changed.
+expect(received).toBe(expected) // Object.is equality
+
+Expected: true
+Received: false
+
+Call Log:
+- Timeout 5000ms exceeded while waiting on the predicate
+VISIBLE TEXT:
+VORKEI
+Rice converter
+Rice
+Serves 2
+500 g
+Base: 500 grams for 2 servings
+Weight unit
+Grams (g) Kilograms (kg)
+Servings
+NOT TESTED edit-20 reference-alt check=1 expected=PASS expectationMet=false regression=false
+Change servings to 4.
+Dependent step skipped: an earlier step did not PASS.
+FAIL edit-20 reference-alt check=2 expected=PASS expectationMet=false regression=true
+Switch back to grams and 2 servings.
+RESULT MISMATCH: The original gram amount is not intact.
+expect(received).toBe(expected) // Object.is equality
+
+Expected: true
+Received: false
+
+Call Log:
+- Timeout 5000ms exceeded while waiting on the predicate
+VISIBLE TEXT:
+VORKEI
+Rice converter
+Rice
+Serves 2
+500 g
+Base: 500 grams for 2 servings
+Weight unit
+Grams (g) Kilograms (kg)
+Servings
+FAIL edit-20 broken check=0 expected=PASS expectationMet=false regression=false
+Select kilograms for Rice.
+RESULT MISMATCH: The initial Rice amount or servings changed.
+expect(received).toBe(expected) // Object.is equality
+
+Expected: true
+Received: false
+
+Call Log:
+- Timeout 5000ms exceeded while waiting on the predicate
+VISIBLE TEXT:
+VORKEI
+Recipe
+Rice
+Serves 2
+500 grams
+Original: 500 grams for 2 servings
+Unit
+Grams
+Kilograms
+Servings
+NOT TESTED edit-20 broken check=1 expected=PASS expectationMet=false regression=false
+Change servings to 4.
+Dependent step skipped: an earlier step did not PASS.
+FAIL edit-20 broken check=2 expected=FAIL expectationMet=true regression=true
+Switch back to grams and 2 servings.
+RESULT MISMATCH: The original gram amount is not intact.
+expect(received).toBe(expected) // Object.is equality
+
+Expected: true
+Received: false
+
+Call Log:
+- Timeout 5000ms exceeded while waiting on the predicate
+VISIBLE TEXT:
+VORKEI
+Recipe
+Rice
+Serves 2
+500 grams
+Original: 500 grams for 2 servings
+Unit
+Grams
+Kilograms
+Servings
+SUMMARY checks=12 pass=1 fail=7 notTested=4 blocked=0 expectationFailures=8 unjustifiedFailures=0

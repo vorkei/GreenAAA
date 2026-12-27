@@ -1,10 +1,10 @@
 # [MISTRAL] feat/p05-fixtures
 
-Základ `317cddefc1aabc92c1af759636fb3918b9fa9912`; worktree `../mistral-p05`. Predchádzajúce push: `36e2daba8aac6a0a00ca1c529c9886824be189a2` (WIP), `8072ad17210d18f5b00d67a85fecbb89de598d68` (vzor), `bb0527eec8ce3c476e2d368ad44205aabf8acf21` (edit-2…5), `41ab71882143f502c5ba4cf651d8a417386752e5` (edit-6/7/8/10), `7d96f0fcde700e85ac4ca460c4467166e6bb997d` (edit-11/12/13/15) a `57fbbc0` (WIP edit-16…19). SHA tejto dávky bude v git log a v zápise na #15.
+Základ `317cddefc1aabc92c1af759636fb3918b9fa9912`; worktree `../mistral-p05`. Predchádzajúce push: `36e2daba8aac6a0a00ca1c529c9886824be189a2` (WIP), `8072ad17210d18f5b00d67a85fecbb89de598d68` (vzor), `bb0527eec8ce3c476e2d368ad44205aabf8acf21` (edit-2…5), `41ab71882143f502c5ba4cf651d8a417386752e5` (edit-6/7/8/10), `7d96f0fcde700e85ac4ca460c4467166e6bb997d` (edit-11/12/13/15) a `57fbbc0` (WIP edit-16…19) a `980690c` (edit-16…19). SHA tejto dávky bude v git log a v zápise na #15.
 
-## Výsledok: spoločná knižnica, vzor a dávky edit-2…5, edit-6/7/8/10, edit-11/12/13/15 a edit-16…19 PASS
+## Výsledok: spoločná knižnica a všetkých 22 EDIT prípadov PASS
 
-**Spoľahlivo namerané je zatiaľ 19/24 existujúcich appiek.** Doterajšie staré PASS dokazovalo iba chýbanie funkcie, nie správnosť testu; staré `MISTRAL-vzor-*.txt` logy nie sú dôkazom podľa nových pravidiel.
+**Spoľahlivo namerané je zatiaľ 22/24 existujúcich appiek; zostávajú repair-1/2.** Doterajšie staré PASS dokazovalo iba chýbanie funkcie, nie správnosť testu; staré `MISTRAL-vzor-*.txt` logy nie sú dôkazom podľa nových pravidiel.
 
 ### Spoločná knižnica a výsledkový model
 
@@ -90,13 +90,23 @@ Všetky browser behy prešli na prvom prípadovom pokuse s exit 0 a `blocked=0`.
 
 Generovanie všetkých štyroch fixture prebehlo na prvý pokus (`MISTRAL-batch-16-19-generate-attempt1.txt`). Edit-16 potreboval dva browser pokusy: prvý odhalil chýbajúce synonymum Potvrdit a príliš široké hľadanie R1 aj v hláške o smazaní; opravená kontrola overuje karty. Ostatné tri prešli na prvý pokus. Finále: unit 16/16, project a strict eval typecheck exit 0, lint exit 0, controls 33/33; logy `MISTRAL-batch-16-19-*-final.txt`. Guard `MISTRAL-batch-16-19-guard-final.txt` hlási 19 PASS a iba zvyšných 5 FAIL.
 
+### Dávka edit-20/21/22
+
+| Prípad | Build | Finálny browser výsledok | Konkrétny dôkaz |
+|---|---|---|---|
+| edit-20 | 4/4 PASS | 12 kontrol: pass=9 fail=2 notTested=1; expectationFailures=0 unjustifiedFailures=0; 3. beh | unit select aj radio Kilograms/kg; 0.5→1 podľa hodnoty; servings zostávajú; broken zmení pôvodný údaj až v regresii |
+| edit-21 | 4/4 PASS | 12 kontrol: pass=9 fail=2 notTested=1; expectationFailures=0 unjustifiedFailures=0; 3. beh | kategória selectom aj aria-pressed tlačidlami; Documents/Clothing po reload; Passport zostane packed; broken pri Socks vypne Passport |
+| edit-22 | 4/4 PASS | 12 kontrol: pass=9 fail=2 notTested=1; expectationFailures=0 unjustifiedFailures=0; 1. beh | custom ARIA progressbar aj native progress; pomer 50/100=50 %, 50/200=25 %, 30/200=15 %; čitateľný text nezávisle od formátu; broken zmaže zlý pledge |
+
+Edit-20 potreboval tri pokusy: najprv sa medzi množstvá zarátali texty option/radio bez čísla, potom mal broken predčasne failovať aj v novom kroku. Edit-21 potreboval tri pokusy: `hasText` používa `textContent` bez medzier medzi labelmi, preto trailing word boundary nesedel. Edit-22 prešiel na prvý pokus. Finálny project/strict eval typecheck a lint majú exit 0; logy `MISTRAL-batch-20-22-*-final.txt`. Guard `MISTRAL-batch-20-22-guard-final.txt` hlási 22 PASS a iba repair-1/2 FAIL.
+
 ## FAIL / NOT TESTED / BLOCKED / STOP
 
-- **FAIL (statický guard):** edit-20…edit-22 a repair-1/2; chýbajú solución, prípadne sú v starých checkoch cudzie testid. Podrobnosti v `MISTRAL-batch-16-19-guard-final.txt`.
-- **NOT TESTED (nové meranie):** všetkých týchto 5 prípadov.
+- **FAIL (statický guard):** repair-1/2; staré kontroly používajú cudzie testid. Podrobnosti v `MISTRAL-batch-20-22-guard-final.txt`.
+- **NOT TESTED (nové meranie):** repair-1/2.
 - **BLOCKED:** žiadny v finálnych behach (`blocked=0`).
 - Nové appky: STOP. P06: STOP. Merge, deploy, SSH, server, `.env`, platená AI, force push a zmena `cases.json`: nevykonané.
 
 ## Ďalší krok
 
-Commit/push tejto dávky a krátky `[MISTRAL]` zápis na #15. Ďalej dokončiť edit-20…22 a repair-1/2 cez rovnakú knižnicu a A–D dôkaz, max 3 pokusy na prípad. Cieľom je 24 spoľahlivých meraní, nie rýchly počet 40.
+Commit/push tejto dávky a krátky `[MISTRAL]` zápis na #15. Dokončiť repair-1/2 cez viditeľné ovládanie, skutočný deadline čas a overenie pôvodnej chyby aj opravy, max 3 pokusy na prípad. Cieľom je 24 spoľahlivých meraní, nie rýchly počet 40.
