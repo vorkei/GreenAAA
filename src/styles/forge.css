@@ -2423,3 +2423,25 @@ button[aria-busy="true"]{cursor:progress}
   text-decoration: underline;
   margin-top: 4px;
 }
+
+.save-indicator {
+  flex:0 0 auto; justify-content:center; flex-wrap:wrap; background:#171717;
+  border-bottom:1px solid #35443c; padding:6px;
+  display:flex; align-items:center; gap:6px; font-size:12px; color:#d5e6dc;
+  line-height:1.35; white-space:normal;
+}
+.save-indicator button {
+  background:#24382e; color:#aeffcc; border:1px solid #407354;
+  padding:6px 10px; border-radius:8px; cursor:pointer;
+}
+.reload-dialog {
+  max-width:min(440px, 94vw); margin:auto; padding:20px; color:inherit;
+  background:#171717; border:1px solid #407354; border-radius:14px;
+}
+.reload-dialog::backdrop { background:rgba(0,0,0,.65); }
+.reload-dialog p { margin:12px 0; }
+.reload-dialog button { margin:4px; }
+@media (max-width: 1150px) {
+  .canvas-tabs .ct-tabs { flex-shrink:0; max-width:100%; }
+  .canvas-tabs .ct-tab { padding-inline:8px; }
+}

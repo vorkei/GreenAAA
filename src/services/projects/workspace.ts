@@ -26,7 +26,10 @@ export async function saveRemoteWorkspace(signal:AbortSignal,asCopy=false){
   const result=await remoteProjects.save(id,asCopy?0:captured.state.remoteRevision,payload,signal);
   if(!captured.unchanged()||signal.aborted)throw new ProjectApiError('stale');
   // A copy is a separate server project; keep the current local project's original identity.
-  if(!asCopy){useStore.setState({remoteRevision:result.revision});await useStore.getState().persistNow();}
+  if(!asCopy){useStore.setState({remoteRevision:result.revision});const committed = await useStore.getState().persistNow();
+    if (committed && captured.unchanged() && !signal.aborted && useStore.getState().remoteRevision === result.revision)
+      useStore.setState({saveStatus:'server'});
+  }
   return result;
 }
 export async function openRemoteWorkspace(id:string,signal:AbortSignal){
