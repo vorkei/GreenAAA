@@ -19,6 +19,7 @@ import {
   type InspectedElement
 } from './inspectorBridge';
 import { usePreviewStorage } from './usePreviewStorage';
+import { PreviewCheckNotice } from './PreviewCheckNotice';
 import { validateJsx } from '../../services/ai/jsxValidator';
 import {
   injectRuntimeBoundary,
@@ -404,6 +405,7 @@ export function Workspace() {
                 </div>
               </div>
             )}
+            <PreviewCheckNotice onRepair={() => inputRef.current?.focus()} />
             {st.inspectedElement && (
               <div className="inspector-target-badge" id="inspectorTargetBadge" role="status" aria-label="Vybraný prvok na úpravu">
                 <div className="itb-info">

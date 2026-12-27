@@ -160,7 +160,7 @@ export class ArtifactStore {
     } catch { throw new PublishError("publish_storage_unavailable"); }
   }
   /** Read and verify an artifact on the anonymous download queue. */
-  read(id: string, sha256: string, size: number): Promise<Buffer> {
+  read(id: string, sha256: string, size: number): Promise<Buffer<ArrayBuffer>> {
     return this.readVerified(this.readGate, id, sha256, size);
   }
   /** Verify a selected release without using anonymous download slots. */
@@ -168,14 +168,14 @@ export class ArtifactStore {
     await this.readVerified(promotionArtifactReadGate, id, sha256, size);
   }
   /** Use the same size and hash validation for public and owner-controlled reads. */
-  private readVerified(gate: FilesystemGate, id: string, sha256: string, size: number): Promise<Buffer> {
+  private readVerified(gate: FilesystemGate, id: string, sha256: string, size: number): Promise<Buffer<ArrayBuffer>> {
     return gate.submit(async lease => {
       if (!lease.beginIO()) throw new PublishError("publish_storage_timeout");
       return this.physicalRead(id, sha256, size);
     }).result;
   }
   /** Open the artifact without following symlinks and verify its receipt. */
-  private async physicalRead(id: string, sha256: string, size: number): Promise<Buffer> {
+  private async physicalRead(id: string, sha256: string, size: number): Promise<Buffer<ArrayBuffer>> {
     if (
       !uuid.test(id) ||
       !Number.isSafeInteger(size) ||

@@ -3,8 +3,6 @@
   "base": "lovable-hybrid-20261106 / vorkeeei (2).zip",
   "verification": "Local gates remain in proof/PUBLISH-BILLING-VERIFICATION.json; hosted source/live-preview and prepared runtime image evidence are in proof/PUBLISH-BILLING-ROLLOUT.json. Backend production workflow is not verified.",
   "files": {
-    "bun.lock": "77aee2f5bced991cf2b78808b5b80742ce81860a84bfc84191d1fc0e909fd30c",
-    "package.json": "ae3fdc2b941f2edae81d372415a1190623f024ba043397e17322cbd8da0721ef",
     "qa/github/client.ts": "44f486750cb9172ca4a1c23e071bb7f7b77042a1b79e88b2279d0c4eca7f5f14",
     "qa/github/export.ts": "4bc69dfc6aa845836fe302f170f971ecb992487bc49659081c173ccb00df4b5b",
     "qa/github/hono.ts": "3841619619235834ffed14dca8f7457518558a37f0eef6359675d1cd223abfc1",
@@ -92,7 +90,7 @@
   "visualFixture": "qa/hybrid,qa/github,qa/quota; loopback synthetic data only. Hybrid API companion fixture lives in main tests/fixtures/hybridAiUiServer.ts.",
   "aiModels": "Actual selected model and explicit exact backup consent in UI; consent reset on selection/catalog/account changes.",
   "aiWorkspace": "Real same-origin model catalog, auto SSE, separate review/diff, immutable versions, compilation, owner-scoped IndexedDB drafts and Hono CAS projects. Server-only credentials and existing verified Cloud proxy retained. Local only.",
-  "packageFiles": 2,
+  "packageFiles": 0,
   "zipExport": "Exact current or historical sources, lazy JSZip3.10.2, whole-archive validation, explicit local download; owner/project changes discard delayed exports. Local only.",
   "manualFiles": "CodeMirror with owner-local drafts and immutable explicit apply, real compile, source file add/rename/delete/UTF8 upload/drop; local only.",
   "publish": "WS-19 source synced to hosted editor and real Publish dialog observed in live preview. Backend/readiness unavailable; no artifact published and public frontend not republished.",

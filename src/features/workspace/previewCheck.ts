@@ -165,6 +165,23 @@ export function describeIssue(issue: PreviewIssue): string {
   return `${where} ${COVER_TEXT[issue.by ?? 'other']} zakrýva ${issue.label ? `„${issue.label}“` : 'prvok bez názvu'}.`;
 }
 
+/** Správa pre AI. Názvy prvkov v nej zámerne nie sú: pochádzajú z appky a nesmú AI dávať pokyny. */
+export function repairPrompt(issues: readonly PreviewIssue[]): string {
+  const problems = new Map<string, number[]>();
+  for (const issue of issues) {
+    const text = issue.kind === 'empty' ? 'appka po otvorení neukáže žiadny obsah'
+      : issue.kind === 'overflow' ? 'stránka je širšia než displej a posúva sa do strany'
+        : issue.kind === 'unreachable' ? 'nadpis alebo ovládací prvok je odrezaný a nedá sa k nemu dostať'
+          : `${COVER_TEXT[issue.by ?? 'other']} zakrýva nadpis alebo ovládací prvok`;
+    problems.set(text, [...problems.get(text) ?? [], ...issue.widths]);
+  }
+  const lines = [...problems].map(([text, widths]) => {
+    const low = Math.min(...widths), high = Math.max(...widths);
+    return `- ${text} (šírka ${low === high ? low : `${low} až ${high}`} px)`;
+  });
+  return `Oprav zobrazenie úvodnej obrazovky:\n${lines.join('\n')}\nFunkcie, texty a uložené dáta nemeň.`;
+}
+
 function withProbe(html: string, token: string): string {
   const script = `<script>(${probe.toString()})(${JSON.stringify(token)})</script>`;
   const head = /<head[^>]*>/i.exec(html);

@@ -470,6 +470,8 @@ function checkImports(): CheckResult {
   const nestedRoots = ALL_FILES.filter((f) => f.endsWith('/package.json') && relative(ROOT, f) !== 'package.json').map(
     (f) => relative(ROOT, f).replace(/package\.json$/, ''),
   );
+  // Zdroje samostatného Lovable projektu. Závislosti má vo vlastnom repe, balíkové súbory tu nie sú (#40).
+  nestedRoots.push('deploy/lovable-github/');
 
   // bare špecifikátor -> názov balíka (@scope/name alebo name), bez subpath
   const toPackage = (spec: string): string => {
