@@ -1,8 +1,9 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { z } from 'zod';
 import { createModelInput, assertModelInputSafe, modelInputDigest } from './model-input';
-import { summarizeAttempts, type AttemptRecord, type EvalStatus } from './metrics';
+import { publicAttempt, summarizeAttempts, type AttemptRecord, type EvalStatus } from './metrics';
 
 type Case = {
   id: string;
@@ -91,7 +92,6 @@ function mockAttempt(id: string): { attempt: AttemptRecord; inputSha256: string 
     : !complete ? 'NOT TESTED'
       : !buildPass ? 'FAIL'
         : behavioralStatus;
-  const output = [`build exit=${build.code}`, build.output, `browser exit=${browser.code}`, browser.output].join('\n').slice(0, 12_000);
   return {
     inputSha256,
     attempt: {
@@ -103,29 +103,33 @@ function mockAttempt(id: string): { attempt: AttemptRecord; inputSha256: string 
       newFeatureStatus,
       durationMs,
       mode: 'mock',
-      output,
     },
   };
 }
 
+const statusSchema = z.enum(['PASS', 'FAIL', 'NOT TESTED', 'BLOCKED']);
+const recordedSchema = z.object({
+  caseId: z.string().refine(id => cases.some(item => item.id === id)),
+  kind: z.enum(['edit', 'repair']),
+  attempt: z.number().int().positive(),
+  status: statusSchema,
+  regressionStatus: statusSchema.optional(),
+  newFeatureStatus: statusSchema.optional(),
+  durationMs: z.number().nonnegative().optional(),
+});
+
+/** Errors name the position and the field only: the file may hold keys or personal data, also in the wrong field. */
 function readRecorded(path: string): AttemptRecord[] {
-  const parsed = JSON.parse(readFileSync(path, 'utf8')) as unknown;
-  const records = Array.isArray(parsed) ? parsed : (parsed as { attempts?: unknown }).attempts;
-  if (!Array.isArray(records)) throw new Error('Recorded input must be an array or an object with attempts[]');
+  let parsed: unknown;
+  const text = readFileSync(path, 'utf8');
+  try { parsed = JSON.parse(text); }
+  catch { throw new Error('Recorded input is not valid JSON'); }
+  const records = Array.isArray(parsed) ? parsed : (parsed as { attempts?: unknown } | null)?.attempts;
+  if (!Array.isArray(records) || !records.length) throw new Error('Recorded input must be a non-empty array or an object with attempts[]');
   return records.map((value, index) => {
-    const record = value as Partial<AttemptRecord>;
-    if (!record.caseId || !record.kind || !record.attempt || !record.status) throw new Error(`Invalid recorded attempt at ${index}`);
-    return {
-      caseId: record.caseId,
-      kind: record.kind,
-      attempt: record.attempt,
-      status: status(record.status),
-      regressionStatus: record.regressionStatus ? status(record.regressionStatus) : undefined,
-      newFeatureStatus: record.newFeatureStatus ? status(record.newFeatureStatus) : undefined,
-      durationMs: record.durationMs,
-      mode: 'recorded',
-      output: record.output,
-    };
+    const result = recordedSchema.safeParse(value);
+    if (!result.success) throw new Error(`Invalid recorded attempt at ${index}: ${[...new Set(result.error.issues.map(issue => String(issue.path[0] ?? 'record')))].join(', ')}`);
+    return { ...result.data, mode: 'recorded' };
   });
 }
 
@@ -143,7 +147,7 @@ function writeReports(mode: string, attempts: AttemptRecord[], inputs: { caseId:
   const base = outputArg ? resolve(root, outputArg) : join(reportsRoot, `evals-${mode}`);
   if (!base.startsWith(`${reportsRoot}/`)) throw new Error('Report output must stay in docs/reports');
   const metrics = summarizeAttempts(attempts);
-  const report = { mode, model: mode === 'mock' ? 'mock-no-op' : 'recorded', generatedAt: new Date().toISOString(), metrics, attempts, inputs };
+  const report = { mode, model: mode === 'mock' ? 'mock-no-op' : 'recorded', generatedAt: new Date().toISOString(), metrics, attempts: attempts.map(publicAttempt), inputs };
   writeFileSync(`${base}.json`, `${JSON.stringify(report, null, 2)}\n`);
   writeFileSync(`${base}.html`, htmlReport(mode, attempts, metrics, inputs));
   return { base, metrics };
