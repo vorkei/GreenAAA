@@ -62,7 +62,7 @@ export function publicPublishApp(
       c.header("Content-Type", "text/html; charset=utf-8");
       c.header("Content-Length", String(bytes.byteLength));
       c.header("Cache-Control", publishCacheControl(cachePath));
-      return new Response(c.req.method === "HEAD" ? null : bytes, {
+      return new Response(c.req.method === "HEAD" ? null : new Uint8Array(bytes), {
         status: 200,
         headers: c.res.headers,
       });
@@ -89,7 +89,7 @@ export function publicPublishApp(
       c.header("Content-Type", "text/html; charset=utf-8");
       c.header("Content-Length", String(bytes.byteLength));
       c.header("Cache-Control", publishCacheControl(cachePath));
-      return new Response(c.req.method === "HEAD" ? null : bytes, {
+      return new Response(c.req.method === "HEAD" ? null : new Uint8Array(bytes), {
         status: 200,
         headers: c.res.headers,
       });
