@@ -1,4 +1,6 @@
 import { apiUrl } from '../lib/api';
+import { persistenceScope } from './persistence/db';
+import { clearAllCodeDrafts } from './editor/codeDrafts';
 
 /* Auth klient — zisťuje stav auth (health + me), login/register/logout.
    Keď je auth vypnutý (pilot mód), health vráti auth:'disabled' a UI pokračuje bez loginu. */
@@ -66,7 +68,12 @@ export const authApi = {
   resetPassword: (token: string, password: string) => post('/api/auth/reset-password', { token, password }),
   verifyEmail: (token: string) => post('/api/auth/verify-email', { token }),
   resendVerification: () => post('/api/auth/resend-verification', {}),
-  logout: () => post('/api/auth/logout', {}),
+  logout: async () => {
+    const { databaseName } = persistenceScope();
+    const result = await post('/api/auth/logout', {});
+    if (result.ok) await clearAllCodeDrafts(databaseName);
+    return result;
+  },
   googleStatus: async (): Promise<{ configured: boolean; clientId: string | null }> => {
     try {
       const res = await fetch(apiUrl('/api/auth/google/status'), { credentials: 'include', signal: AbortSignal.timeout(5000) });

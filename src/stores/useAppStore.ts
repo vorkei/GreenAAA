@@ -153,7 +153,8 @@ export interface AppState extends JobClientSlice {
   setEdTab: (t: AppState['edTab']) => void;
   setEdFile: (f: string | null) => void;
   startEdEditing: () => void;
-  saveEdFile: (content: string) => Promise<boolean>;
+  /** `base` proves that the unsaved draft being written is the caller's own. */
+  saveEdFile: (content: string, base?: CodeEditBase) => Promise<boolean>;
   setTitle: (t: string) => void;
   setTitleEditing: (v: boolean) => void;
   setPromptDraft: (text: string) => void;
@@ -632,7 +633,7 @@ export const useStore = create<AppState>((set, get) => ({
   },
   manualSnapshot: () => {
     const s = get();
-    if (s.codeDraftDirty) { s.toast('Najprv ulož alebo zruš koncept v záložke Code.', 'warn'); return; }
+    if (s.codeDraftDirty) { s.toast('Najprv ulož alebo zruš rozpísaný kód.', 'warn'); return; }
     if (!s.liveHtml) { get().toast('Najprv vygeneruj appku', 'warn'); return; }
     const snap = get().createSnapshot('manual', 'Ručný checkpoint', s.liveHtml);
     const previous = s.snapshots.find(item => item.id === s.liveId);
@@ -661,7 +662,7 @@ export const useStore = create<AppState>((set, get) => ({
   },
   restoreSnapshot: id => {
     const s = get();
-    if (s.codeDraftDirty) { s.toast('Najprv ulož alebo zruš koncept v záložke Code.', 'warn'); return; }
+    if (s.codeDraftDirty) { s.toast('Najprv ulož alebo zruš rozpísaný kód.', 'warn'); return; }
     const snap = s.snapshots.find(x => x.id === id);
     if (!snap) return;
     sandboxController?.abort();
@@ -682,14 +683,14 @@ export const useStore = create<AppState>((set, get) => ({
   setEdFile: f => set({ edFile: f }),
   startEdEditing: () => set({ edEditing: true }),
 
-  saveEdFile: async content => {
+  saveEdFile: async (content, base) => {
     const s = get();
     const scope = persistenceScope();
     if (scope.databaseName === null || s.workspaceEpoch !== scope.epoch) {
       s.toast('Účet sa zmenil alebo úložisko je uzamknuté. Zmeny sa neuložili.', 'warn');
       return false;
     }
-    if (s.codeDraftDirty) { s.toast('Najprv ulož alebo zruš koncept v záložke Code.', 'warn'); return false; }
+    if (base ? !matchesCodeEditBase(s, base) : s.codeDraftDirty) { s.toast(base ? 'Projekt sa medzitým zmenil. Koncept zostal zachovaný.' : 'Najprv ulož alebo zruš rozpísaný kód.', 'warn'); return false; }
     if (s.viewing) {
       set({ edEditing: false });
       get().toast('Read-only — prezeráš historickú verziu. Obnov ju (Obnoviť) pre editáciu.', 'warn');
@@ -712,7 +713,7 @@ export const useStore = create<AppState>((set, get) => ({
     set({
       vfs: { ...s.vfs, [next.id]: files },
       snapshots: [...s.snapshots, next],
-      liveId: next.id, liveHtml: html, viewing: null, edEditing: false,
+      liveId: next.id, liveHtml: html, viewing: null, edEditing: false, codeDraftDirty: false, draftFiles: undefined,
       sandboxHtml: null, sandboxErrors: [], sandboxBuilding: false,
     });
     const persisted = await get().persistNow();
@@ -745,7 +746,7 @@ export const useStore = create<AppState>((set, get) => ({
     set({
       localVersion: null, saveStatus: 'dirty', recovery: null,
       workspaceEpoch: persistenceScope().epoch,
-      codeDraftDirty: false,
+      codeDraftDirty: false, draftFiles: undefined,
       messages: [], snapshots: [], liveHtml: null, viewing: null, liveId: null,
       publishedUrl: null, vfs: {}, edFile: null, edEditing: false,
       projectTitle: 'Nový projekt', projectId: 'prj_' + uid(),
@@ -1216,7 +1217,7 @@ export const useStore = create<AppState>((set, get) => ({
     const s = get();
     const changes = s.codeDraftDirty && s.draftFiles?.snapshotId === s.liveId ? [...s.draftFiles.files] : [];
     const editing = s.edEditing ? document.querySelector<HTMLTextAreaElement>('#edCodeTa') : null;
-    if (s.edEditing && editing && s.edFile)
+    if (!changes.length && s.edEditing && editing && s.edFile)
       changes.push({path:s.edFile,content:editing.value,action:'modify'});
     if ((s.codeDraftDirty || s.edEditing) && (!changes.length || s.viewing)) {
       s.toast('Najprv skontroluj otvorený koncept kódu.', 'warn');

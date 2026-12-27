@@ -1,12 +1,19 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "fake-indexeddb/auto";
 import { useStore } from "../../src/stores/useAppStore";
 import { selectPersistenceScope } from "../../src/services/persistence/projectStore";
-import { persistenceScope } from "../../src/services/persistence/db";
+import {
+  listMeta,
+  loadMeta,
+  persistenceScope,
+  saveMeta,
+} from "../../src/services/persistence/db";
+import { authApi } from "../../src/services/auth";
 import { BLUEPRINT_REGISTRY } from "../../src/templates/registry";
 import {
   captureCodeEditBase,
   matchesCodeEditBase,
+  clearCodeDraft,
   readCodeDraft,
   writeCodeDraft,
 } from "../../src/services/editor/codeDrafts";
@@ -146,5 +153,50 @@ describe("scoped editor metadata", () => {
       writeCodeDraft(persistenceScope(), base, tabs, "index.html"),
     ).rejects.toThrow();
     expect(captureCodeEditBase(useStore.getState())).toBeNull();
+  });
+});
+
+describe("drafts of closed tabs and sign-out", () => {
+  const record = (draft: string, source: string, time: number) => ({
+    version: 1,
+    source,
+    active: "index.html",
+    time,
+    tabs: [{ name: "index.html", saved: "original", draft }],
+  });
+  const prefix = (id = "p", snapshot = "s") => `code-draft:v1:${id}:${snapshot}`;
+  const text = async (base: ReturnType<typeof seed>) =>
+    (await readCodeDraft(persistenceScope(), base))?.tabs[0].draft;
+
+  it("takes over drafts of closed tabs newest first and loses none", async () => {
+    const base = seed("closed-" + serial);
+    await saveMeta(prefix(), { ...record("old format", base.source, 0), time: undefined });
+    await saveMeta(prefix() + ":a", record("older", base.source, 1));
+    await saveMeta(prefix() + ":b", record("newer", base.source, 2));
+    await saveMeta(prefix("p", "s2") + ":c", record("other version", base.source, 9));
+    for (const expected of ["newer", "older", "old format"]) {
+      expect(await text(base)).toBe(expected);
+      expect(await text(base)).toBe(expected);
+      await clearCodeDraft(persistenceScope(), base);
+    }
+    expect(await text(base)).toBeUndefined();
+    expect(await loadMeta(prefix("p", "s2") + ":c")).not.toBeNull();
+  });
+
+  it("removes every draft of the account on sign-out, but not when it fails", async () => {
+    const other = seed("other-" + serial);
+    await writeCodeDraft(persistenceScope(), other, tabs, "index.html");
+    const base = seed("signout-" + serial);
+    await writeCodeDraft(persistenceScope(), base, tabs, "index.html");
+    const fetched = vi.spyOn(globalThis, "fetch");
+    fetched.mockResolvedValueOnce(new Response("{}", { status: 500 }));
+    await authApi.logout();
+    expect(await text(base)).toBe("private draft");
+    fetched.mockResolvedValueOnce(new Response('{"ok":true}', { status: 200 }));
+    await authApi.logout();
+    fetched.mockRestore();
+    expect(await listMeta("code-draft:")).toEqual([]);
+    seed("other-" + serial);
+    expect(await text(other)).toBe("private draft");
   });
 });
