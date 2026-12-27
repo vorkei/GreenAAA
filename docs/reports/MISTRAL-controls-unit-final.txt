@@ -1,29 +1,29 @@
 
  RUN  v5.0.4 /Users/vorkei/GreenAAA/mistral-p05
 
+ ✓ tests/unit/evals/metrics.test.ts > eval metrics > never counts NOT TESTED as PASS and keeps failures in the denominator 24ms
+ ✓ tests/unit/evals/metrics.test.ts > eval metrics > counts a later successful repair separately from first pass 9ms
+ ✓ tests/unit/evals/model-input.test.ts > model input privacy > passes only prompt and project files, never cause, checks or reference 125ms
+ ✓ tests/unit/evals/model-input.test.ts > model input privacy > excludes reference-alt and broken solutions and rejects their metadata keys 8ms
+ ✓ tests/unit/evals/model-input.test.ts > model input privacy > rejects a leaked secret, model hints and forbidden metadata keys 1ms
  ✓ tests/unit/evals/controls.test.ts > eval control value parsers > compares amounts by value rather than currency or decimal format 3ms
  ✓ tests/unit/evals/controls.test.ts > eval control value parsers > handles thousands separators, NBSP and narrow NBSP 1ms
  ✓ tests/unit/evals/controls.test.ts > eval control value parsers > returns the same UTC day for ISO, localized and English dates 1ms
- ✓ tests/unit/evals/controls.test.ts > eval control value parsers > rejects invalid or unknown values 1ms
- ✓ tests/unit/evals/controls.test.ts > diffControls > returns only new role and accessible-name pairs 2ms
- ✓ tests/unit/evals/controls.test.ts > diffControls > does not mutate either snapshot 1ms
- ✓ tests/unit/evals/controls.test.ts > control errors > keeps missing, unrecognized and mismatched results distinct 2ms
+ ✓ tests/unit/evals/controls.test.ts > eval control value parsers > rejects invalid or unknown values 0ms
+ ✓ tests/unit/evals/controls.test.ts > diffControls > returns only new role and accessible-name pairs 1ms
+ ✓ tests/unit/evals/controls.test.ts > diffControls > does not mutate either snapshot 0ms
+ ✓ tests/unit/evals/controls.test.ts > control errors > keeps missing, unrecognized and mismatched results distinct 3ms
  ✓ tests/unit/evals/controls.test.ts > control errors > accepts a candidate list directly for diagnostics 1ms
- ✓ tests/unit/evals/metrics.test.ts > eval metrics > never counts NOT TESTED as PASS and keeps failures in the denominator 11ms
- ✓ tests/unit/evals/metrics.test.ts > eval metrics > counts a later successful repair separately from first pass 1ms
- ✓ tests/unit/evals/model-input.test.ts > model input privacy > passes only prompt and project files, never cause, checks or reference 74ms
- ✓ tests/unit/evals/model-input.test.ts > model input privacy > excludes reference-alt and broken solutions and rejects their metadata keys 6ms
- ✓ tests/unit/evals/model-input.test.ts > model input privacy > rejects a leaked secret, model hints and forbidden metadata keys 1ms
  ✓ tests/unit/evals/browser-contract.test.ts > browser check contract > keeps actual results separate from expectation matching 3ms
  ✓ tests/unit/evals/browser-contract.test.ts > browser check contract > classifies tool timeout as BLOCKED and locator timeout as unclassified, never proven FAIL 1ms
  ✓ tests/unit/evals/browser-contract.test.ts > browser check contract > has an explicit ambiguity error and compares numeric values rather than formats 1ms
 
  Test Files  4 passed (4)
       Tests  16 passed (16)
-   Start at  04:28:28
-   Duration  4.44s (environment 61%, import 21%, setup 10%, transform 5%, tests 2%, worker 1%)
+   Start at  04:43:20
+   Duration  4.31s (environment 66%, import 18%, setup 8%, transform 5%, tests 3%, worker 1%)
 
-Environment  jsdom was created 4 times · 4.52s total, 61% of tracked time
+Environment  jsdom was created 4 times · 4.82s total, 66% of tracked time
              create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
              learn more: https://vitest.dev/guide/improving-performance#test-environments
 

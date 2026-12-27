@@ -11,19 +11,18 @@ export function App() {
   }
 
   return (
-    <main className="app" data-testid="app-ready">
+    <main className="app">
       <AppHeader title="Kartotéka klientov" />
       <section className="panel" aria-labelledby="clients-title">
         <h2 id="clients-title">Klienti</h2>
         <ul className="list">
           {clients.map(client => (
-            <li key={client.id} data-testid={'client-' + client.id}>
+            <li key={client.id}>
               <h3>{client.name}</h3>
               <div className="field">
                 <label htmlFor={'note-' + client.id}>Poznámka</label>
                 <input
                   id={'note-' + client.id}
-                  data-testid={'note-' + client.id}
                   value={client.note}
                   onChange={event => updateNote(client.id, event.target.value)}
                 />

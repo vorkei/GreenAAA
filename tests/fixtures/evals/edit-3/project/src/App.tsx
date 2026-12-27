@@ -44,12 +44,12 @@ export function App() {
   }
 
   return (
-    <main className="app" data-testid="app-ready">
+    <main className="app">
       <AppHeader title="Sklad" />
       <section className="panel" aria-labelledby="stock-title">
         <h2 id="stock-title">Stav skladu</h2>
         <ul className="list">
-          {items.map(item => <li key={item.id} data-testid={'stock-' + item.id}>{item.name}: {item.count} ks</li>)}
+          {items.map(item => <li key={item.id}>{item.name}: {item.count} ks</li>)}
         </ul>
       </section>
       <section className="panel" aria-labelledby="move-title">
@@ -57,16 +57,16 @@ export function App() {
         <div className="row">
           <div className="field">
             <label htmlFor="move-item">Položka</label>
-            <select id="move-item" data-testid="move-item" value={itemId} onChange={event => setItemId(event.target.value)}>
+            <select id="move-item" value={itemId} onChange={event => setItemId(event.target.value)}>
               {items.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
             </select>
           </div>
           <div className="field">
             <label htmlFor="move-amount">Množstvo</label>
-            <input id="move-amount" data-testid="move-amount" type="number" min="1" step="1" value={amount} onChange={event => setAmount(event.target.value)} />
+            <input id="move-amount" type="number" min="1" step="1" value={amount} onChange={event => setAmount(event.target.value)} />
           </div>
-          <button data-testid="stock-receive" type="button" onClick={receive}>Príjem</button>
-          <button data-testid="stock-issue" className="secondary" type="button" onClick={issue}>Výdaj</button>
+          <button type="button" onClick={receive}>Príjem</button>
+          <button className="secondary" type="button" onClick={issue}>Výdaj</button>
         </div>
         <StatusMessage error={ERRORS.includes(message)}>{message}</StatusMessage>
       </section>

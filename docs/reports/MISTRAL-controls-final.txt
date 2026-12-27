@@ -8,6 +8,9 @@ PASS clearFilter localized All radio
 PASS clearFilter All select option
 PASS clearFilter clear button
 PASS clearFilter repeated active filter click
+PASS fillValue spinbutton
+PASS fillValue searchbox
+PASS fillValue slider with keyboard
 PASS toggleState native checked
 PASS toggleState aria-checked switch
 PASS toggleState aria-pressed button
@@ -25,4 +28,4 @@ PASS amount and dateValue compare values in visible samples
 PASS missing new control is ControlMissingError
 PASS new unknown control is ControlUnrecognizedError with role and name
 PASS ambiguous candidates are ControlUnrecognizedError
-PASS count=27/27
+PASS count=30/30

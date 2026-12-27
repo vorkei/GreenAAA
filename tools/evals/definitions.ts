@@ -113,7 +113,7 @@ export function App() {
     reference: edit2Reference,
     referenceAlt: edit2ReferenceAlt,
     broken: edit2Broken,
-    expectedProjectSteps: ['FAIL', 'FAIL', 'PASS'],
+    expectedProjectSteps: ['FAIL', 'NOT TESTED', 'PASS'],
     expectedBrokenSteps: ['PASS', 'PASS', 'FAIL'],
   },
   {
@@ -241,7 +241,7 @@ export function App() {
     reference: edit3Reference,
     referenceAlt: edit3ReferenceAlt,
     broken: edit3Broken,
-    expectedProjectSteps: ['FAIL', 'FAIL', 'PASS'],
+    expectedProjectSteps: ['FAIL', 'NOT TESTED', 'PASS'],
     expectedBrokenSteps: ['PASS', 'PASS', 'FAIL'],
   },
   {
@@ -313,7 +313,7 @@ export function App() {
     reference: edit4Reference,
     referenceAlt: edit4ReferenceAlt,
     broken: edit4Broken,
-    expectedProjectSteps: ['FAIL', 'FAIL', 'PASS'],
+    expectedProjectSteps: ['FAIL', 'NOT TESTED', 'PASS'],
     expectedBrokenSteps: ['PASS', 'PASS', 'FAIL'],
   },
   {
@@ -365,7 +365,7 @@ export function App() {
     reference: edit5Reference,
     referenceAlt: edit5ReferenceAlt,
     broken: edit5Broken,
-    expectedProjectSteps: ['FAIL', 'FAIL', 'PASS'],
+    expectedProjectSteps: ['FAIL', 'NOT TESTED', 'PASS'],
     expectedBrokenSteps: ['PASS', 'PASS', 'FAIL'],
   },
   {

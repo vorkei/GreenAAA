@@ -9,6 +9,7 @@ import {
   clearFilter,
   closeView,
   dateValue,
+  fillValue,
   installSoundProbe,
   makeContext,
   openView,
@@ -198,6 +199,24 @@ sample('clearFilter repeated active filter click', async page => {
   await clearFilter(ctx);
   equal(await page.getByRole('button', { name: 'A', exact: true }).getAttribute('aria-pressed'), 'false', 'active filter toggled off');
   equal(await page.locator('output').innerText(), 'All', 'active filter result');
+});
+
+sample('fillValue spinbutton', async page => {
+  const ctx = await contextFor(page, '<label>Discount percent <input type="number" value="0"></label>', /discount percent/i);
+  await fillValue(ctx, 10);
+  equal(await page.locator('input').inputValue(), '10', 'spinbutton value');
+});
+
+sample('fillValue searchbox', async page => {
+  const ctx = await contextFor(page, '<label>Search clients <input type="search"></label>', /search clients/i);
+  await fillValue(ctx, 'sip');
+  equal(await page.locator('input').inputValue(), 'sip', 'searchbox value');
+});
+
+sample('fillValue slider with keyboard', async page => {
+  const ctx = await contextFor(page, '<label>Discount percent <input type="range" min="0" max="20" step="5" value="0"></label>', /discount percent/i);
+  await fillValue(ctx, 10);
+  equal(await page.locator('input').inputValue(), '10', 'slider value');
 });
 
 sample('toggleState native checked', async page => {

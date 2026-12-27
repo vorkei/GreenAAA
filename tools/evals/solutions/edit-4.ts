@@ -178,7 +178,7 @@ export function App() {
 
 const brokenApp = referenceApp.replace(
   'return shiftMinutes(shift) - (breaks[shift.id] ?? 0);',
-  "return shiftMinutes(shift) - (breaks['N1'] ?? 0);",
+  "return shiftMinutes(shift) - (breaks[shift.id] ?? (shift.id === 'D1' ? 60 : 0));",
 );
 if (brokenApp === referenceApp) throw new Error('edit-4 broken mutation did not apply');
 

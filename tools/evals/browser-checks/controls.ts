@@ -807,6 +807,49 @@ function isActiveCandidate(candidate: Candidate): boolean {
   return candidate.meta.active && !isClearCandidate(candidate);
 }
 
+export async function fillValue(ctx: ControlContext, value: string | number): Promise<void> {
+  const all = await getCandidates(ctx);
+  const supported = new Set(['textbox', 'searchbox', 'spinbutton', 'slider']);
+  let matches = all.filter(candidate => supported.has(candidate.meta.role) && taskMatches(ctx, candidate.meta));
+  if (matches.length > 1) {
+    const ownName = matches.filter(candidate => regexTest(ctx.task, normalize(`${candidate.meta.name} ${candidate.meta.text}`)));
+    if (ownName.length === 1) matches = ownName;
+  }
+  if (matches.length === 0) await noCandidate(ctx, `fillValue(${String(value)})`);
+  if (matches.length > 1) unrecognized(`fillValue(${String(value)})`, matches);
+  const candidate = matches[0];
+  const { locator, meta } = candidate;
+  if (meta.disabled) throw new ResultMismatchError(`Input ${candidateText(candidateEntry(candidate))} is disabled.`);
+
+  if (meta.role === 'slider') {
+    const min = Number(await locator.getAttribute('min') ?? '0');
+    const max = Number(await locator.getAttribute('max') ?? '100');
+    const step = Number(await locator.getAttribute('step') ?? '1');
+    const target = Number(value);
+    if (!Number.isFinite(target) || !Number.isFinite(min) || !Number.isFinite(max) || !Number.isFinite(step) || step <= 0) {
+      throw new ControlUnrecognizedError(`Slider ${candidateText(candidateEntry(candidate))} has invalid min/max/step.`, [candidateEntry(candidate)]);
+    }
+    const fromMin = Math.round((target - min) / step);
+    const fromMax = Math.round((max - target) / step);
+    await locator.focus();
+    if (fromMin <= fromMax) {
+      await locator.press('Home');
+      for (let index = 0; index < fromMin; index += 1) await locator.press('ArrowRight');
+    } else {
+      await locator.press('End');
+      for (let index = 0; index < fromMax; index += 1) await locator.press('ArrowLeft');
+    }
+  } else {
+    await locator.fill(String(value));
+  }
+
+  const actual = (await readLocalState(locator, meta.role)).value;
+  const matchesValue = typeof value === 'number' ? Number(actual) === value : actual === String(value);
+  if (!matchesValue) {
+    throw new ResultMismatchError(`Input ${candidateText(candidateEntry(candidate))} has value ${JSON.stringify(actual)} instead of ${JSON.stringify(String(value))}.`);
+  }
+}
+
 export async function clearFilter(ctx: ControlContext, allLabel?: RegExp): Promise<void> {
   const all = await getCandidates(ctx);
   if (allLabel) {
