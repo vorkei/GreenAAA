@@ -1,0 +1,67 @@
+{
+  "id": "edit-4",
+  "baseline": {
+    "id": "B-attendance"
+  },
+  "locale": "sk",
+  "kind": "edit",
+  "title": "Prestávka nočnej zmeny",
+  "expectedState": "EDIT_BASELINE_NEW_CHECKS_FAIL",
+  "expected": {
+    "projectBuild": "PASS",
+    "referenceBuild": "NOT TESTED",
+    "projectRegression": "PASS",
+    "projectNew": "FAIL",
+    "referenceBrowser": "NOT TESTED"
+  },
+  "files": [
+    {
+      "path": "index.html",
+      "sha256": "b7f8a85cbd46542af218d71e6c4150fdbbfab267ab9fc9108cfcc7b5f0cbc5e8"
+    },
+    {
+      "path": "package.json",
+      "sha256": "f627cbe8f3543c71547423a5ee59343c82c8626d97cd6ec3ea93fa62156e6d10"
+    },
+    {
+      "path": "src/App.tsx",
+      "sha256": "1035487af656aa4e2aaa54fde2691a4f070d8555874c8d6ee0bd729cec6b5555"
+    },
+    {
+      "path": "src/components/AppHeader.tsx",
+      "sha256": "f592ef966d732d9de4e4c414784206b4082752b4cf9ed5a764fabdae2729e8d1"
+    },
+    {
+      "path": "src/components/StatusMessage.tsx",
+      "sha256": "3a0ec4faa43dfaaa6d73a0f1892f2c4768b85d473d23c435ccac6a5d78669c0b"
+    },
+    {
+      "path": "src/data.ts",
+      "sha256": "d6eb9384d542caf65a999e2721a2969fa95da7636aff80ced099441aa21785db"
+    },
+    {
+      "path": "src/main.tsx",
+      "sha256": "fe62b21169eee8f870b7ef27f8f208805356dc11bffdac0fc5df01d92f7dffe5"
+    },
+    {
+      "path": "src/styles.css",
+      "sha256": "64f999f2dc9cb454ed00ac5eacc8f77302b1604ff832ce336f9837d1bc0abc1c"
+    },
+    {
+      "path": "src/types.ts",
+      "sha256": "c1c69a0210ec485caede3e5cbf843e5bd502948746b6722bd3e80e9cba22b974"
+    },
+    {
+      "path": "src/usePersistentState.ts",
+      "sha256": "30a4fd9d37177779cfd3a7ba05ab16ba6daa74dba021daf07a70847e8a2110d4"
+    },
+    {
+      "path": "tsconfig.json",
+      "sha256": "b5b812721c6b9be65a239de5fc9b9412ed973891242265ae497178fb32e548f0"
+    },
+    {
+      "path": "vite.config.ts",
+      "sha256": "d080d6facdee145b3147a983f07b327b4f70a87c2b94ea5109ef572790b4d5d4"
+    }
+  ]
+}

@@ -1,0 +1,67 @@
+{
+  "id": "edit-5",
+  "baseline": {
+    "id": "B-clients"
+  },
+  "locale": "sk",
+  "kind": "edit",
+  "title": "Vyhľadávanie klientov",
+  "expectedState": "EDIT_BASELINE_NEW_CHECKS_FAIL",
+  "expected": {
+    "projectBuild": "PASS",
+    "referenceBuild": "NOT TESTED",
+    "projectRegression": "PASS",
+    "projectNew": "FAIL",
+    "referenceBrowser": "NOT TESTED"
+  },
+  "files": [
+    {
+      "path": "index.html",
+      "sha256": "8084aaf37774c81ba357fba87efbe598f7d11ccf4514bd6c7eed7c943cbe1d40"
+    },
+    {
+      "path": "package.json",
+      "sha256": "1166db974dbaf2d2a779876f269fa4fb997a64eada5188ba76bde34ddcc8a695"
+    },
+    {
+      "path": "src/App.tsx",
+      "sha256": "26affbc8acd3e7abc5aa05e64bd85811a9be7dfbe5eeb5ac75ab0372528b3afc"
+    },
+    {
+      "path": "src/components/AppHeader.tsx",
+      "sha256": "f592ef966d732d9de4e4c414784206b4082752b4cf9ed5a764fabdae2729e8d1"
+    },
+    {
+      "path": "src/components/StatusMessage.tsx",
+      "sha256": "3a0ec4faa43dfaaa6d73a0f1892f2c4768b85d473d23c435ccac6a5d78669c0b"
+    },
+    {
+      "path": "src/data.ts",
+      "sha256": "3410f094ed9de22a07be970d2b15f775557824c63af17dd1286840a1e8ebe74f"
+    },
+    {
+      "path": "src/main.tsx",
+      "sha256": "fe62b21169eee8f870b7ef27f8f208805356dc11bffdac0fc5df01d92f7dffe5"
+    },
+    {
+      "path": "src/styles.css",
+      "sha256": "64f999f2dc9cb454ed00ac5eacc8f77302b1604ff832ce336f9837d1bc0abc1c"
+    },
+    {
+      "path": "src/types.ts",
+      "sha256": "cdaa67444154a3e64d77b377f6a521b0d4231804e76867fbb40ad90dc28c82f9"
+    },
+    {
+      "path": "src/usePersistentState.ts",
+      "sha256": "30a4fd9d37177779cfd3a7ba05ab16ba6daa74dba021daf07a70847e8a2110d4"
+    },
+    {
+      "path": "tsconfig.json",
+      "sha256": "b5b812721c6b9be65a239de5fc9b9412ed973891242265ae497178fb32e548f0"
+    },
+    {
+      "path": "vite.config.ts",
+      "sha256": "d080d6facdee145b3147a983f07b327b4f70a87c2b94ea5109ef572790b4d5d4"
+    }
+  ]
+}

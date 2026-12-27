@@ -136,4 +136,276 @@ export function App() {
     },
     expectedProjectFailures: [0, 1],
   },
+  {
+    id: 'edit-3',
+    kind: 'edit',
+    locale: 'sk',
+    title: 'Upozornenie skladu',
+    baselineId: 'B-stock',
+    types: `export type StockItem = { id: string; name: string; count: number };\n`,
+    data: `import type { StockItem } from './types';\n\nexport const initialStock: StockItem[] = [\n  { id: 'skrutky', name: 'Skrutky', count: 10 },\n  { id: 'matice', name: 'Matice', count: 3 },\n];\n`,
+    app: `import { useState } from 'react';
+import { AppHeader } from './components/AppHeader';
+import { StatusMessage } from './components/StatusMessage';
+import { initialStock } from './data';
+import type { StockItem } from './types';
+import { usePersistentState } from './usePersistentState';
+
+const ERRORS = ['Nedostatočný stav na sklade.', 'Zadaj kladné celé množstvo.'];
+
+export function App() {
+  const [items, setItems] = usePersistentState<StockItem[]>('eval-edit-3-stock', initialStock);
+  const [itemId, setItemId] = useState('skrutky');
+  const [amount, setAmount] = useState('1');
+  const [message, setMessage] = useState('');
+
+  function parsedAmount(): number | null {
+    const value = Number(amount);
+    return Number.isInteger(value) && value > 0 ? value : null;
+  }
+
+  function receive() {
+    const value = parsedAmount();
+    if (value === null) {
+      setMessage('Zadaj kladné celé množstvo.');
+      return;
+    }
+    setItems(items.map(item => item.id === itemId ? { ...item, count: item.count + value } : item));
+    setMessage('Príjem ' + value + ' ks bol zapísaný.');
+  }
+
+  function issue() {
+    const value = parsedAmount();
+    if (value === null) {
+      setMessage('Zadaj kladné celé množstvo.');
+      return;
+    }
+    const target = items.find(item => item.id === itemId);
+    if (!target || value > target.count) {
+      setMessage('Nedostatočný stav na sklade.');
+      return;
+    }
+    setItems(items.map(item => item.id === itemId ? { ...item, count: item.count - value } : item));
+    setMessage('Výdaj ' + value + ' ks bol zapísaný.');
+  }
+
+  return (
+    <main className="app" data-testid="app-ready">
+      <AppHeader title="Sklad" />
+      <section className="panel" aria-labelledby="stock-title">
+        <h2 id="stock-title">Stav skladu</h2>
+        <ul className="list">
+          {items.map(item => <li key={item.id} data-testid={'stock-' + item.id}>{item.name}: {item.count} ks</li>)}
+        </ul>
+      </section>
+      <section className="panel" aria-labelledby="move-title">
+        <h2 id="move-title">Pohyb na sklade</h2>
+        <div className="row">
+          <div className="field">
+            <label htmlFor="move-item">Položka</label>
+            <select id="move-item" data-testid="move-item" value={itemId} onChange={event => setItemId(event.target.value)}>
+              {items.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+            </select>
+          </div>
+          <div className="field">
+            <label htmlFor="move-amount">Množstvo</label>
+            <input id="move-amount" data-testid="move-amount" type="number" min="1" step="1" value={amount} onChange={event => setAmount(event.target.value)} />
+          </div>
+          <button data-testid="stock-receive" type="button" onClick={receive}>Príjem</button>
+          <button data-testid="stock-issue" className="secondary" type="button" onClick={issue}>Výdaj</button>
+        </div>
+        <StatusMessage error={ERRORS.includes(message)}>{message}</StatusMessage>
+      </section>
+    </main>
+  );
+}
+`,
+  },
+  {
+    id: 'edit-4',
+    kind: 'edit',
+    locale: 'sk',
+    title: 'Prestávka nočnej zmeny',
+    baselineId: 'B-attendance',
+    types: `export type Shift = { id: string; start: string; end: string; overnight: boolean };\n`,
+    data: `import type { Shift } from './types';\n\nexport const initialShifts: Shift[] = [\n  { id: 'N1', start: '22:00', end: '06:00', overnight: true },\n  { id: 'D1', start: '08:00', end: '16:00', overnight: false },\n];\n`,
+    app: `import { useState } from 'react';
+import { AppHeader } from './components/AppHeader';
+import { StatusMessage } from './components/StatusMessage';
+import { initialShifts } from './data';
+import type { Shift } from './types';
+
+function toMinutes(time: string): number {
+  const parts = time.split(':');
+  return Number(parts[0]) * 60 + Number(parts[1]);
+}
+
+function shiftMinutes(shift: Shift): number {
+  const start = toMinutes(shift.start);
+  const end = toMinutes(shift.end);
+  return shift.overnight ? end + 24 * 60 - start : end - start;
+}
+
+function formatDuration(minutes: number): string {
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  const hourText = hours === 1 ? 'hodina' : hours >= 2 && hours <= 4 ? 'hodiny' : 'hodín';
+  if (rest === 0) return hours + ' ' + hourText;
+  const minuteText = rest === 1 ? 'minúta' : rest >= 2 && rest <= 4 ? 'minúty' : 'minút';
+  return hours + ' ' + hourText + ' ' + rest + ' ' + minuteText;
+}
+
+export function App() {
+  const [openId, setOpenId] = useState<string | null>(null);
+
+  return (
+    <main className="app" data-testid="app-ready">
+      <AppHeader title="Dochádzka" />
+      <section className="panel" aria-labelledby="shifts-title">
+        <h2 id="shifts-title">Zmeny</h2>
+        <ul className="list">
+          {initialShifts.map(shift => (
+            <li key={shift.id} data-testid={'shift-' + shift.id}>
+              <button
+                type="button"
+                className="secondary"
+                data-testid={'shift-open-' + shift.id}
+                aria-expanded={openId === shift.id}
+                onClick={() => setOpenId(openId === shift.id ? null : shift.id)}
+              >
+                {shift.id} — {shift.start} – {shift.end}{shift.overnight ? ' (nasledujúci deň)' : ''}
+              </button>
+              {openId === shift.id && (
+                <p data-testid={'shift-hours-' + shift.id}>Odpracované: {formatDuration(shiftMinutes(shift))}</p>
+              )}
+            </li>
+          ))}
+        </ul>
+        <StatusMessage>{openId === null ? 'Vyber zmenu.' : ''}</StatusMessage>
+      </section>
+    </main>
+  );
+}
+`,
+  },
+  {
+    id: 'edit-5',
+    kind: 'edit',
+    locale: 'sk',
+    title: 'Vyhľadávanie klientov',
+    baselineId: 'B-clients',
+    types: `export type Client = { id: string; name: string; note: string };\n`,
+    data: `import type { Client } from './types';\n\nexport const initialClients: Client[] = [\n  { id: 'sip', name: 'Klient Šíp', note: 'Ráno' },\n  { id: 'hruska', name: 'Klient Hruška', note: 'Večer' },\n];\n`,
+    app: `import { AppHeader } from './components/AppHeader';
+import { initialClients } from './data';
+import type { Client } from './types';
+import { usePersistentState } from './usePersistentState';
+
+export function App() {
+  const [clients, setClients] = usePersistentState<Client[]>('eval-edit-5-clients', initialClients);
+
+  function updateNote(id: string, note: string) {
+    setClients(clients.map(client => client.id === id ? { ...client, note } : client));
+  }
+
+  return (
+    <main className="app" data-testid="app-ready">
+      <AppHeader title="Kartotéka klientov" />
+      <section className="panel" aria-labelledby="clients-title">
+        <h2 id="clients-title">Klienti</h2>
+        <ul className="list">
+          {clients.map(client => (
+            <li key={client.id} data-testid={'client-' + client.id}>
+              <h3>{client.name}</h3>
+              <div className="field">
+                <label htmlFor={'note-' + client.id}>Poznámka</label>
+                <input
+                  id={'note-' + client.id}
+                  data-testid={'note-' + client.id}
+                  value={client.note}
+                  onChange={event => updateNote(client.id, event.target.value)}
+                />
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </main>
+  );
+}
+`,
+  },
+  {
+    id: 'edit-6',
+    kind: 'edit',
+    locale: 'sk',
+    title: 'Pauza Pomodora',
+    baselineId: 'B-pomodoro',
+    types: `export type PomodoroState = { remaining: number; running: boolean; deadline: number | null; completed: number; history: string[] };\n`,
+    data: `import type { PomodoroState } from './types';\n\nexport const blockSeconds = 25 * 60;\n\nexport const initialPomodoro: PomodoroState = { remaining: blockSeconds, running: false, deadline: null, completed: 0, history: [] };\n`,
+    app: `import { useEffect } from 'react';
+import { AppHeader } from './components/AppHeader';
+import { blockSeconds, initialPomodoro } from './data';
+import type { PomodoroState } from './types';
+import { usePersistentState } from './usePersistentState';
+
+function minuteText(value: number): string {
+  if (value === 1) return 'minúta';
+  if (value >= 2 && value <= 4) return 'minúty';
+  return 'minút';
+}
+
+export function App() {
+  const [state, setState] = usePersistentState<PomodoroState>('eval-edit-6-pomodoro', initialPomodoro);
+
+  useEffect(() => {
+    if (!state.running || state.deadline === null) return;
+    const tick = () => {
+      setState(current => {
+        if (!current.running || current.deadline === null) return current;
+        const remaining = Math.max(0, Math.ceil((current.deadline - Date.now()) / 1000));
+        if (remaining === 0) {
+          const completed = current.completed + 1;
+          return { ...current, remaining: 0, running: false, deadline: null, completed, history: [...current.history, 'Blok ' + completed] };
+        }
+        return remaining === current.remaining ? current : { ...current, remaining };
+      });
+    };
+    const id = window.setInterval(tick, 250);
+    tick();
+    return () => window.clearInterval(id);
+  }, [state.running, state.deadline]);
+
+  function start() {
+    setState(current => {
+      if (current.running) return current;
+      const remaining = current.remaining === 0 ? blockSeconds : current.remaining;
+      return { ...current, remaining, running: true, deadline: Date.now() + remaining * 1000 };
+    });
+  }
+
+  const minutes = Math.ceil(state.remaining / 60);
+
+  return (
+    <main className="app" data-testid="app-ready">
+      <AppHeader title="Pomodoro" />
+      <section className="panel" aria-label="Časovač">
+        <p className="metric" data-testid="pomodoro-remaining">Zostáva {minutes} {minuteText(minutes)}</p>
+        <p data-testid="pomodoro-completed">Dokončené bloky: {state.completed}</p>
+        <p className="muted" data-testid="pomodoro-state">{state.running ? 'Beží' : 'Pripravený'}</p>
+        <div className="row">
+          <button data-testid="pomodoro-start" type="button" onClick={start}>Štart</button>
+        </div>
+      </section>
+      <section className="panel" aria-labelledby="history-title">
+        <h2 id="history-title">História</h2>
+        <ul className="list" data-testid="pomodoro-history">
+          {state.history.map((entry, index) => <li key={index} data-testid="history-entry">{entry}</li>)}
+        </ul>
+      </section>
+    </main>
+  );
+}
+`,
+  },
 ];
