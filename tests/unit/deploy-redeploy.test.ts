@@ -1,16 +1,18 @@
 // @vitest-environment node
-import { execFileSync, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { join } from 'node:path';
+import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { DEPLOY_ARGS, IDENTITY_CASE, deployRepo, git } from './helpers/deployRepo';
 
 /* Spúšťa skutočný deploy/vps-redeploy.sh s falošným ssh, rsync, docker, curl, python3 a npm.
    Falošný docker drží stav v JSON a pozná pravidlo servera: kontajner s pripnutou schémou je
    zdravý iba vtedy, keď odtlačok sedí na jeho obraz a aktuálny stav databázy. */
-const root = resolve(__dirname, '../..');
+const root = deployRepo();
+afterAll(() => rmSync(root, { recursive: true, force: true }));
 // Zhoda commitu (krok 0/7): runner a worker v teste majú presne revíziu checkoutu.
-const HEAD = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
+const HEAD = git(root, 'rev-parse', 'HEAD');
 
 const FAKE_DOCKER = String.raw`
 const fs = require('node:fs'), crypto = require('node:crypto');
@@ -88,7 +90,7 @@ describe('deploy/vps-redeploy.sh', () => {
     } satisfies State));
   };
   const deploy = () => {
-    const run = spawnSync('bash', [join(root, 'deploy/vps-redeploy.sh'), 'root@deploy.invalid'], {
+    const run = spawnSync('bash', [join(root, 'deploy/vps-redeploy.sh'), ...DEPLOY_ARGS], {
       encoding: 'utf8', timeout: 60_000,
       env: { PATH: `${join(dir, 'bin')}:${process.env.PATH}`, HOME: dir, TMPDIR: dir, FAKE_DIR: dir, FAKE_STATE: join(dir, 'state.json'), FAKE_REV: HEAD },
     });
@@ -104,7 +106,8 @@ describe('deploy/vps-redeploy.sh', () => {
     bin('docker', `case "$*" in *inspect*revision*|exec*SANDBOX_WORKER_IMAGE*) echo "$FAKE_REV"; exit 0;; esac
 exec ${node} "$FAKE_DIR/docker.cjs" "$@"`);
     // Vzdialený príkaz beží lokálne v dočasnom priečinku.
-    bin('ssh', `while [ "$1" = -o ]; do shift 2; done; shift
+    bin('ssh', `${IDENTITY_CASE}
+while [ "$1" = -o ]; do shift 2; done; shift
 cmd=$(printf '%s' "$*" | sed "s#/opt/lov-devil#$FAKE_DIR/remote#g")
 if [ "$cmd" = 'bash -s' ]; then sed "s#/opt/lov-devil#$FAKE_DIR/remote#g" | bash -s; else bash -c "$cmd" </dev/null; fi`);
     bin('curl', `exec docker health`);

@@ -11,8 +11,12 @@ export type AttemptRecord = {
   newFeatureStatus?: EvalStatus;
   durationMs?: number;
   mode: 'mock' | 'recorded';
-  output?: string;
 };
+
+/** The only fields that may reach a report file. Raw tool or model output can hold keys, personal data or the solution. */
+export function publicAttempt({ caseId, kind, attempt, status, regressionStatus, newFeatureStatus, durationMs, mode }: AttemptRecord): AttemptRecord {
+  return { caseId, kind, attempt, status, regressionStatus, newFeatureStatus, durationMs, mode };
+}
 
 export type MetricValue = { pass: number; total: number; rate: number | null };
 export type EvalMetrics = {

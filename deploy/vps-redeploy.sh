@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # LOV-DEVIL VPS redeploy — build frontendu + rsync kódu + docker build + záloha DB + migrácie + výmena kontajnera + Nginx + health check.
-# Použitie: ./deploy/vps-redeploy.sh [ssh-host]   (default: root@2.29.52.59)
+# Použitie: ./deploy/vps-redeploy.sh --env <production|staging> --host <používateľ@server>
+# Bez predvoleného cieľa: prostredie aj server treba uviesť a musia sedieť s deploy/env/<prostredie>.conf.
 # Poradie je zámerné: migrácie bežia z nového obrazu ešte pred výmenou, takže ich zlyhanie
 # nechá starú verziu bežať. Pred migráciami sa vytvorí overená záloha; bez nej sa nepokračuje.
 # Ak nová verzia neprejde health checkom, predošlá sa spustí z pôvodného obrazu a prostredia,
 # s odtlačkom schémy vypočítaným starým kódom ešte pred odstávkou. Migrácie sa nevracajú.
 set -euo pipefail
 
-SSH_HOST="${1:-${SSH_HOST:-root@2.29.52.59}}"
 REMOTE_DIR="/opt/lov-devil"
 HOST_PORT="8788"          # Nginx proxy_pass smeruje na 127.0.0.1:8788
 CONTAINER_PORT="8787"     # API počúva na internom porte 8787
@@ -20,11 +20,77 @@ if [ "$(git -C "$REPO_ROOT" rev-parse --show-toplevel)" != "$REPO_ROOT" ]; then
   echo "STOP: $REPO_ROOT nie je koreň git repozitára." >&2
   exit 1
 fi
-# accept-new: prvý kľúč sa uloží, zmenený kľúč (možný MITM) spojenie odmietne.
-SSH_OPTS=(-o StrictHostKeyChecking=accept-new)
+
+# --- Cieľ nasadenia. Pri akejkoľvek nejasnosti sa skript zastaví skôr, než sa spojí so serverom. ---
+USAGE='Použitie: ./deploy/vps-redeploy.sh --env <production|staging> --host <používateľ@server>'
+deny() { echo "STOP: $* Nič sa nezmenilo." >&2; exit 2; }
+[ -z "${SSH_HOST:-}" ] || deny "premenná SSH_HOST sa už nepoužíva, server uveď cez --host. $USAGE."
+case "${PARITY_ONLY:-0}" in 0|1) ;; *) deny "PARITY_ONLY smie byť iba 0 alebo 1." ;; esac
+DEPLOY_ENV=''
+SSH_HOST=''
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --env)  { [ -z "$DEPLOY_ENV" ] && [ -n "${2:-}" ]; } || deny "--env musí byť práve raz a s hodnotou. $USAGE."; DEPLOY_ENV="$2" ;;
+    --host) { [ -z "$SSH_HOST" ] && [ -n "${2:-}" ]; } || deny "--host musí byť práve raz a s hodnotou. $USAGE."; SSH_HOST="$2" ;;
+    *) deny "neznámy argument. $USAGE." ;;
+  esac
+  shift 2
+done
+{ [ -n "$DEPLOY_ENV" ] && [ -n "$SSH_HOST" ]; } || deny "chýba prostredie alebo server. $USAGE."
+case "$DEPLOY_ENV" in production|staging) ;; *) deny "neznáme prostredie. $USAGE." ;; esac
+case "$REPO_ROOT$SCRIPT_DIR" in *[[:space:]]*) deny "cesta k repozitáru nesmie obsahovať medzeru." ;; esac
+
+# conf_value <prostredie> <kľúč> <povolený tvar>: súbor sa iba číta, nikdy nespúšťa.
+conf_value() {
+  local file="$SCRIPT_DIR/env/$1.conf" value
+  [ -f "$file" ] || deny "konfigurácia deploy/env/$1.conf chýba."
+  if grep -qvE '^(DEPLOY_ENV|DEPLOY_HOST|PUBLIC_URL)=' "$file" || [ "$(grep -c "^$2=" "$file")" != 1 ]; then
+    deny "konfigurácia deploy/env/$1.conf je neplatná ($2)."
+  fi
+  value="$(sed -n "s/^$2=//p" "$file")"
+  [[ "$value" =~ $3 ]] || deny "konfigurácia deploy/env/$1.conf je neplatná ($2)."
+  printf '%s' "$value"
+}
+# host_key <prostredie>: práve jeden pripnutý kľúč servera.
+host_key() {
+  local file="$SCRIPT_DIR/env/$1.known_hosts" line
+  [ -f "$file" ] || deny "konfigurácia deploy/env/$1.known_hosts chýba."
+  line="$(cat "$file")"
+  [[ "$line" =~ ^vorkei-$1\ ssh-ed25519\ [A-Za-z0-9+/=]+$ ]] || deny "konfigurácia deploy/env/$1.known_hosts je neplatná."
+  printf '%s' "${line##* }"
+}
+HOST_SHAPE='^[a-z_][a-z0-9_-]*@[A-Za-z0-9][A-Za-z0-9.-]*$'
+lower() { printf '%s' "$1" | tr '[:upper:]' '[:lower:]'; }
+
+conf_env="$(conf_value "$DEPLOY_ENV" DEPLOY_ENV '^[a-z]+$')" || exit 2
+[ "$conf_env" = "$DEPLOY_ENV" ] || deny "konfigurácia deploy/env/$DEPLOY_ENV.conf patrí inému prostrediu."
+conf_host="$(conf_value "$DEPLOY_ENV" DEPLOY_HOST "$HOST_SHAPE")" || exit 2
+PUBLIC_URL="$(conf_value "$DEPLOY_ENV" PUBLIC_URL '^https://[A-Za-z0-9.-]+$')" || exit 2
+pinned_key="$(host_key "$DEPLOY_ENV")" || exit 2
+if [ "$DEPLOY_ENV" = staging ]; then
+  production_host="$(conf_value production DEPLOY_HOST "$HOST_SHAPE")" || exit 2
+  production_key="$(host_key production)" || exit 2
+  if [ "$(lower "${conf_host#*@}")" = "$(lower "${production_host#*@}")" ] || [ "$pinned_key" = "$production_key" ]; then
+    deny "konfigurácia prostredia staging smeruje na produkciu."
+  fi
+fi
+[ "$SSH_HOST" = "$conf_host" ] || deny "server nepatrí k prostrediu $DEPLOY_ENV podľa deploy/env/$DEPLOY_ENV.conf."
+
+# Spojenie prejde iba na server s pripnutým kľúčom. Otvorené zdieľané spojenia ani iné zoznamy kľúčov sa nepoužijú.
+SSH_OPTS=(-o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$SCRIPT_DIR/env/$DEPLOY_ENV.known_hosts" -o GlobalKnownHostsFile=/dev/null
+  -o "HostKeyAlias=vorkei-$DEPLOY_ENV" -o UpdateHostKeys=no -o ControlMaster=no -o ControlPath=none)
 remote() { ssh "${SSH_OPTS[@]}" "$SSH_HOST" "$@"; }
 
-echo "🚀 Začínam deploy LOV-DEVIL na ${SSH_HOST}:${REMOTE_DIR}"
+# Prvé spojenie iba číta. lov-devil-staging je historické meno služby produkčného servera, nie izolovaný staging.
+identity="$(remote 'printf "identita=%s historicka=%s\n" "$(cat /etc/vorkei/environment 2>/dev/null)" "$(systemctl cat lov-devil-staging.service >/dev/null 2>&1 && echo ano || echo nie)"')" || identity=''
+case "$DEPLOY_ENV:$identity" in
+  # Značka na produkcii zatiaľ nie je, identitu tam zaručuje pripnutý kľúč.
+  'production:identita= historicka='*|'production:identita=production historicka='*) ;;
+  'staging:identita=staging historicka=nie') ;;
+  *) deny "identita servera nesedí s prostredím $DEPLOY_ENV alebo sa nedá overiť." ;;
+esac
+
+echo "🚀 Začínam deploy LOV-DEVIL ($DEPLOY_ENV) na ${SSH_HOST}:${REMOTE_DIR}"
 
 # Zhoda commitu: API, runner a sandbox worker musia byť z rovnakého commitu. Pri nezhode sa nič nemení.
 EXPECTED_REV="$(git -C "$REPO_ROOT" rev-parse HEAD)"
@@ -195,4 +261,4 @@ remote "python3 $REMOTE_DIR/deploy/ops/patch-nginx-site.py /etc/nginx/sites-avai
 remote "curl -sf http://127.0.0.1:${HOST_PORT}/api/health && echo '' && docker ps --filter name=lov-devil-api --format '{{.Names}}: {{.Status}} ({{.Ports}})'"
 
 echo "✅ Redeploy úspešne dokončený!"
-echo "   Verejná URL: https://lov.vorkei.com"
+echo "   Verejná URL: $PUBLIC_URL"
