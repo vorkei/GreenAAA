@@ -22,23 +22,22 @@ export function App() {
   }
 
   return (
-    <main className="app" data-testid="app-ready">
+    <main className="app">
       <AppHeader title="Cenové ponuky" />
       <section className="panel" aria-labelledby="quotes-title">
         <h2 id="quotes-title">Ponuky</h2>
         <ul className="list">
           {quotes.map(quote => (
-            <li key={quote.id} data-testid={'quote-' + quote.id}>
+            <li key={quote.id}>
               <h3>Ponuka {quote.id}</h3>
               <ul className="list">
                 {quote.items.map(item => (
-                  <li key={item.id} data-testid={'item-' + quote.id + '-' + item.id}>
+                  <li key={item.id}>
                     <p>{item.name} — {item.unitPrice.toFixed(2)} € / ks</p>
                     <div className="field">
                       <label htmlFor={'quantity-' + quote.id + '-' + item.id}>Množstvo</label>
                       <input
                         id={'quantity-' + quote.id + '-' + item.id}
-                        data-testid={'quantity-' + quote.id + '-' + item.id}
                         type="number"
                         min="1"
                         step="1"
@@ -46,12 +45,12 @@ export function App() {
                         onChange={event => updateQuantity(quote.id, item.id, event.target.value)}
                       />
                     </div>
-                    <p data-testid={'line-total-' + quote.id + '-' + item.id}>{(item.quantity * item.unitPrice).toFixed(2)} €</p>
+                    <p>{(item.quantity * item.unitPrice).toFixed(2)} €</p>
                   </li>
                 ))}
               </ul>
-              <p className="metric" data-testid={'quote-total-' + quote.id}>Spolu: {quoteTotal(quote).toFixed(2)} €</p>
-              <button data-testid={'save-quote-' + quote.id} type="button" onClick={() => setMessage('Ponuka ' + quote.id + ' je uložená.')}>Uložiť ponuku</button>
+              <p className="metric">Spolu: {quoteTotal(quote).toFixed(2)} €</p>
+              <button type="button" onClick={() => setMessage('Ponuka ' + quote.id + ' je uložená.')}>Uložiť ponuku</button>
             </li>
           ))}
         </ul>

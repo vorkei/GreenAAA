@@ -4,6 +4,10 @@ import { edit2Broken, edit2Reference, edit2ReferenceAlt } from './solutions/edit
 import { edit3Broken, edit3Reference, edit3ReferenceAlt } from './solutions/edit-3';
 import { edit4Broken, edit4Reference, edit4ReferenceAlt } from './solutions/edit-4';
 import { edit5Broken, edit5Reference, edit5ReferenceAlt } from './solutions/edit-5';
+import { edit6Broken, edit6Reference, edit6ReferenceAlt } from './solutions/edit-6';
+import { edit7Broken, edit7Reference, edit7ReferenceAlt } from './solutions/edit-7';
+import { edit8Broken, edit8Reference, edit8ReferenceAlt } from './solutions/edit-8';
+import { edit10Broken, edit10Reference, edit10ReferenceAlt } from './solutions/edit-10';
 import { edit9Broken, edit9Reference, edit9ReferenceAlt, edit9Solutions } from './solutions/edit-9';
 import { edit14Broken, edit14Reference, edit14ReferenceAlt, edit14Solutions } from './solutions/edit-14';
 
@@ -440,6 +444,11 @@ export function App() {
   );
 }
 `,
+    reference: edit6Reference,
+    referenceAlt: edit6ReferenceAlt,
+    broken: edit6Broken,
+    expectedProjectSteps: ['FAIL', 'NOT TESTED', 'PASS'],
+    expectedBrokenSteps: ['PASS', 'PASS', 'FAIL'],
   },
   {
     id: 'edit-7',
@@ -512,6 +521,11 @@ export function App() {
   );
 }
 `,
+    reference: edit7Reference,
+    referenceAlt: edit7ReferenceAlt,
+    broken: edit7Broken,
+    expectedProjectSteps: ['FAIL', 'NOT TESTED', 'PASS'],
+    expectedBrokenSteps: ['PASS', 'PASS', 'FAIL'],
   },
   {
     id: 'edit-8',
@@ -567,6 +581,11 @@ export function App() {
   );
 }
 `,
+    reference: edit8Reference,
+    referenceAlt: edit8ReferenceAlt,
+    broken: edit8Broken,
+    expectedProjectSteps: ['FAIL', 'NOT TESTED', 'PASS'],
+    expectedBrokenSteps: ['PASS', 'PASS', 'FAIL'],
   },
   {
     id: 'edit-9',
@@ -684,6 +703,11 @@ export function App() {
   );
 }
 `,
+    reference: edit10Reference,
+    referenceAlt: edit10ReferenceAlt,
+    broken: edit10Broken,
+    expectedProjectSteps: ['FAIL', 'NOT TESTED', 'PASS'],
+    expectedBrokenSteps: ['PASS', 'PASS', 'FAIL'],
   },
   {
     id: 'edit-11',

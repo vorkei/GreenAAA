@@ -23,21 +23,21 @@ export function App() {
   const total = deliveries.reduce((sum, item) => sum + item.lunches, 0);
 
   return (
-    <main className="app" data-testid="app-ready">
+    <main className="app">
       <AppHeader title="Rozvoz obedov" />
       <section className="panel" aria-labelledby="deliveries-title">
         <h2 id="deliveries-title">Rozvozy</h2>
         <ul className="list">
           {deliveries.map(item => (
-            <li key={item.id} data-testid={'delivery-' + item.id}>
+            <li key={item.id}>
               <p>{item.id} — zóna {item.zone} — {lunchText(item.lunches)} — {item.status}</p>
               {item.status === 'Čakajúca' && (
-                <button data-testid={'deliver-' + item.id} type="button" onClick={() => markDelivered(item.id)}>Označiť za doručenú</button>
+                <button type="button" onClick={() => markDelivered(item.id)}>Označiť za doručenú</button>
               )}
             </li>
           ))}
         </ul>
-        <p className="metric" data-testid="delivery-total">Spolu: {lunchText(total)}</p>
+        <p className="metric">Spolu: {lunchText(total)}</p>
         <StatusMessage>{message}</StatusMessage>
       </section>
     </main>

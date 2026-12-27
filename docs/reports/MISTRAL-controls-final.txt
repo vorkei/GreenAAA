@@ -10,6 +10,7 @@ PASS clearFilter clear button
 PASS clearFilter repeated active filter click
 PASS fillValue spinbutton
 PASS fillValue searchbox
+PASS fillValue scoped duplicate labels
 PASS fillValue slider with keyboard
 PASS toggleState native checked
 PASS toggleState aria-checked switch
@@ -28,4 +29,4 @@ PASS amount and dateValue compare values in visible samples
 PASS missing new control is ControlMissingError
 PASS new unknown control is ControlUnrecognizedError with role and name
 PASS ambiguous candidates are ControlUnrecognizedError
-PASS count=30/30
+PASS count=31/31

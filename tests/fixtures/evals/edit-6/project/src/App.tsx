@@ -42,20 +42,20 @@ export function App() {
   const minutes = Math.ceil(state.remaining / 60);
 
   return (
-    <main className="app" data-testid="app-ready">
+    <main className="app">
       <AppHeader title="Pomodoro" />
       <section className="panel" aria-label="Časovač">
-        <p className="metric" data-testid="pomodoro-remaining">Zostáva {minutes} {minuteText(minutes)}</p>
-        <p data-testid="pomodoro-completed">Dokončené bloky: {state.completed}</p>
-        <p className="muted" data-testid="pomodoro-state">{state.running ? 'Beží' : 'Pripravený'}</p>
+        <p className="metric">Zostáva {minutes} {minuteText(minutes)}</p>
+        <p>Dokončené bloky: {state.completed}</p>
+        <p className="muted">{state.running ? 'Beží' : 'Pripravený'}</p>
         <div className="row">
-          <button data-testid="pomodoro-start" type="button" onClick={start}>Štart</button>
+          <button type="button" onClick={start}>Štart</button>
         </div>
       </section>
       <section className="panel" aria-labelledby="history-title">
         <h2 id="history-title">História</h2>
-        <ul className="list" data-testid="pomodoro-history">
-          {state.history.map((entry, index) => <li key={index} data-testid="history-entry">{entry}</li>)}
+        <ul className="list">
+          {state.history.map((entry, index) => <li key={index}>{entry}</li>)}
         </ul>
       </section>
     </main>

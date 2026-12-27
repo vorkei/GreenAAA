@@ -213,6 +213,13 @@ sample('fillValue searchbox', async page => {
   equal(await page.locator('input').inputValue(), 'sip', 'searchbox value');
 });
 
+sample('fillValue scoped duplicate labels', async page => {
+  const ctx = await contextFor(page, '<ul><li><label>Quantity <input value="2"></label></li><li><label>Quantity <input value="2"></label></li></ul>', /quantity/i);
+  await fillValue(ctx, 3, page.locator('li').nth(1));
+  equal(await page.locator('input').nth(0).inputValue(), '2', 'original scoped value');
+  equal(await page.locator('input').nth(1).inputValue(), '3', 'copy scoped value');
+});
+
 sample('fillValue slider with keyboard', async page => {
   const ctx = await contextFor(page, '<label>Discount percent <input type="range" min="0" max="20" step="5" value="0"></label>', /discount percent/i);
   await fillValue(ctx, 10);

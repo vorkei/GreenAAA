@@ -385,8 +385,8 @@ async function readVisibleText(page: Page): Promise<string> {
   }
 }
 
-async function readControlMetadata(page: Page): Promise<ControlMetadata[]> {
-  return page.locator(CONTROL_SELECTOR).evaluateAll(elements => elements.map((element, index) => {
+async function readControlMetadata(root: Page | Locator): Promise<ControlMetadata[]> {
+  return root.locator(CONTROL_SELECTOR).evaluateAll(elements => elements.map((element, index) => {
     const html = element as HTMLElement;
     const clean = (value: string | null | undefined) => (value ?? '').replace(/\s+/g, ' ').trim();
     const textOf = (node: Element | null) => clean(node?.textContent);
@@ -627,10 +627,10 @@ export async function captureControls(page: Page): Promise<ControlSnapshot> {
   return { entries, raw: rawParts.filter(Boolean).join('\n') };
 }
 
-async function getCandidates(ctx: ControlContext): Promise<Candidate[]> {
+async function getCandidates(ctx: ControlContext, root: Page | Locator = ctx.page): Promise<Candidate[]> {
   await installControlRuntime(ctx.page);
-  const metadata = await readControlMetadata(ctx.page);
-  const locator = ctx.page.locator(CONTROL_SELECTOR);
+  const metadata = await readControlMetadata(root);
+  const locator = root.locator(CONTROL_SELECTOR);
   return metadata.filter(meta => meta.visible && isInteractiveMetadata(meta)).map(meta => ({ meta, locator: locator.nth(meta.index) }));
 }
 
@@ -807,8 +807,8 @@ function isActiveCandidate(candidate: Candidate): boolean {
   return candidate.meta.active && !isClearCandidate(candidate);
 }
 
-export async function fillValue(ctx: ControlContext, value: string | number): Promise<void> {
-  const all = await getCandidates(ctx);
+export async function fillValue(ctx: ControlContext, value: string | number, scope?: Locator): Promise<void> {
+  const all = await getCandidates(ctx, scope);
   const supported = new Set(['textbox', 'searchbox', 'spinbutton', 'slider']);
   let matches = all.filter(candidate => supported.has(candidate.meta.role) && taskMatches(ctx, candidate.meta));
   if (matches.length > 1) {
