@@ -86,6 +86,17 @@ export function EditorDashboard() {
     else if (activeFile) void st.saveEdFile(activeFile.content);
   };
 
+  /* Rozpísaný text patrí iba súboru, v ktorom vznikol. Pri prepnutí sa nesmie stratiť ani prejsť do iného. */
+  const openFile = (name: string) => {
+    const ta = document.getElementById('edCodeTa') as HTMLTextAreaElement | null;
+    if (st.edEditing && ta && activeFile && activeFile.name !== name && ta.value !== activeFile.content.replace(/\r\n?/g, '\n')) {
+      st.toast('Najprv ulož alebo zruš zmeny v súbore ' + activeFile.name + '.', 'warn');
+      return;
+    }
+    st.setEdFile(name);
+    st.startEdEditing();
+  };
+
   return (
     <section id="editorView">
       {projectsOpen && <button className="ed-side-backdrop" aria-label="Zavrieť projekty" onClick={closeProjects} />}
@@ -197,7 +208,7 @@ export function EditorDashboard() {
                 <div className="ed-files">
                   {files.map(f => (
                     <button key={f.name} className={'ed-fileitem' + (activeFile?.name === f.name ? ' active' : '')}
-                      onClick={() => { st.setEdFile(f.name); st.startEdEditing(); }}>
+                      onClick={() => openFile(f.name)}>
                       <span className="fi-nm">{f.name}</span>{f.modified ? <span className="mod">M</span> : null}
                     </button>
                   ))}
@@ -216,7 +227,7 @@ export function EditorDashboard() {
                     )}
                   </div>
                   {st.edEditing ? (
-                    <textarea id="edCodeTa" defaultValue={activeFile?.content || ''}
+                    <textarea key={(snap?.id ?? '') + ':' + (activeFile?.name ?? '')} id="edCodeTa" aria-label={'Úprava ' + (activeFile?.name ?? 'súboru')} defaultValue={activeFile?.content || ''}
                       onKeyDown={e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter'){ e.preventDefault(); edSave(); } }}
                       style={{ flex: 1, width: '100%', background: 'var(--bg-app)', color: 'var(--text)', border: 'none', padding: '12px', fontFamily: 'var(--mono)', fontSize: '12px', resize: 'none' }} />
                   ) : (
