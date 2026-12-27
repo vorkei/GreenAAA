@@ -1,10 +1,13 @@
 // @vitest-environment node
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
+import { dialogBatch } from '../../helpers/dialogBatch';
 import { passingBuild } from '../../helpers/passingBuild';
 import { verifyTypes } from '../../../server/agent/verify';
 import { verifyBeforeDone } from '../../../server/agent/verifyGate';
 import type { AIProvider, ChatMessage } from '../../../server/providers/types';
+
+const register = dialogBatch();
 
 /* Skutočná typová kontrola (samostatný proces), iba AI je náhrada. */
 const sha = (text: string) => createHash('sha256').update(text, 'utf8').digest('hex');
@@ -21,6 +24,9 @@ function scripted(...texts: string[]) {
   return { provider, calls };
 }
 const OLD = "function drop(){ if (window.confirm('Zmazať?')) console.log('x'); } void drop;";
+// The repair and rename scenarios share the same baseline.
+register([[app(OLD), app(OLD).replace('ok', 'nové'), app(OLD.replace('Zmazať?', 'Naozaj zmazať?'))]],
+  ([base, edited, question]) => [file(base), file(edited), file(question), file(base, 'src/Home.tsx')]);
 const patch = (before: string, search: string, replace: string, path = 'src/App.tsx') => JSON.stringify({ version: 1, summary: 'Vlastný dialóg.', changes: [{ path, action: 'modify', beforeSha256: sha(before), edits: [{ search, replace }] }] });
 
 describe('detekcia blokovaných dialógov prehliadača', () => {
@@ -103,7 +109,7 @@ describe('brána pred done: nesúvisiace volanie sa neschová za odstránené st
   const ask = (name: string, action: string, question = 'Naozaj?') => page(`export function ${name}(id: string){ if (confirm('${question}')) api.${action}(id); }`);
   const button = (label: string, handler: string) => page('', `<button onClick={${handler}}>${label}</button>`);
 
-  it.each([
+  it.each(register([
     ['výmena akcie, iný text', ask('remove', 'remove', 'Zmazať?'), ask('cancel', 'cancel', 'Zrušiť objednávku?')],
     ['iná akcia s rovnakým textom', ask('remove', 'remove'), ask('send', 'send')],
     ['iná akcia s rovnakým textom v rovnako pomenovanej funkcii', ask('run', 'remove'), ask('run', 'send')],
@@ -112,17 +118,17 @@ describe('brána pred done: nesúvisiace volanie sa neschová za odstránené st
     ['iná akcia toho istého tlačidla', button('OK', "() => { if (confirm('Naozaj?')) api.remove(); }"), button('OK', "() => { if (confirm('Naozaj?')) api.send(); }")],
     ['holá správa pri inom tlačidle, iný text', button('Uložiť', "() => alert('Uložené')"), button('Odoslať', "() => alert('Odoslané')")],
     ['holá správa pri inom tlačidle, rovnaký text', button('Uložiť', "() => alert('Hotovo')"), button('Odoslať', "() => alert('Hotovo')")],
-  ])('blokuje v tom istom súbore: %s', async (_name, before, after) => {
+  ], ([, before, after]) => [file(before), file(after)]))('blokuje v tom istom súbore: %s', async (_name, before, after) => {
     const r = await edit(before, after);
     expect(r.ok).toBe(false);
     expect(r.errors).toHaveLength(1);
   });
 
-  it.each([
+  it.each(register([
     ['iná akcia s rovnakým textom', ask('remove', 'remove'), ask('send', 'send')],
     ['iná akcia s rovnakým textom v rovnako pomenovanej funkcii', ask('run', 'remove'), ask('run', 'send')],
     ['presun so zmeneným textom otázky', ask('remove', 'remove', 'Zmazať?'), ask('remove', 'remove', 'Naozaj zmazať?')],
-  ])('blokuje v inom súbore: %s', async (_name, before, after) => {
+  ], ([, before, after]) => [file(before), file(after, 'src/Home.tsx')]))('blokuje v inom súbore: %s', async (_name, before, after) => {
     const r = await edit(before, after, 'src/Home.tsx');
     expect(r.ok).toBe(false);
     expect(r.errors).toHaveLength(1);
@@ -135,7 +141,7 @@ describe('brána pred done: nesúvisiace volanie sa neschová za odstránené st
     expect(r.errors[0].message).toMatch(/^Riadok 2:/);
   });
 
-  it.each([
+  it.each(register([
     ['zmenený text otázky', ask('remove', 'remove'), ask('remove', 'remove', 'Naozaj zmazať?')],
     ['premenovaná funkcia', ask('drop', 'remove'), ask('removeItem', 'remove')],
     ['premenovaná funkcia v premennej', page("const drop = () => { if (confirm('Zmazať?')) api.remove(); }; void drop;"), page("const removeItem = () => { if (confirm('Zmazať?')) api.remove(); }; void removeItem;")],
@@ -143,7 +149,7 @@ describe('brána pred done: nesúvisiace volanie sa neschová za odstránené st
     ['zmenený text holej správy pri tom istom tlačidle', button('Uložiť', "() => alert('Uložené')"), button('Uložiť', "() => alert('Hotovo')")],
     ['iný zápis toho istého volania', ask('remove', 'remove'), ask('remove', 'remove').replace('confirm(', 'window.confirm(')],
     ['úprava inde v súbore', ask('remove', 'remove'), ask('remove', 'remove').replace('ok', 'nové')],
-  ])('neblokuje: %s', async (_name, before, after) => {
+  ], ([, before, after]) => [file(before), file(after)]))('neblokuje: %s', async (_name, before, after) => {
     expect(await edit(before, after)).toEqual({ ok: true, errors: [] });
   });
 

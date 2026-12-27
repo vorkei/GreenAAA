@@ -1,9 +1,12 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
+import { dialogBatch } from '../../helpers/dialogBatch';
 import { passingBuild } from '../../helpers/passingBuild';
 import { verifyTypes } from '../../../server/agent/verify';
 import { verifyBeforeDone } from '../../../server/agent/verifyGate';
 import type { AIProvider } from '../../../server/providers/types';
+
+const register = dialogBatch();
 
 /* Natívny dialóg rozhoduje typ objektu, nie jeho meno. Skutočná typová kontrola v samostatnom procese. */
 const found = async (content: string, path = 'src/App.tsx') =>
@@ -11,7 +14,7 @@ const found = async (content: string, path = 'src/App.tsx') =>
 const html = (body: string) => `<!doctype html>\n<html><head><title>App</title></head>\n<body>\n${body}\n</body></html>\n`;
 
 describe('natívny dialóg cez iný odkaz na okno', () => {
-  it.each([
+  it.each(register([
     ['premenná s oknom', "const w = window;\nw.confirm('x');\nexport {};", 'confirm'],
     ['premenná s oknom pretypovaným na any', "const w: any = window;\nw.confirm('x');\nexport {};", 'confirm'],
     ['premenná s oknom pretypovaným na vlastný typ', "const w = window as unknown as { confirm(s: string): boolean };\nw.confirm('x');\nexport {};", 'confirm'],
@@ -28,7 +31,7 @@ describe('natívny dialóg cez iný odkaz na okno', () => {
     ['event.view v pomenovanej obsluhe bez typu', "export default function App(){ function drop(event){\n  event.view.confirm('x'); } return <button onClick={drop}>A</button>; }", 'confirm'],
     ['okno dokumentu prvku z udalosti', "export default () =>\n  <button onClick={event => event.currentTarget.ownerDocument.defaultView.alert('x')}>A</button>;", 'alert'],
     ['kľúč v premennej', "const key = 'confirm';\nwindow[key]('x');\nexport {};", 'confirm'],
-  ])('nájde: %s', async (_name, content, kind) => {
+  ], ([, content]) => [{ path: 'src/App.tsx', content }]))('nájde: %s', async (_name, content, kind) => {
     expect(await found(content)).toEqual([`src/App.tsx:2 ${kind}`]);
   });
 
@@ -38,19 +41,19 @@ describe('natívny dialóg cez iný odkaz na okno', () => {
 });
 
 describe('natívny dialóg v index.html', () => {
-  it.each([
+  it.each(register([
     ['inline skript', "<script>\nconfirm('x');\n</script>", 5, 'confirm'],
     ['inline modul', "<script type=\"module\">\nconst w = window;\nw.alert('x');\n</script>", 6, 'alert'],
     ['atribút udalosti', "<main>\n<button onclick=\"if (confirm('x')) location.reload()\">A</button></main>", 5, 'confirm'],
     ['atribút s entitami a event.view', '<button onclick="event.view.prompt(&quot;x&quot;)">A</button>', 4, 'prompt'],
     ['odkaz javascript:', "<a href=\"javascript:alert('x')\">A</a>", 4, 'alert'],
-  ])('nájde: %s', async (_name, body, line, kind) => {
+  ], ([, body]) => [{ path: 'index.html', content: html(String(body)) }]))('nájde: %s', async (_name, body, line, kind) => {
     expect(await found(html(body), 'index.html')).toEqual([`index.html:${line} ${kind}`]);
   });
 });
 
 describe('vlastné dialógy sa nehlásia', () => {
-  it.each([
+  it.each(register([
     ['vlastná funkcia', "function confirm(s: string){ return s; }\nconfirm('x');\nexport {};"],
     ['importovaná funkcia', "import { confirm } from './dialog';\nconfirm('x');"],
     ['objekt s metódou', "const dialog = { confirm: (s: string) => s, alert(s: string){ return s; } };\ndialog.confirm('x'); dialog['alert']('x');\nexport {};"],
@@ -60,15 +63,15 @@ describe('vlastné dialógy sa nehlásia', () => {
     ['vlastnosti s menami okna', "const app = { window: { confirm: (s: string) => s }, defaultView: { alert: (s: string) => s } };\napp.window.confirm('x'); app.defaultView.alert('x');\nexport {};"],
     ['vlastný view v parametri', "export const run = (props) => props.view.confirm('x');"],
     ['vlastné okno s prepísanou metódou', "interface Host extends Window { confirm(s: string): boolean; ask: number }\nexport type { Host };\nconst host = { confirm: (s: string) => s }; host.confirm('x');"],
-  ])('%s', async (_name, content) => {
+  ], ([, content]) => [{ path: 'src/App.tsx', content }]))('%s', async (_name, content) => {
     expect(await found(content)).toEqual([]);
   });
 
-  it.each([
+  it.each(register([
     ['vlastná funkcia v skripte použitá aj v atribúte', "<script>function confirm(s){ return s; }</script><button onclick=\"confirm('x')\">A</button>"],
     ['vlastný objekt', "<script>const dialog = { confirm(s){ return s; } }; dialog.confirm('x');</script>"],
     ['text, komentár, dáta a cudzí atribút', "<!-- <script>alert('x')</script> --><p title=\"confirm('x')\">alert('x')</p><script type=\"application/json\">{\"a\":\"confirm('x')\"}</script>"],
-  ])('index.html: %s', async (_name, body) => {
+  ], ([, body]) => [{ path: 'index.html', content: html(body) }]))('index.html: %s', async (_name, body) => {
     expect(await found(html(body), 'index.html')).toEqual([]);
   });
 
@@ -103,17 +106,14 @@ describe('úprava blokuje iba nové volania', () => {
   const button = "<button onclick=\"if (confirm('Zmazať?')) remove()\">Zmazať</button>";
   const alias = "const w = window;\nexport const remove = (id) => { if (w.confirm('Zmazať?')) id(); };\n";
 
-  it('staré volania v index.html a cez premennú neblokujú', async () => {
-    expect(await edit('index.html', html(button), html(`<h1>Nové</h1>\n${button.replace('Zmazať?', 'Naozaj zmazať?')}`))).toEqual({ ok: true, errors: [] });
-    expect(await edit('src/a.js', alias, `export const x = 1;\n${alias.replace('Zmazať?', 'Naozaj zmazať?')}`)).toEqual({ ok: true, errors: [] });
-  });
-
-  it('nové volanie v index.html sa neschová za odstránené staré', async () => {
-    expect(await edit('index.html', html(button), html("<button onclick=\"if (confirm('Zmazať?')) send()\">Odoslať</button>"))).toEqual({ ok: false, errors: ['index.html Riadok 4'] });
-    expect(await edit('index.html', html("<script>if (confirm('Naozaj?')) remove();</script>"), html("<script>if (confirm('Naozaj?')) send();</script>"))).toEqual({ ok: false, errors: ['index.html Riadok 4'] });
-  });
-
-  it('nové volanie cez premennú s oknom sa pošle na opravu, staré nie', async () => {
-    expect(await edit('src/a.js', alias, `${alias}export const send = () => w.alert('Odoslané');\n`)).toEqual({ ok: false, errors: ['src/a.js Riadok 3'] });
+  it.each(register([
+    ['staré volanie v index.html neblokuje', 'index.html', html(button), html(`<h1>Nové</h1>\n${button.replace('Zmazať?', 'Naozaj zmazať?')}`), { ok: true, errors: [] }],
+    ['staré volanie cez premennú neblokuje', 'src/a.js', alias, `export const x = 1;\n${alias.replace('Zmazať?', 'Naozaj zmazať?')}`, { ok: true, errors: [] }],
+    ['nové volanie v atribúte sa neschová za staré', 'index.html', html(button), html("<button onclick=\"if (confirm('Zmazať?')) send()\">Odoslať</button>"), { ok: false, errors: ['index.html Riadok 4'] }],
+    ['nové volanie v skripte sa neschová za staré', 'index.html', html("<script>if (confirm('Naozaj?')) remove();</script>"), html("<script>if (confirm('Naozaj?')) send();</script>"), { ok: false, errors: ['index.html Riadok 4'] }],
+    ['nové volanie cez premennú sa pošle na opravu, staré nie', 'src/a.js', alias, `${alias}export const send = () => w.alert('Odoslané');\n`, { ok: false, errors: ['src/a.js Riadok 3'] }],
+  ] satisfies [string, string, string, string, {ok: boolean; errors: string[]}][],
+  ([, path, before, after]) => [{path, content:before}, {path, content:after}]))('%s', async (_name, path, before, after, expected) => {
+    expect(await edit(path, before, after)).toEqual(expected);
   });
 });
