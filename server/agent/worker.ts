@@ -79,16 +79,24 @@ function countingProvider(base: AIProvider) {
 export class AgentWorker {
   private timer: ReturnType<typeof setInterval> | undefined;
   private busy = false;
+  /** A cost record may still be open for a job that is not running. Kept until the closing write succeeds. */
+  private unclosed = false;
   private readonly maxAttempts: number;
   constructor(private readonly o: AgentWorkerOptions) { this.maxAttempts = o.maxAttempts ?? 2; }
 
   /** Recover interrupted jobs, then poll. The timer is unref'd so it never keeps the process alive. */
   async start() {
     await this.o.store.recoverInterrupted(this.maxAttempts);
-    await this.o.usage?.closeAbandonedJobs().catch(() => { /* retried on the next start */ });
+    this.unclosed = true;
+    await this.closeRecords();
     this.timer = setInterval(() => { void this.tick().catch(() => {}); }, this.o.pollMs ?? 1000);
     this.timer.unref?.();
     void this.tick().catch(() => {});
+  }
+  /** An open record blocks account erasure, so a failed write is retried on every tick. */
+  private async closeRecords() {
+    if (!this.unclosed) return;
+    try { await this.o.usage?.closeAbandonedJobs(); this.unclosed = false; } catch { /* next tick */ }
   }
   stop() { if (this.timer) clearInterval(this.timer); this.timer = undefined; }
 
@@ -105,6 +113,7 @@ export class AgentWorker {
     this.busy = true;
     let admission: ReturnType<NonNullable<AgentWorkerOptions['admit']>> | null = null;
     try {
+      await this.closeRecords();
       if (this.o.admit) { admission = this.o.admit(); if (!admission.ok) return false; }
       const job = await this.o.store.claimNext();
       if (!job) { if (admission?.ok) admission.discard(); admission = null; return false; }
@@ -237,7 +246,7 @@ export class AgentWorker {
       clearTimeout(timeout);
       agentRunAbort.delete(id);
       // The job result is already stored. A call without a known end leaves the record 'incomplete'.
-      await meter.finish(outcome).catch(() => meter.finish('incomplete')).catch(() => { /* closed on the next start */ });
+      await meter.finish(outcome).catch(() => meter.finish('incomplete')).catch(() => { this.unclosed = true; });
     }
   }
 }

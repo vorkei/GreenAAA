@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AgentWorker } from '../../server/agent/worker';
+import { eraseAccount } from '../../server/auth/accountErasure';
 import { PostgresAgentJobStore } from '../../server/agent/jobs';
 import type { DbLike } from '../../server/db/pool';
 import { createApp, makeMockProvider } from '../../server/index';
@@ -138,6 +139,48 @@ export function workerCostContract(connect: () => Promise<{ db: DbLike; close: (
       expect(await runs()).toMatchObject([{ id, status: 'incomplete', call_count: 1 }]);
       expect(await calls()).toEqual(['prepared']);
       expect(await credits()).toEqual({ used: 0, debits: 0 });
+    });
+
+    const erasure = async () => {
+      const requestId = randomUUID();
+      await db.query('INSERT INTO account_closure_requests(user_id,request_id,requested_at,eligible_at) VALUES($1,$2,$3,$4)',
+        ['alice', requestId, '2026-01-01T00:00:00Z', '2026-01-31T00:00:00Z']);
+      const { state, blockers } = await eraseAccount(db, { userId: 'alice', requestId }, { apply: false });
+      return { state, blockers };
+    };
+
+    it('closes the record without another restart when the write after the restart fails', async () => {
+      await db.query("INSERT INTO user_quotas(user_id,period_start,generations) VALUES('alice','2026-11-01',$1)", [(await quota.usage('alice')).remaining]);
+      const id = await enqueue(), run = { userId: 'alice', id, kind: 'generation' as const };
+      await jobs.claimNext();
+      await usage.begin(run);
+      await usage.startCall(run, 'mistral', 'alias'); // the server stops here
+      const before = await credits();
+      // Two failures in a row: at the start and in the first pass over the queue.
+      vi.spyOn(usage, 'closeAbandonedJobs').mockRejectedValueOnce(new Error('synthetic')).mockRejectedValueOnce(new Error('synthetic'));
+      const restarted = worker();
+      await restarted.start();
+      restarted.stop();
+      await vi.waitFor(async () => expect((await jobs.get('alice', id))!).toMatchObject({ state: 'failed', errorPayload: { code: 'quota_exceeded' } }));
+      expect(await runs()).toMatchObject([{ id, status: 'running' }]);
+      await vi.waitFor(async () => { await restarted.drain(); expect(await runs()).toMatchObject([{ id, status: 'incomplete', call_count: 1 }]); });
+      expect(await calls()).toEqual(['prepared']);
+      expect(await totals()).toMatchObject({ pendingCalls: '1', estimatedRecordedCostUsd: null });
+      expect(await erasure()).toEqual({ state: 'ready', blockers: [] });
+      expect(await credits()).toEqual(before);
+    });
+
+    it('closes the record without a restart when the write at the end of a job fails', async () => {
+      const id = await enqueue(), running = worker();
+      const finish = vi.spyOn(usage, 'finishRun').mockRejectedValue(new Error('synthetic'));
+      await running.drain();
+      finish.mockRestore();
+      await running.drain();
+      expect((await jobs.get('alice', id))!.state).toBe('succeeded');
+      expect(await runs()).toMatchObject([{ id, status: 'incomplete' }]);
+      expect((await calls()).every(status => status === 'completed')).toBe(true);
+      expect(await erasure()).toEqual({ state: 'ready', blockers: [] });
+      expect(await credits()).toEqual({ used: 1, debits: 1 });
     });
 
     it('makes no provider call and no debit when the record cannot be opened', async () => {
