@@ -4,6 +4,7 @@ import { ConnectionPanel } from './ConnectionPanel';
 import { useRef, useEffect } from 'react';
 import { useStore } from '../stores/useAppStore';
 import type { QuotaInfo } from '../services/auth';
+import { QrIcon } from './QrIcon';
 
 /* Port 1:1 legacy topbar — rovnaké triedy/ID, dropdowny via React state. */
 
@@ -138,14 +139,11 @@ export function TopBar({ onOpenProjects, quota }: { onOpenProjects?: () => void;
           type="button"
           className="btn-ghost share-instant-btn"
           id="shareInstantBtn"
-          title="1-Click Instant Share Link pre klientov (verejný náhľad bez prihlasovania)"
-          aria-label="Zdieľať verejný odkaz pre klientov"
+          title="Zdieľať cez QR kód"
+          aria-label="Zdieľať cez QR kód"
           onClick={() => void st.generateInstantShareLink()}
         >
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
-            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
-            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
-          </svg>
+          <QrIcon />
           <span className="hide-s hide-mobile-text" id="shareBtnTxt">Zdieľať</span>
         </button>
         <button className="btn-primary" id="publishBtn" onClick={st.publish} title="Publikovať">

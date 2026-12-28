@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useStore } from '../stores/useAppStore';
 import { QRCodeSvg } from './QRCodeSvg';
+import { QrIcon } from './QrIcon';
 
 export function ShareModal() {
   const shareModalOpen = useStore(s => s.shareModalOpen);
@@ -17,10 +18,10 @@ export function ShareModal() {
     try {
       await navigator.clipboard.writeText(lastShareUrl);
       setCopied(true);
-      toast('Link skopírovaný do schránky! 🚀', 'ok');
+      toast('Odkaz je skopírovaný.', 'ok');
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      toast('Nepodarilo sa skopírovať do schránky', 'err');
+      toast('Odkaz sa nepodarilo skopírovať. Označ ho a skopíruj ručne.', 'err');
     }
   };
 
@@ -35,10 +36,10 @@ export function ShareModal() {
       <div className="share-modal-card" id="shareModalCard" role="dialog" aria-modal="true" aria-labelledby="shareModalTitle">
         <div className="sm-header">
           <div className="sm-title-box">
-            <span className="sm-icon">🔗</span>
+            <span className="sm-icon"><QrIcon size={20} /></span>
             <div>
-              <h3 id="shareModalTitle">1-Click Instant Shareable Link</h3>
-              <p className="sm-subtitle">Verejný náhľad pre klientov bez nutnosti prihlasovania.</p>
+              <h3 id="shareModalTitle">Zdieľať cez QR kód</h3>
+              <p className="sm-subtitle">Appku otvorí každý, kto má tento odkaz.</p>
             </div>
           </div>
           <button
@@ -54,15 +55,16 @@ export function ShareModal() {
 
         <div className="sm-badge-row">
           <span className="sm-badge-pill">
-            <span className="sm-pulse" /> Live & Public
+            <span className="sm-pulse" /> Verejný odkaz
           </span>
-          <span className="sm-badge-info">Nevyžaduje účet ani heslo</span>
+          <span className="sm-badge-info">Bez účtu a hesla, platí 30 dní</span>
         </div>
 
         <div className="sm-url-box">
           <input
             type="text"
             className="sm-url-input"
+            aria-label="Verejný odkaz"
             id="shareUrlInput"
             value={lastShareUrl}
             readOnly
@@ -83,8 +85,8 @@ export function ShareModal() {
             <QRCodeSvg value={lastShareUrl} size={150} />
           </div>
           <div className="sm-qr-hint">
-            <strong>Okamžitý náhľad na mobile</strong>
-            <p>Namier fotoaparát mobilu (iPhone / Android) na tento QR kód a otestuj rozhranie priamo vo vrecku.</p>
+            <strong>Otvor appku v mobile</strong>
+            <p>Namier fotoaparát mobilu na QR kód a ťukni na odkaz, ktorý sa ukáže.</p>
             <a
               href={lastShareUrl}
               target="_blank"
@@ -99,7 +101,7 @@ export function ShareModal() {
 
         <div className="sm-footer">
           <span className="sm-footer-brand">
-            ⚡ Powered by <strong>VORKEI Cloud Engine</strong>
+            Vytvorené vo <strong>VORKEI</strong>
           </span>
           <button type="button" className="btn-ghost" id="revokeShareBtn" onClick={() => void revokeShareLink()}>
             Zrušiť odkaz

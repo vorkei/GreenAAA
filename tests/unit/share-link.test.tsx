@@ -28,7 +28,7 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-describe('🔗 1-Click Instant Shareable Link (Verejný náhľad pre klientov)', () => {
+describe('Zdieľanie appky cez verejný odkaz a QR kód', () => {
   describe('1. Backend Share Router (server/share/routes.ts) — P0 hardening', () => {
     /* Router sám kontroluje getUserFromContext; plná middleware+CSRF cesta je
        pokrytá v tests/unit/server/shareSecurity.test.ts. */
@@ -234,9 +234,9 @@ describe('🔗 1-Click Instant Shareable Link (Verejný náhľad pre klientov)',
 
       render(<ShareModal />);
 
-      expect(screen.getByText('1-Click Instant Shareable Link')).toBeDefined();
-      expect(screen.getByText('Live & Public')).toBeDefined();
-      expect(screen.getByText('Nevyžaduje účet ani heslo')).toBeDefined();
+      expect(screen.getByText('Zdieľať cez QR kód')).toBeDefined();
+      expect(screen.getByText('Verejný odkaz')).toBeDefined();
+      expect(screen.getByText('Bez účtu a hesla, platí 30 dní')).toBeDefined();
 
       const input = document.getElementById('shareUrlInput') as HTMLInputElement;
       expect(input).not.toBeNull();
