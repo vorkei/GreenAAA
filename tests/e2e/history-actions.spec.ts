@@ -6,7 +6,7 @@ test('história verzií: Restore cez klávesnicu aj myšou nezostane v prezeran�
   await page.goto(APP_URL);
   await page.fill('#homeInput', 'vygeneruj mi SaaS landing page');
   await page.click('#homeSend');
-  await expect(page.locator('.plan-step.done').first()).toBeVisible({ timeout: 10_000 });
+  await expect(page.locator('#snapCount')).toHaveText('1', { timeout: 15_000 });
   await page.keyboard.press('Control+s');
   await expect(page.locator('#snapCount')).toHaveText('2', { timeout: 5_000 });
   await page.click('#histToggle');
@@ -27,6 +27,8 @@ test('história verzií: Restore cez klávesnicu aj myšou nezostane v prezeran�
   await expect(page.locator('#histBanner.show')).toBeVisible();
 
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.click('.mtabs [data-view="canvas"]');
+  await expect(newer.getByRole('button', { name: /Restore/ })).toBeVisible();
   await page.screenshot({ path: info.outputPath('historia-390.png') });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
