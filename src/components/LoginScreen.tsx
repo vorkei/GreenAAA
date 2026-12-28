@@ -6,9 +6,11 @@ import { authApi } from '../services/auth';
 
 interface Props {
   onAuthenticated: () => void;
+  /** Návrat do appky, keď odkaz na nové heslo otvoril prihlásený používateľ. */
+  onCancelReset?: () => void;
 }
 
-export function LoginScreen({ onAuthenticated }: Props) {
+export function LoginScreen({ onAuthenticated, onCancelReset }: Props) {
   const [mode, setMode] = useState<'login' | 'register' | 'forgot' | 'reset'>(() => {
     if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('reset_token')) {
       return 'reset';
@@ -217,13 +219,14 @@ export function LoginScreen({ onAuthenticated }: Props) {
           type="button"
           className="auth-switch"
           onClick={() => {
+            if (mode === 'reset' && onCancelReset) { onCancelReset(); return; }
             setMode(mode === 'login' ? 'register' : 'login');
             setError(null);
             setNotice(null);
             setEmailTakenHint(false);
           }}
         >
-          {mode === 'login' ? 'Nemáš účet? Zaregistruj sa' : 'Späť na prihlásenie'}
+          {mode === 'login' ? 'Nemáš účet? Zaregistruj sa' : mode === 'reset' && onCancelReset ? 'Späť do appky' : 'Späť na prihlásenie'}
         </button>
       </form>
     </div>

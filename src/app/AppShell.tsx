@@ -2,6 +2,7 @@ import { useOnline } from '../services/useOnline';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useStore } from '../stores/useAppStore';
 import { LoginScreen } from '../components/LoginScreen';
+import { AccountContext } from '../components/accountContext';
 import { AI_QUOTA_CHANGED } from '../services/ai/usage';
 import { authApi, fetchAuthStatus, type AuthStatus } from '../services/auth';
 import { selectPersistenceScope } from '../services/persistence/projectStore';
@@ -36,6 +37,8 @@ export function AppShell() {
 
   /* WS-1: auth gate — ak server vyžaduje login a užívateľ je anonymný, zobraz LoginScreen */
   const [authState, setAuthState] = useState<AuthStatus>({ state: 'checking' });
+  /* Odkaz na nové heslo z e-mailu platí aj pre prihláseného, napr. po „Zmeniť heslo“. */
+  const [resetting, setResetting] = useState(() => new URLSearchParams(window.location.search).has('reset_token'));
   const authRequest = useRef({ sequence: 0 });
   const checkAuth = useCallback((hideEditor = true) => {
     if (!hideEditor && navigator.onLine === false) return;
@@ -181,6 +184,16 @@ export function AppShell() {
     return () => document.removeEventListener('click', onDoc);
   }, [st]);
 
+  if (resetting && (authState.state === 'authenticated' || authState.state === 'anonymous')) {
+    const finish = () => {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('reset_token');
+      window.history.replaceState(null, '', url.toString());
+      setResetting(false);
+      checkAuth();
+    };
+    return <LoginScreen onAuthenticated={finish} onCancelReset={authState.state === 'authenticated' ? finish : undefined} />;
+  }
   if (authState.state === 'checking' || authState.state === 'unavailable' || (mayOpenEditor && readyAccount !== accountKey)) {
     return <main className="auth-gate" aria-label="Overenie prístupu"><div className="auth-card">
       <b className="auth-brand">VORKEI<i>.</i></b>
@@ -195,7 +208,7 @@ export function AppShell() {
   }
 
   return (
-    <>
+    <AccountContext.Provider value={authState.state === 'authenticated' ? { email: authState.user.email, onSignedOut: () => checkAuth() } : null}>
       <TopBar onOpenProjects={()=>setLibraryOpen(true)} quota={authState.state==='authenticated'?authState.quota:undefined} />
       {libraryOpen&&<Suspense fallback={<p role="status">Načítavam projekty…</p>}><ProjectLibrary key={accountKey} unverifiedEmail={authState.state==='authenticated'&&authState.emailVerified===false?authState.user.email:undefined} enabled={online && authState.state==='authenticated'} userId={authState.state==='authenticated'?authState.user.id:undefined} quota={authState.state==='authenticated'?authState.quota:undefined} onRefreshQuota={()=>checkAuth(false)} onClose={()=>setLibraryOpen(false)}/></Suspense>}
       {st.publishModalOpen&&<Suspense fallback={<p role="status">Načítavam publikovanie…</p>}><PublishDialog key={accountKey+':'+st.projectId} userId={authState.state==='authenticated'?authState.user.id:undefined} onClose={()=>st.setPublishModalOpen(false)}/></Suspense>}
@@ -210,6 +223,6 @@ export function AppShell() {
           <div key={t.id} className={'toast ' + t.kind}><span className="dot"></span>{t.msg}</div>
         ))}
       </div>
-    </>
+    </AccountContext.Provider>
   );
 }

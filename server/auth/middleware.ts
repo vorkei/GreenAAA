@@ -26,7 +26,7 @@ declare module 'hono' {
 
 const PUBLIC_PREFIXES = ['/api/health', '/api/auth/'];
 /* Pod /api/auth/, ale menia údaje prihláseného účtu: identitu si overí route sama, CSRF sa overí tu. */
-const SESSION_AUTH_ROUTES = new Set(['/api/auth/verify-email', '/api/auth/resend-verification']);
+const SESSION_AUTH_ROUTES = new Set(['/api/auth/verify-email', '/api/auth/resend-verification', '/api/auth/logout-all']);
 /* GitHub routes majú vlastný CSRF + OAuth session mechanizmus — dvojitý token
    tu nekontrolujeme (auth sa však vyžaduje aj pre ne). Rovnako BFF bridge
    (/api/github-connect/*) používa vlastný nonce cookie. */

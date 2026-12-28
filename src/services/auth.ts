@@ -62,6 +62,14 @@ async function post(path: string, body: unknown): Promise<{ ok: boolean; error?:
   } catch { return { ok: false, error: 'network_error' }; }
 }
 
+async function signOut(path: string) {
+  const { databaseName } = persistenceScope();
+  const result = await post(path, {});
+  // Odhlásenie už platí; chyba úložiska ho nesmie vydávať za neúspešné.
+  if (result.ok) await clearAllCodeDrafts(databaseName).catch(() => {});
+  return result;
+}
+
 export const authApi = {
   login: (email: string, password: string) => post('/api/auth/login', { email, password }),
   register: (email: string, password: string) => post('/api/auth/register', { email, password }),
@@ -69,12 +77,8 @@ export const authApi = {
   resetPassword: (token: string, password: string) => post('/api/auth/reset-password', { token, password }),
   verifyEmail: (token: string) => post('/api/auth/verify-email', { token }),
   resendVerification: () => post('/api/auth/resend-verification', {}),
-  logout: async () => {
-    const { databaseName } = persistenceScope();
-    const result = await post('/api/auth/logout', {});
-    if (result.ok) await clearAllCodeDrafts(databaseName);
-    return result;
-  },
+  logout: () => signOut('/api/auth/logout'),
+  logoutAll: () => signOut('/api/auth/logout-all'),
   googleStatus: async (): Promise<{ configured: boolean; clientId: string | null }> => {
     try {
       const res = await fetch(apiUrl('/api/auth/google/status'), { credentials: 'include', signal: AbortSignal.timeout(5000) });

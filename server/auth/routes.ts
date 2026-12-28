@@ -206,6 +206,21 @@ export function authRouter(deps: AuthDeps) {
     return c.json({ ok: true });
   });
 
+  // Zneplatní všetky prihlásenia účtu vrátane tohto. CSRF overuje middleware.
+  router.post('/api/auth/logout-all', async (c) => {
+    if (cloudBearer(c.req.header('Authorization'), c.req.header(CLOUD_AUTH_HEADER)).present)
+      return c.json({ error: 'cloud_route_unavailable' }, 403);
+    try {
+      const user = await currentUser(c, deps.jwtSecret, undefined, deps.db);
+      if (!user) return c.json({ error: 'unauthenticated' }, 401);
+      await deps.db.query('UPDATE users SET session_version = session_version + 1 WHERE id = $1', [user.id]);
+      await logAuth(deps.db, user.id, 'logout');
+    } catch { return c.json({ error: 'identity_unavailable' }, 503); }
+    c.res.headers.append('Set-Cookie', serializeCookie(TOKEN_COOKIE, '', cookieOpts(0)));
+    c.res.headers.append('Set-Cookie', serializeCookie(CSRF_COOKIE, '', { ...cookieOpts(0), httpOnly: false }));
+    return c.json({ ok: true });
+  });
+
   router.post('/api/auth/forgot-password', async (c) => {
     const parsed = ForgotPasswordSchema.safeParse(await c.req.json().catch(() => null));
     if (!parsed.success) return c.json({ error: 'invalid_email' }, 400);
