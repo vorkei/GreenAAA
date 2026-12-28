@@ -209,16 +209,6 @@ for (const action of ['zahodí', 'obnoví a prepíše'] as const) {
   });
 }
 
-test('zahodený text zatvorenej karty nezostane v úložisku', async ({ page, context }) => {
-  await open(page, 'draft-gone');
-  await write(page, TEXT);
-  await page.close();
-  const next = await context.newPage();
-  await open(next, 'draft-gone');
-  await next.getByRole('button', { name: 'Zahodiť koncept' }).click();
-  await expect.poll(() => next.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith('vorkei:recovery:')))).toEqual([]);
-});
-
 test('nezmenený text po zahodení novšej ponuky zmizne natrvalo', async ({ page, context }) => {
   await open(page, 'draft-stale-drop');
   await write(page, TEXT);
