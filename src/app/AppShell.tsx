@@ -29,6 +29,11 @@ export function AppShell() {
   const online = useOnline();
   const [libraryOpen,setLibraryOpen]=useState(false);
 
+  /* Staršie verzie ukladali rozpísaný text bez väzby na účet. Zmaže sa bez čítania. */
+  useEffect(() => {
+    try { sessionStorage.removeItem('vorkei_prompt_draft'); } catch { /* Storage may be disabled. */ }
+  }, []);
+
   /* WS-1: auth gate — ak server vyžaduje login a užívateľ je anonymný, zobraz LoginScreen */
   const [authState, setAuthState] = useState<AuthStatus>({ state: 'checking' });
   const authRequest = useRef({ sequence: 0 });

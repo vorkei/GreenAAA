@@ -34,6 +34,11 @@ async function claim(): Promise<string> {
 
 export const tabId = () => (own ??= claim());
 
+/** The stored identity without waiting. Reliable once `tabId()` has resolved. */
+export function currentTab(): string | null {
+  try { return sessionStorage.getItem(KEY); } catch { return null; }
+}
+
 export async function liveTabs(): Promise<Set<string>> {
   const held = (await locks()?.query())?.held ?? [];
   return new Set(held.flatMap(lock => lock.name?.startsWith(LOCK) ? [lock.name.slice(LOCK.length)] : []));

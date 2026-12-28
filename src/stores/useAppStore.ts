@@ -1,4 +1,5 @@
-import { checkpoint, discardOwnJournal, findRecovery, forget, type Recovery } from '../services/persistence/recovery';
+import { checkpoint, discardOwnJournal, findRecovery, forget, releaseJournal, settle, sweepSettled, type Recovery } from '../services/persistence/recovery';
+import { currentTab, tabId } from '../services/editor/tabId';
 import {applyFileOperations} from '../lib/projectChanges';
 import { countFiles } from '../../shared/plural';
 import {requestBuildRepair,resetRepairProgress} from '../services/ai/buildRepair';
@@ -331,6 +332,20 @@ export function matchesReviewBase(state: AppState, base: ReviewBase): boolean {
   if (!matchesReviewIdentity(state, base)) return false;
   const current = captureReviewBase(state);
   return current.snapshotId === base.snapshotId && current.fingerprint === base.fingerprint;
+}
+
+/** After a reload returns the text this tab was writing on the home page. Text from any other tab,
+    open or closed, is only offered: taking it over would erase the backup of a tab still using it. */
+async function restoreHomeDraft(isCurrent: () => boolean): Promise<boolean> {
+  await tabId(); // a duplicated tab gets its own identity first
+  const tab = currentTab();
+  if (!tab || !isCurrent()) return false;
+  const draft = findRecovery(undefined, { tab }), { promptDraft, projectTitle } = useStore.getState();
+  if (!draft?.promptDraft.trim() || promptDraft || draft.projectTitle !== projectTitle ||
+    draft.changes?.snapshots.length || draft.changes?.messages.length) return false;
+  useStore.setState({ promptDraft: draft.promptDraft, isPublic: draft.changes?.isPublic ?? false, recovery: null });
+  if (checkpoint(useStore.getState(), true)) forget(draft.key);
+  return true;
 }
 
 export const useStore = create<AppState>((set, get) => ({
@@ -737,6 +752,7 @@ export const useStore = create<AppState>((set, get) => ({
   publish: () => set({ publishModalOpen: true }),
   toggleHistoryExpanded: () => set(s => ({ historyExpanded: !s.historyExpanded })),
   newProject: () => {
+    releaseJournal(get().projectId);
     sandboxController?.abort();
     get().aiAbort?.abort(new Error('project changed'));
     for (const timer of generationTimers.splice(0)) {
@@ -1050,11 +1066,14 @@ export const useStore = create<AppState>((set, get) => ({
   restoreFromDb: async requestedId => {
     const epoch = persistenceScope().epoch;
     const projectId = get().projectId;
+    const isCurrent = () => persistenceScope().epoch === epoch && get().projectId === projectId;
+    void sweepSettled();
     try {
       const restored = await restoreWorkspace(requestedId);
-      if (persistenceScope().epoch !== epoch || get().projectId !== projectId) return;
+      if (!isCurrent()) return;
       if (!restored.project) {
-        set({ recovery: findRecovery() });
+        if (!requestedId && await restoreHomeDraft(isCurrent)) return;
+        if (isCurrent()) set({ recovery: findRecovery() });
         return;
       }
       const reload = requestedId === projectId && restored.project.id === projectId;
@@ -1102,7 +1121,7 @@ export const useStore = create<AppState>((set, get) => ({
       if(live)get().setMode('work');
       dbg('restore: projekt obnovený z IndexedDB', 'snapshotov=' + snaps.length);
     } catch (e) {
-      if (persistenceScope().epoch === epoch && get().projectId === projectId) set({ recovery: findRecovery() });
+      if (requestedId || !await restoreHomeDraft(isCurrent)) { if (isCurrent()) set({ recovery: findRecovery() }); }
       dbg('restore: zlyhal (prvý spustenie?)', String(e));
     }
   },
@@ -1191,17 +1210,27 @@ export const useStore = create<AppState>((set, get) => ({
 
   dismissRecovery: () => {
     const draft = get().recovery;
-    if (draft) forget(draft.key);
+    const latest = draft && findRecovery(draft.projectId, { key: draft.key });
+    if (draft && latest && (latest.rev !== draft.rev || latest.time !== draft.time)) {
+      // Another tab wrote more after this offer appeared; only the older version was discarded.
+      set({ recovery: latest });
+      get().toast('Text sa medzitým zmenil. Ponúkam novšiu verziu.', 'warn');
+      return;
+    }
+    if (draft) settle(draft);
     set({ recovery: null });
   },
   recoverDraft: () => {
-    const draft = get().recovery;
-    if (!draft) return;
+    const offered = get().recovery;
+    if (!offered) return;
+    // The tab that wrote it may have continued since the offer appeared.
+    const draft = findRecovery(offered.projectId, { key: offered.key }) ?? offered;
     if (draft.changes) {
       if (draft.projectId !== get().projectId) get().newProject();
       set({ ...draft.changes, projectId: draft.projectId, projectTitle: draft.projectTitle,
         saveStatus: 'dirty', viewing: null });
       if (draft.changes.liveId) get().setMode('work');
+      else if (!draft.changes.snapshots.length && !draft.changes.messages.length) get().setMode('home');
     }
     if (draft.partial && draft.first && draft.projectId !== get().projectId) {
       get().newProject();
@@ -1210,7 +1239,7 @@ export const useStore = create<AppState>((set, get) => ({
     if (draft.partial && draft.projectId === get().projectId)
       set({ projectTitle: draft.projectTitle, saveStatus: 'dirty' });
     set({ promptDraft: draft.promptDraft, recovery: null });
-    if (checkpoint(get(), !!draft.changes || !!draft.partial)) forget(draft.key, get().projectId);
+    if (checkpoint(get(), !!draft.changes || !!draft.partial)) settle(draft, get().projectId);
     if (draft.changes || draft.partial) void get().persistNow();
   },
   saveLocalCopy: async () => {
