@@ -14,6 +14,27 @@ const field = (page: Page) => page.locator('#edCodeTa');
 const file = (page: Page, name: string) => page.locator('.ed-fileitem', { hasText: name });
 const tab = (page: Page, id: string) => page.locator(`[data-edtab="${id}"]`);
 const cancel = (page: Page) => page.locator('#editorView').getByRole('button', { name: 'Zrušiť', exact: true });
+/** Kľúče konceptov v IndexedDB, bez ohľadu na účet a kartu. */
+const draftKeys = (page: Page) => page.evaluate(async () => {
+  const keys: string[] = [];
+  for (const info of await indexedDB.databases()) {
+    if (!info.name) continue;
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const req = indexedDB.open(info.name!);
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+    if (db.objectStoreNames.contains('meta')) {
+      keys.push(...await new Promise<string[]>((resolve, reject) => {
+        const req = db.transaction('meta').objectStore('meta').getAllKeys();
+        req.onsuccess = () => resolve((req.result as string[]).filter(key => key.startsWith('code-draft:v1:')));
+        req.onerror = () => reject(req.error);
+      }));
+    }
+    db.close();
+  }
+  return keys;
+});
 const live = (page: Page, name = 'src/App.tsx') => page.evaluate(wanted => {
   const state = window.__forgeStore.getState();
   return state.vfs[state.liveId!]?.find(f => f.name === wanted)?.content;
@@ -150,6 +171,7 @@ for (const size of [{ width: 390, height: 844 }, { width: 1280, height: 800 }]) 
 
   test('uloženie vytvorí verziu a koncept odstráni', async ({ page }) => {
     await draft(page);
+    await expect.poll(() => draftKeys(page)).toHaveLength(1);
     await tab(page, 'preview').click();
     await tab(page, 'files').click();
     await page.click('#edFileSave');
@@ -157,6 +179,8 @@ for (const size of [{ width: 390, height: 844 }, { width: 1280, height: 800 }]) 
     expect(await live(page, 'src/components/BookingForm.tsx')).toBe(FORM_V2);
     // Verzia je v pamäti skôr než v databáze; obnovenie počas zápisu by ukázalo ešte koncept.
     await expect.poll(() => page.evaluate(() => window.__forgeStore.getState().saveStatus)).toBe('local');
+    // Koncept sa odstráni až po uložení verzie; až potom je bezpečné obnoviť stránku.
+    await expect.poll(() => draftKeys(page)).toEqual([]);
     await reload(page);
     await expect(field(page)).toHaveCount(0);
     await expect(page.locator('#edCodeView')).toContainText('rozpísané');
