@@ -4,7 +4,7 @@ import {
   type AgentJobCreateRequest,
 } from '../../../shared/agentJobs';
 import { apiHeaders } from '../../lib/csrf';
-import { AI_API_BASE } from './client';
+import { AI_API_BASE, AiRequestError } from './client';
 
 /* Durable agent jobs client (#75 step 3): the job row on the server is the
    source of truth; SSE is only a live view. Used to poll/resume after reload
@@ -103,6 +103,7 @@ export async function createAgentJob(
     const code = data && typeof data === 'object' && 'error' in data && typeof (data as { error: unknown }).error === 'string'
       ? (data as { error: string }).error
       : 'unavailable';
+    if (code === 'plan_upgrade_required') throw new AiRequestError(code, false);
     const resolvedCode = contractCode(data) ?? (code !== 'unavailable' ? code : res.status === 429 ? 'rate_limit' : 'unavailable');
     throw new AgentJobError(res.status === 401 ? 'login_required' : resolvedCode, res.status);
   }

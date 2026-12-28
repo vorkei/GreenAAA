@@ -1,6 +1,7 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { AppShell } from './app/AppShell';
+import { ErrorBoundary } from './app/ErrorBoundary';
 import { GitHubCallbackPage } from './components/GitHubCallbackPage';
 import './styles/forge.css';
 import './styles/dot-background.css';
@@ -11,7 +12,7 @@ const isGitHubCallback = window.location.pathname === '/github/callback';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    {isGitHubCallback ? <GitHubCallbackPage /> : <AppShell />}
+    <ErrorBoundary>{isGitHubCallback ? <GitHubCallbackPage /> : <AppShell />}</ErrorBoundary>
   </React.StrictMode>,
 );
 
