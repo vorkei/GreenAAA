@@ -288,6 +288,29 @@ test.describe('prehliadač bez detekcie živých kariet', () => {
   });
 });
 
+for (const action of ['zahodí', 'obnoví a prepíše'] as const) {
+  test('pomalé zariadenie: karta po obnovení nestratí text, keď ho druhá ' + action, async ({ page, context }) => {
+    await login(context, 'keep-slow');
+    const second = await offered(page, context, 'verzia-dva');
+    await click(second, action === 'zahodí' ? 'Zahodiť koncept' : 'Obnoviť');
+    if (action !== 'zahodí') await write(second, 'celkom-iny');
+    // Hlavné vlákno je hneď po žiadosti o zámok 900 ms zaneprázdnené.
+    await page.addInitScript(() => {
+      const request = LockManager.prototype.request as (...args: unknown[]) => Promise<unknown>;
+      LockManager.prototype.request = function (this: LockManager, ...args: unknown[]) {
+        const result = request.apply(this, args);
+        const until = performance.now() + 900;
+        while (performance.now() < until) { /* zaneprázdnené */ }
+        return result;
+      } as typeof LockManager.prototype.request;
+    });
+    const before = await page.evaluate(() => sessionStorage.getItem('vorkei:tab'));
+    await page.reload();
+    await expect(input(page)).toHaveValue('verzia-dva', { timeout: 20_000 });
+    expect(await page.evaluate(() => sessionStorage.getItem('vorkei:tab'))).toBe(before);
+  });
+}
+
 test('vybavená záloha jedného účtu sa neukáže ani nezmaže pod druhým', async ({ page, context }) => {
   await login(context, 'keep-a');
   const second = await offered(page, context, 'verzia-dva');

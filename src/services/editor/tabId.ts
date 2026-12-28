@@ -9,27 +9,32 @@ let own: Promise<string> | undefined;
 export const newId = () => crypto.randomUUID?.() ??
   Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('');
 
-/** Holds the lock until the page goes away. */
-function hold(id: string, waitMs: number): Promise<boolean> {
+/** Takes the lock if nobody has it and keeps it until the page goes away. The browser answers yes or no,
+    so a busy main thread only delays the answer and never changes it. */
+function take(id: string): Promise<boolean> {
   return new Promise(resolve => {
-    const abort = new AbortController();
-    const timer = setTimeout(() => abort.abort(), waitMs);
-    locks()!.request(LOCK + id, { signal: abort.signal }, () => {
-      clearTimeout(timer);
-      resolve(true);
-      return new Promise<never>(() => {});
+    locks()!.request(LOCK + id, { ifAvailable: true }, lock => {
+      resolve(lock !== null);
+      return lock === null ? undefined : new Promise<never>(() => {});
     }).catch(() => resolve(false));
   });
+}
+/** After a reload the previous page may need a moment to release its lock. */
+async function hold(id: string): Promise<boolean> {
+  for (let attempt = 0; attempt < 10; attempt++) {
+    if (attempt) await new Promise(resolve => setTimeout(resolve, 50));
+    if (await take(id)) return true;
+  }
+  return false;
 }
 
 async function claim(): Promise<string> {
   let id: string | null = null;
   try { id = sessionStorage.getItem(KEY); } catch { /* Storage may be disabled. */ }
   id ??= newId();
-  // After a reload the previous page may need a moment to release its lock.
-  if (locks() && !await hold(id, 500)) {
+  if (locks() && !await hold(id)) {
     id = newId();
-    await hold(id, 500);
+    await hold(id);
   }
   try { sessionStorage.setItem(KEY, id); } catch { /* The id then lives only as long as the page. */ }
   return id;
