@@ -1,5 +1,5 @@
 import { checkpoint, discardOwnJournal, findRecovery, forget, releaseJournal, settle, sweepSettled, type Recovery } from '../services/persistence/recovery';
-import { currentTab, tabId } from '../services/editor/tabId';
+import { knowsLiveTabs, ownWriters, tabId } from '../services/editor/tabId';
 import {applyFileOperations} from '../lib/projectChanges';
 import { countFiles } from '../../shared/plural';
 import {requestBuildRepair,resetRepairProgress} from '../services/ai/buildRepair';
@@ -334,17 +334,26 @@ export function matchesReviewBase(state: AppState, base: ReviewBase): boolean {
   return current.snapshotId === base.snapshotId && current.fingerprint === base.fingerprint;
 }
 
+/** The text written in this tab comes before anything other tabs left behind. */
+function findOwnRecovery(): Recovery | null {
+  for (const tab of ownWriters()) {
+    const draft = findRecovery(undefined, { tab });
+    if (draft) return draft;
+  }
+  return null;
+}
+
 /** After a reload returns the text this tab was writing on the home page. Text from any other tab,
     open or closed, is only offered: taking it over would erase the backup of a tab still using it. */
 async function restoreHomeDraft(isCurrent: () => boolean): Promise<boolean> {
   await tabId(); // a duplicated tab gets its own identity first
-  const tab = currentTab();
-  if (!tab || !isCurrent()) return false;
-  const draft = findRecovery(undefined, { tab }), { promptDraft, projectTitle } = useStore.getState();
+  if (!isCurrent()) return false;
+  const draft = findOwnRecovery(), { promptDraft, projectTitle } = useStore.getState();
   if (!draft?.promptDraft.trim() || promptDraft || draft.projectTitle !== projectTitle ||
     draft.changes?.snapshots.length || draft.changes?.messages.length) return false;
   useStore.setState({ promptDraft: draft.promptDraft, isPublic: draft.changes?.isPublic ?? false, recovery: null });
-  if (checkpoint(useStore.getState(), true)) forget(draft.key);
+  // Without Web Locks the previous page may still be open in the original of a duplicated tab.
+  if (checkpoint(useStore.getState(), true)) { if (knowsLiveTabs()) forget(draft.key); else settle(draft); }
   return true;
 }
 
@@ -1073,7 +1082,7 @@ export const useStore = create<AppState>((set, get) => ({
       if (!isCurrent()) return;
       if (!restored.project) {
         if (!requestedId && await restoreHomeDraft(isCurrent)) return;
-        if (isCurrent()) set({ recovery: findRecovery() });
+        if (isCurrent()) set({ recovery: (requestedId ? null : findOwnRecovery()) ?? findRecovery() });
         return;
       }
       const reload = requestedId === projectId && restored.project.id === projectId;
@@ -1083,7 +1092,7 @@ export const useStore = create<AppState>((set, get) => ({
         if (persistenceScope().epoch !== epoch || get().projectId !== projectId) return;
       }
       const promptDraft = reload ? get().promptDraft : '';
-      const recovery = requestedId ? null : findRecovery(restored.project.id) ?? findRecovery();
+      const recovery = requestedId ? null : findRecovery(restored.project.id) ?? findOwnRecovery() ?? findRecovery();
       const snaps: Snapshot[] = restored.snapshots.map(s => ({ ...s }));
       const live = snaps.find(s => s.id === restored.project?.liveSnapshotId) ?? snaps[snaps.length - 1];
       const restoredVfs: Record<string, VfsFile[]> = {};
@@ -1121,7 +1130,7 @@ export const useStore = create<AppState>((set, get) => ({
       if(live)get().setMode('work');
       dbg('restore: projekt obnovený z IndexedDB', 'snapshotov=' + snaps.length);
     } catch (e) {
-      if (requestedId || !await restoreHomeDraft(isCurrent)) { if (isCurrent()) set({ recovery: findRecovery() }); }
+      if (requestedId || !await restoreHomeDraft(isCurrent)) { if (isCurrent()) set({ recovery: (requestedId ? null : findOwnRecovery()) ?? findRecovery() }); }
       dbg('restore: zlyhal (prvý spustenie?)', String(e));
     }
   },

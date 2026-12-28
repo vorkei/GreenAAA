@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto';
-import { beforeEach, afterEach, expect, it, vi } from 'vitest';
+import { beforeEach, afterEach, expect, it, onTestFinished, vi } from 'vitest';
 import { useStore } from '../../src/stores/useAppStore';
 import * as db from '../../src/services/persistence/db';
 
@@ -91,7 +91,15 @@ it('does not reoffer discarded edits after explicitly loading the newer version'
   expect(state().recovery).toBeNull();
 });
 
+/** jsdom has no Web Locks; these tests describe tabs of a browser that has them. */
+function withWebLocks() {
+  const request = (_name: string, _options: unknown, held: () => unknown) => Promise.resolve(held());
+  Object.defineProperty(navigator, 'locks', { configurable: true, value: { request, query: async () => ({ held: [] }) } });
+  onTestFinished(() => { Reflect.deleteProperty(navigator, 'locks'); });
+}
+
 it('offers a first prompt after closing a tab before generation, only to the same account', async () => {
+  withWebLocks();
   const account = {kind: 'account', userId: 'first-prompt'} as const;
   try {
     db.selectDatabaseScope(account);
@@ -121,6 +129,7 @@ it('offers a first prompt after closing a tab before generation, only to the sam
 });
 
 it('returns the home page text only to the tab that wrote it', async () => {
+  withWebLocks();
   const account = {kind: 'account', userId: 'home-draft'} as const;
   // The scope change is what a reload does: AppShell starts a new project under the account.
   const reopen = async () => {
