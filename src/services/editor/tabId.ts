@@ -51,7 +51,10 @@ function currentPage() {
   page = [newId()];
   try {
     const before: unknown = JSON.parse(sessionStorage.getItem(PAGE) ?? '[]');
-    if (Array.isArray(before)) page.push(...before.filter(id => typeof id === 'string').slice(0, 49));
+    // Only pages some stored backup or its mark still names, in any account; that also bounds the list.
+    const backups = [localStorage, sessionStorage].flatMap(storage => Object.keys(storage)
+      .filter(key => key.startsWith('vorkei:recovery:') && !key.endsWith(':data')).map(key => storage.getItem(key) ?? ''));
+    if (Array.isArray(before)) page.push(...before.filter(id => typeof id === 'string' && backups.some(text => text.includes(id))));
     sessionStorage.setItem(PAGE, JSON.stringify(page));
   } catch { /* Storage may be disabled. */ }
   return page;
