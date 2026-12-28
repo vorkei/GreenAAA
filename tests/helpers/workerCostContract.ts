@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AgentWorker } from '../../server/agent/worker';
 import { eraseAccount } from '../../server/auth/accountErasure';
+import { signToken } from '../../server/auth/tokens';
 import { PostgresAgentJobStore } from '../../server/agent/jobs';
 import type { DbLike } from '../../server/db/pool';
 import { createApp, makeMockProvider } from '../../server/index';
@@ -195,6 +196,40 @@ export function workerCostContract(connect: () => Promise<{ db: DbLike; close: (
       expect(JSON.stringify(job)).not.toContain('synthetic-db-secret');
       expect(await credits()).toEqual({ used: 0, debits: 0 });
     });
+
+    /* The chat keeps its job row 'queued' until markRunning succeeds, and that error is ignored. */
+    it.each(['markRunning fails', 'markRunning is slow'])('the worker never closes the record of a running chat when %s', async how => {
+      const provider = pricedProvider(), secret = 'worker-cost-test-secret-0123456789012345678';
+      let outage = true, closed = () => {};
+      const sweep = new Promise<void>(resolve => { closed = resolve; });
+      const close = usage.closeAbandonedJobs.bind(usage), markRunning = jobs.markRunning.bind(jobs);
+      vi.spyOn(usage, 'closeAbandonedJobs').mockImplementation(async () => { if (outage) throw new Error('synthetic'); await close(); closed(); });
+      const recover = async () => { outage = false; await sweep; };
+      vi.spyOn(jobs, 'markRunning').mockImplementation(async id => {
+        if (how === 'markRunning fails') throw new Error('synthetic');
+        await recover();
+        await markRunning(id);
+      });
+      if (how === 'markRunning fails') {
+        const complete = provider.complete.bind(provider), stream = provider.stream.bind(provider);
+        provider.complete = async (messages, opts) => { await recover(); return complete(messages, opts); };
+        provider.stream = async function* (messages, opts) { await recover(); yield* stream(messages, opts); };
+      }
+      const app = createApp({}, provider, { sandbox: passSandbox, rateLimit: () => true, jobs, resilience: { sleep: async () => {} },
+        auth: { db, jwtSecret: secret, quota, usage }, agentJobs: { workerEnabled: true } });
+      const token = await signToken({ sub: 'alice', email: 'alice@example.test', plan: 'free' }, secret);
+      const response = await app.request(new Request('http://localhost/api/agent/generate', { method: 'POST',
+        headers: { 'Content-Type': 'application/json', Cookie: `lov_token=${token}; lov_csrf=t`, 'X-CSRF-Token': 't', 'Idempotency-Key': 'chat-key-1' },
+        body: JSON.stringify({ projectId: 'p', prompt: 'Build a small dashboard', mode: 'create' }) }));
+      expect(response.status).toBe(200);
+      const body = await response.text();
+      await sweep; // the worker really did its closing pass during the chat
+      expect(body).toContain('"type":"done"');
+      expect(body).not.toContain('"type":"error"');
+      expect(await runs()).toMatchObject([{ status: 'succeeded' }]);
+      expect((await calls()).every(status => status === 'completed')).toBe(true);
+      expect((await credits()).used).toBe(1);
+    }, 20_000);
 
     it('the server connects the worker to the cost record', async () => {
       const id = await enqueue();
