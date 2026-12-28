@@ -155,6 +155,8 @@ for (const size of [{ width: 390, height: 844 }, { width: 1280, height: 800 }]) 
     await page.click('#edFileSave');
     await expect.poll(() => live(page)).toBe(DRAFT);
     expect(await live(page, 'src/components/BookingForm.tsx')).toBe(FORM_V2);
+    // Verzia je v pamäti skôr než v databáze; obnovenie počas zápisu by ukázalo ešte koncept.
+    await expect.poll(() => page.evaluate(() => window.__forgeStore.getState().saveStatus)).toBe('local');
     await reload(page);
     await expect(field(page)).toHaveCount(0);
     await expect(page.locator('#edCodeView')).toContainText('rozpísané');
