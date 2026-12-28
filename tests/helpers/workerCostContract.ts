@@ -231,6 +231,37 @@ export function workerCostContract(connect: () => Promise<{ db: DbLike; close: (
       expect((await credits()).used).toBe(1);
     }, 20_000);
 
+    it('keeps the record of a cancelled chat open until its provider call has stopped', async () => {
+      const provider = pricedProvider(), secret = 'worker-cost-test-secret-0123456789012345678';
+      const token = await signToken({ sub: 'alice', email: 'alice@example.test', plan: 'free' }, secret);
+      const headers = { Cookie: `lov_token=${token}; lov_csrf=t`, 'X-CSRF-Token': 't' };
+      let app!: ReturnType<typeof createApp>, during: { status: string }[] | null = null;
+      let cancelled = false;
+      /* The owner cancels while the provider is still answering, then the cost record is swept. */
+      const cancelOnce = async () => {
+        if (cancelled) return;
+        cancelled = true;
+        const [job] = await jobs.list('alice', 1);
+        const response = await app.request(new Request(`http://localhost/api/agent/jobs/${job!.id}/cancel`, { method: 'POST', headers }));
+        expect(response.status).toBe(200);
+        await usage.closeAbandonedJobs();
+        during = await runs();
+      };
+      const complete = provider.complete.bind(provider), stream = provider.stream.bind(provider);
+      provider.complete = async (messages, opts) => { await cancelOnce(); return complete(messages, opts); };
+      provider.stream = async function* (messages, opts) { await cancelOnce(); yield* stream(messages, opts); };
+      app = createApp({}, provider, { sandbox: passSandbox, rateLimit: () => true, jobs, resilience: { sleep: async () => {} },
+        auth: { db, jwtSecret: secret, quota, usage }, agentJobs: { workerEnabled: false } });
+      const response = await app.request(new Request('http://localhost/api/agent/generate', { method: 'POST',
+        headers: { ...headers, 'Content-Type': 'application/json', 'Idempotency-Key': 'chat-cancel-1' },
+        body: JSON.stringify({ projectId: 'p', prompt: 'Build a small dashboard', mode: 'create' }) }));
+      expect(response.status).toBe(200);
+      await response.text();
+      expect(cancelled).toBe(true);
+      expect(during).toMatchObject([{ status: 'running' }]);
+      expect(await runs()).toMatchObject([{ status: 'cancelled' }]);
+    }, 20_000);
+
     it('the server connects the worker to the cost record', async () => {
       const id = await enqueue();
       createApp({}, pricedProvider(), { sandbox: passSandbox, rateLimit: () => true, jobs, resilience: { sleep: async () => {} },

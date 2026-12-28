@@ -5,6 +5,7 @@ import type { DbLike } from '../db/pool';
 import { monthWindow, type QuotaStore } from '../security/quotaStore';
 import { effectivePlan } from '../auth/plans';
 import { AiUsageSchema, type AiUsage } from '../../shared/aiUsage';
+import { agentRunAbort } from '../agent/abortRegistry';
 
 export type RunStatus = 'succeeded' | 'failed' | 'cancelled' | 'incomplete';
 export type CallStatus = 'completed' | 'failed' | 'cancelled' | 'not_sent';
@@ -67,9 +68,14 @@ export class PostgresAiUsageStore implements AiUsageStore {
     });
   }
   async closeAbandonedJobs() {
-    await this.db.query(`UPDATE ai_runs SET status='incomplete',finished_at=$1 WHERE status='running'
+    // A cancelled job can still have a provider call in flight in this process; its record stays open until that call ends.
+    const live = [...agentRunAbort.keys()];
+    const params: unknown[] = [this.now(), ...live];
+    const placeholders = live.map((_, i) => '$' + (i + 2)).join(',');
+    const notLive = live.length ? ' AND id::text NOT IN (' + placeholders + ')' : '';
+    await this.db.query(`UPDATE ai_runs SET status='incomplete',finished_at=$1 WHERE status='running'${notLive}
       AND id::text IN (SELECT id FROM agent_jobs WHERE state IN ('succeeded','failed','cancelled')
-        OR (state='queued' AND request IS NOT NULL))`, [this.now()]);
+        OR (state='queued' AND request IS NOT NULL))`, params);
   }
   private async locked<T>(run: RunInput, work: (tx: DbLike, row: Record<string, unknown>) => Promise<T>): Promise<T> {
     if (!this.db.transaction) throw new UsageLedgerError();
