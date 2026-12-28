@@ -1,4 +1,4 @@
-import { checkpoint, discardOwnJournal, findRecovery, forget, releaseJournal, type Recovery } from '../services/persistence/recovery';
+import { checkpoint, discardOwnJournal, findRecovery, forget, releaseJournal, settle, sweepSettled, type Recovery } from '../services/persistence/recovery';
 import { currentTab, tabId } from '../services/editor/tabId';
 import {applyFileOperations} from '../lib/projectChanges';
 import { countFiles } from '../../shared/plural';
@@ -1067,6 +1067,7 @@ export const useStore = create<AppState>((set, get) => ({
     const epoch = persistenceScope().epoch;
     const projectId = get().projectId;
     const isCurrent = () => persistenceScope().epoch === epoch && get().projectId === projectId;
+    void sweepSettled();
     try {
       const restored = await restoreWorkspace(requestedId);
       if (!isCurrent()) return;
@@ -1210,13 +1211,13 @@ export const useStore = create<AppState>((set, get) => ({
   dismissRecovery: () => {
     const draft = get().recovery;
     const latest = draft && findRecovery(draft.projectId, { key: draft.key });
-    if (draft && latest && latest.time !== draft.time) {
+    if (draft && latest && (latest.rev !== draft.rev || latest.time !== draft.time)) {
       // Another tab wrote more after this offer appeared; only the older version was discarded.
       set({ recovery: latest });
       get().toast('Text sa medzitým zmenil. Ponúkam novšiu verziu.', 'warn');
       return;
     }
-    if (draft) forget(draft.key);
+    if (draft) settle(draft);
     set({ recovery: null });
   },
   recoverDraft: () => {
@@ -1238,7 +1239,7 @@ export const useStore = create<AppState>((set, get) => ({
     if (draft.partial && draft.projectId === get().projectId)
       set({ projectTitle: draft.projectTitle, saveStatus: 'dirty' });
     set({ promptDraft: draft.promptDraft, recovery: null });
-    if (checkpoint(get(), !!draft.changes || !!draft.partial)) forget(draft.key, get().projectId);
+    if (checkpoint(get(), !!draft.changes || !!draft.partial)) settle(draft, get().projectId);
     if (draft.changes || draft.partial) void get().persistNow();
   },
   saveLocalCopy: async () => {
