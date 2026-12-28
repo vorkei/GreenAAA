@@ -130,6 +130,95 @@ for (const action of ['Obnoviť', 'Zahodiť koncept'] as const) {
   });
 }
 
+for (const action of ['Obnoviť', 'Zahodiť koncept'] as const) {
+  test('zápis v okamihu kliknutia sa nestratí: ' + action, async ({ page, context }) => {
+    await open(page, 'draft-race');
+    await write(page, TEXT);
+    const second = await context.newPage();
+    await open(second, 'draft-race');
+    await expect(offer(second)).toBeVisible();
+    await page.close();
+    // Druhá karta prečíta starú verziu a ešte pred jej použitím pribudne v úložisku novšia.
+    await second.evaluate(newer => {
+      const read = Storage.prototype.getItem;
+      Storage.prototype.getItem = function (key) {
+        const value = read.call(this, key);
+        if (this === localStorage && key.startsWith('vorkei:recovery:') && value?.includes('"promptDraft"') && !key.endsWith(':data')) {
+          Storage.prototype.getItem = read;
+          this.setItem(key, JSON.stringify({ ...JSON.parse(value), promptDraft: newer, rev: 'novšia', time: Date.now() + 1 }));
+        }
+        return value;
+      };
+    }, TEXT + ' a galériou');
+    await second.getByRole('button', { name: action, exact: true }).click();
+    await second.waitForTimeout(500);
+    const kept = await second.evaluate(text => Object.keys(localStorage).some(key => localStorage.getItem(key)?.includes(text)), TEXT + ' a galériou');
+    expect(kept).toBe(true);
+    if (action === 'Zahodiť koncept') {
+      await second.reload();
+      await expect(offer(second)).toBeVisible();
+      await second.getByRole('button', { name: 'Obnoviť', exact: true }).click();
+      await expect(input(second)).toHaveValue(TEXT + ' a galériou');
+    }
+  });
+}
+
+test('dve verzie s rovnakým časom sa rozlíšia', async ({ page, context }) => {
+  await open(page, 'draft-same-time');
+  await page.evaluate(() => { const now = Date.now(); Date.now = () => now; });
+  await write(page, TEXT);
+  const second = await context.newPage();
+  await open(second, 'draft-same-time');
+  await expect(offer(second)).toBeVisible();
+  await write(page, TEXT + ' a galériou');
+  await page.close();
+  await second.getByRole('button', { name: 'Zahodiť koncept' }).click();
+  await expect(second.getByText('Text sa medzitým zmenil')).toBeVisible();
+  await second.getByRole('button', { name: 'Obnoviť', exact: true }).click();
+  await expect(input(second)).toHaveValue(TEXT + ' a galériou');
+});
+
+for (const action of ['zahodí', 'obnoví a prepíše'] as const) {
+  test((action === 'zahodí' ? 'T3' : 'T4') + ': otvorená karta si nechá text, keď ho druhá ' + action, async ({ page, context }) => {
+    await open(page, 'draft-live');
+    await write(page, 'verzia-jeden');
+    const second = await context.newPage();
+    await open(second, 'draft-live');
+    await expect(offer(second)).toBeVisible();
+    await write(page, 'verzia-dva');
+    if (action === 'zahodí') {
+      const drop = second.getByRole('button', { name: 'Zahodiť koncept' });
+      await drop.click();
+      await expect(second.getByText('Text sa medzitým zmenil')).toBeVisible();
+      await drop.click();
+      await expect(offer(second)).toHaveCount(0);
+      await second.reload();
+      await expect(input(second)).toHaveValue('');
+      await expect(offer(second)).toHaveCount(0);
+    } else {
+      await second.getByRole('button', { name: 'Obnoviť', exact: true }).click();
+      await expect(input(second)).toHaveValue('verzia-dva');
+      await write(second, 'celkom-iny');
+    }
+    await page.reload();
+    await expect(input(page)).toHaveValue('verzia-dva');
+    if (action !== 'zahodí') {
+      await second.reload();
+      await expect(input(second)).toHaveValue('celkom-iny');
+    }
+  });
+}
+
+test('zahodený text zatvorenej karty nezostane v úložisku', async ({ page, context }) => {
+  await open(page, 'draft-gone');
+  await write(page, TEXT);
+  await page.close();
+  const next = await context.newPage();
+  await open(next, 'draft-gone');
+  await next.getByRole('button', { name: 'Zahodiť koncept' }).click();
+  await expect.poll(() => next.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith('vorkei:recovery:')))).toEqual([]);
+});
+
 test('nezmenený text po zahodení novšej ponuky zmizne natrvalo', async ({ page, context }) => {
   await open(page, 'draft-stale-drop');
   await write(page, TEXT);
