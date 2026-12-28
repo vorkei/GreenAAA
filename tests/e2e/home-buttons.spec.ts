@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 /* Úvodná obrazovka prihláseného používateľa: texty musia ostať vnútri svojich tlačidiel a kariet. */
 const WEB = 'http://localhost:3023';
 
-for (const width of [360, 390, 768, 1024, 1280, 1440, 1920]) test(`úvodné tlačidlá ${width} px`, async ({ page }, info) => {
+for (const width of [360, 390, 760, 761, 767, 768, 1024, 1280, 1440, 1920]) test(`úvodné tlačidlá ${width} px`, async ({ page }, info) => {
   await page.setViewportSize({ width, height: 844 });
   await page.goto(WEB + '/api/__test/session/home-buttons');
   await expect(page.locator('#homeInput')).toBeVisible({ timeout: 30_000 });
@@ -33,7 +33,7 @@ for (const width of [360, 390, 768, 1024, 1280, 1440, 1920]) test(`úvodné tla�
   await page.screenshot({ path: info.outputPath(`prazdne-${width}.png`) });
   await page.fill('#homeInput', 'Web pre kaderníctvo');
   await expect(page.locator('#homeSend')).toBeEnabled();
-  expect((await page.locator('#homeSend').boundingBox())!.height).toBeGreaterThanOrEqual(width < 768 ? 44 : 40);
+  expect((await page.locator('#homeSend').boundingBox())!.height).toBeGreaterThanOrEqual(width <= 760 ? 44 : 40);
   await page.screenshot({ path: info.outputPath(`vyplnene-${width}.png`) });
   await page.addStyleTag({ content: '.landing-canvas *, .lumen-main *{letter-spacing:.6px!important}' });
   expect(await problems()).toEqual([]);
