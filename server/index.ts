@@ -172,7 +172,7 @@ export function createApp(
     '*',
     cors({
       origin: (origin) => (isTrustedOrigin(origin, trustedOrigins) ? origin : undefined),
-      allowMethods: ['GET', 'POST', 'OPTIONS'],
+      allowMethods: ['GET', 'POST', 'DELETE', 'OPTIONS'],
       allowHeaders: ['Content-Type', 'X-CSRF-Token', 'Authorization', 'Idempotency-Key'],
       exposeHeaders: ['Idempotent-Replay'],
       credentials: true

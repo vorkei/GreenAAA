@@ -1,4 +1,5 @@
 import { apiUrl } from '../lib/api';
+import { apiHeaders } from '../lib/csrf';
 import { persistenceScope } from './persistence/db';
 import { clearAllCodeDrafts } from './editor/codeDrafts';
 
@@ -51,7 +52,7 @@ async function post(path: string, body: unknown): Promise<{ ok: boolean; error?:
   try {
     const res = await fetch(apiUrl(path), {
       method: 'POST', credentials: 'include',
-      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+      headers: apiHeaders(), body: JSON.stringify(body),
       signal: AbortSignal.timeout(15_000),
     });
     if (res.ok) return { ok: true };

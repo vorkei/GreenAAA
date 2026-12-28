@@ -148,7 +148,12 @@ export function authRouter(deps: AuthDeps) {
     const inserted = await q(
       'INSERT INTO users (id, email, password_hash) VALUES ($1, $2, $3) RETURNING id, email, plan',
       [userId, email, passwordHash]
-    );
+    ).catch((error: unknown) => {
+      // Súbežná registrácia: rovnaký e-mail vznikol medzi kontrolou a zápisom.
+      if ((error as { code?: unknown } | null)?.code === '23505') return null;
+      throw error;
+    });
+    if (!inserted) return c.json({ error: 'email_taken' }, 409);
     const user = inserted.rows[0];
     await logAuth(deps.db, user.id, 'register');
 
@@ -356,11 +361,16 @@ async function currentUserId(c: { req: { header(name: string): string | undefine
 }
 
 /* ---------- cookie helpers (bez.rate závislostí) ---------- */
+/** Poškodené %-kódovanie (aj z cudzej cookie na tej istej doméne) vráti surovú hodnotu, nie výnimku. */
+export function decodeCookieValue(value: string): string {
+  try { return decodeURIComponent(value); } catch { return value; }
+}
+
 export function parseCookie(header: string, name: string): string | undefined {
   for (const part of header.split(';')) {
     const idx = part.indexOf('=');
     if (idx === -1) continue;
-    if (part.slice(0, idx).trim() === name) return decodeURIComponent(part.slice(idx + 1).trim());
+    if (part.slice(0, idx).trim() === name) return decodeCookieValue(part.slice(idx + 1).trim());
   }
   return undefined;
 }

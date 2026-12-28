@@ -231,7 +231,10 @@ window.addEventListener('error', function(e) {
   var msg = (e && e.error && e.error.message) || (e && e.message) || String(e);
   var root = document.getElementById('root');
   if (root && !root.hasChildNodes()) {
-    root.innerHTML = '<pre style="padding:20px;color:#f87171">Chyba runtime: ' + msg + '</pre>';
+    var pre = document.createElement('pre');
+    pre.style.cssText = 'padding:20px;color:#f87171';
+    pre.textContent = 'Chyba runtime: ' + msg;
+    root.appendChild(pre);
   }
   console.error(e);
   window.parent.postMessage({ type: 'forge-sandbox-error', message: String(msg) }, '*');
@@ -256,7 +259,10 @@ ${appCss ? `<style>${appCss}</style>\n` : ''}</head><body><div id="root"></div>
   try{
     ${appJs.replace(/<\/script/gi, '<\\/script')}
   }catch(e){
-    document.body.innerHTML = '<pre style="padding:20px;color:#f87171">Chyba runtime: ' + String(e && e.message || e) + '</pre>';
+    var pre = document.createElement('pre');
+    pre.style.cssText = 'padding:20px;color:#f87171';
+    pre.textContent = 'Chyba runtime: ' + String(e && e.message || e);
+    document.body.replaceChildren(pre);
     console.error(e);
     window.parent.postMessage({ type:'forge-sandbox-error', message:String(e && e.message || e) }, '*');
   }
