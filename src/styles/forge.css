@@ -1212,6 +1212,21 @@ button[aria-busy="true"]{cursor:progress}
     height: 32px !important;
     padding: 0 8px !important;
   }
+  .topbar #shareInstantBtn {
+    position: relative;
+    width: 44px;
+    height: 32px;
+    padding: 0;
+    justify-content: center;
+    flex-shrink: 0;
+    overflow: visible;
+  }
+  /* Vzhľad ako susedné tlačidlá, dotyková plocha 44 × 44 px. */
+  .topbar #shareInstantBtn::after {
+    content: '';
+    position: absolute;
+    inset: -7px -1px;
+  }
   
   /* Sidebar ako mobilný slide-out drawer (Image 2 6-dots) */
   .sidebar-backdrop {
@@ -1925,20 +1940,20 @@ button[aria-busy="true"]{cursor:progress}
 }
 
 /* ==========================================================================
-   1-Click Instant Shareable Link (Verejný náhľad pre klientov)
+   Zdieľanie appky cez verejný odkaz a QR kód
    ========================================================================== */
 
 .share-instant-btn {
-  color: #38bdf8 !important;
-  border: 1px solid rgba(56, 189, 248, 0.35) !important;
-  background: rgba(56, 189, 248, 0.08) !important;
+  color: var(--accent-text) !important;
+  border: 1px solid rgba(74, 222, 128, 0.35) !important;
+  background: rgba(74, 222, 128, 0.08) !important;
   transition: all 0.15s ease !important;
 }
 
 .share-instant-btn:hover {
-  background: rgba(56, 189, 248, 0.18) !important;
-  color: #7dd3fc !important;
-  box-shadow: 0 0 12px rgba(56, 189, 248, 0.25);
+  background: rgba(74, 222, 128, 0.18) !important;
+  color: var(--accent-text) !important;
+  box-shadow: 0 0 12px rgba(74, 222, 128, 0.25);
 }
 
 .share-modal-backdrop {
@@ -1967,7 +1982,7 @@ button[aria-busy="true"]{cursor:progress}
   max-width: 500px;
   width: 100%;
   padding: 24px;
-  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.8), 0 0 30px rgba(56, 189, 248, 0.12);
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.8), 0 0 30px rgba(74, 222, 128, 0.12);
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -1990,11 +2005,12 @@ button[aria-busy="true"]{cursor:progress}
 
 .sm-icon {
   font-size: 20px;
-  background: rgba(56, 189, 248, 0.12);
-  border: 1px solid rgba(56, 189, 248, 0.3);
-  padding: 6px;
+  background: rgba(74, 222, 128, 0.12);
+  border: 1px solid rgba(74, 222, 128, 0.3);
+  padding: 8px;
   border-radius: 10px;
-  line-height: 1;
+  line-height: 0;
+  color: var(--accent-text);
 }
 
 .sm-header h3 {
@@ -2081,20 +2097,20 @@ button[aria-busy="true"]{cursor:progress}
   padding: 9px 12px;
   font-size: 12.5px;
   font-family: var(--mono, monospace);
-  color: #38bdf8;
+  color: var(--accent-text);
   outline: none;
   transition: border-color 0.15s;
 }
 
 .sm-url-input:focus {
-  border-color: #38bdf8;
-  box-shadow: 0 0 0 1px #38bdf8;
+  border-color: var(--accent-text);
+  box-shadow: 0 0 0 1px var(--accent-text);
 }
 
 .sm-copy-btn {
-  background: #38bdf8;
+  background: var(--accent);
   border: none;
-  color: #090a0f;
+  color: var(--text-on-accent);
   font-weight: 700;
   font-size: 12.5px;
   padding: 9px 16px;
@@ -2105,8 +2121,8 @@ button[aria-busy="true"]{cursor:progress}
 }
 
 .sm-copy-btn:hover {
-  background: #7dd3fc;
-  box-shadow: 0 2px 12px rgba(56, 189, 248, 0.35);
+  background: var(--accent-hover);
+  box-shadow: 0 2px 12px rgba(74, 222, 128, 0.35);
 }
 
 .sm-copy-btn.copied {
@@ -2151,7 +2167,7 @@ button[aria-busy="true"]{cursor:progress}
   align-items: center;
   gap: 4px;
   margin-top: 4px;
-  color: #38bdf8;
+  color: var(--accent-text);
   font-size: 12px;
   font-weight: 600;
   text-decoration: none;
@@ -2159,7 +2175,7 @@ button[aria-busy="true"]{cursor:progress}
 }
 
 .sm-open-link:hover {
-  color: #7dd3fc;
+  color: var(--accent-text);
   text-decoration: underline;
 }
 

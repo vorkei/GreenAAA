@@ -27,7 +27,7 @@ import { getGitHubConnection, startGitHubConnect, disconnectGitHub as svcDisconn
 import type { Blueprint } from '../templates/types';
 import type { InspectedElement } from '../features/workspace/inspectorBridge';
 import type { RuntimeCrashPayload } from '../features/workspace/runtimeBoundary';
-import { createInstantShare, revokeInstantShare } from '../services/share/shareService';
+import { createInstantShare, revokeInstantShare, shareErrorMessage } from '../services/share/shareService';
 
 export interface PlanStep { label: string; state: 'pending' | 'running' | 'done' }
 export interface Message {
@@ -511,15 +511,14 @@ export const useStore = create<AppState>((set, get) => ({
         });
         try {
           await navigator.clipboard?.writeText(res.shareUrl);
-          get().toast('Link pre klienta bol skopírovaný do schránky! 🚀', 'ok');
+          get().toast('Odkaz je skopírovaný.', 'ok');
         } catch {
-          get().toast('Verejný link bol vygenerovaný!', 'ok');
+          get().toast('Odkaz je vytvorený.', 'ok');
         }
         return res.shareUrl;
       }
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Chyba servera';
-      get().toast('Nepodarilo sa vytvoriť odkaz: ' + msg, 'err');
+      get().toast(shareErrorMessage(err), 'err');
     }
     return null;
   },

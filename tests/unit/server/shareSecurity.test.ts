@@ -10,7 +10,8 @@ import { applyMigrations } from '../../../server/db/migrate';
 import { registerProjectByteLength } from '../../helpers/projectMemoryDb';
 import { makeAuthMiddleware } from '../../../server/auth/middleware';
 import { signToken } from '../../../server/auth/tokens';
-import { deleteExpiredShares, shareRouter } from '../../../server/share/routes';
+import { deleteExpiredShares, shareRouter, startShareCleanup } from '../../../server/share/routes';
+import { eraseAccount } from '../../../server/auth/accountErasure';
 
 const secret = 'share-security-test-secret-0123456789012345';
 const csrf = 'share-csrf-token';
@@ -156,6 +157,51 @@ describe('P0 share router hardening', () => {
     expect((await app.request(`/p/${shareId}`)).status).toBe(404);
     const api = await app.request(`/api/share/${shareId}`, { headers: { Cookie: `lov_token=${aliceToken}; lov_csrf=${csrf}` } });
     expect(api.status).toBe(404);
+  });
+
+  it('odkaz platí 30 dní, nová verzia platnosť obnoví a po vypršaní sa zmaže aj obsah', async () => {
+    const day = 86_400_000, now = new Date();
+    const app = new Hono();
+    app.use('/api/*', makeAuthMiddleware(secret, undefined, undefined, db));
+    let clock = now;
+    app.route('/', shareRouter(db, () => true, { enabled: true, now: () => clock }));
+    const expiry = async () => new Date((await db.query('SELECT expires_at FROM public_instant_shares')).rows[0].expires_at).getTime();
+    const { shareId } = await (await createShare(app, aliceToken, { projectId: 'proj-ttl', html: '<p>v1</p>' })).json();
+    expect(await expiry()).toBe(now.getTime() + 30 * day);
+    clock = new Date(now.getTime() + 10 * day);
+    expect((await (await createShare(app, aliceToken, { projectId: 'proj-ttl', html: '<p>v2</p>' })).json()).shareId).toBe(shareId);
+    expect(await expiry()).toBe(now.getTime() + 40 * day);
+
+    await db.query('UPDATE public_instant_shares SET expires_at=$1', [new Date(Date.now() - 1000).toISOString()]);
+    const stop = startShareCleanup(db);
+    try { await vi.waitFor(async () => expect((await db.query('SELECT html FROM public_instant_shares')).rows).toEqual([])); } finally { stop(); }
+  });
+
+  it('výmaz účtu zmaže jeho odkazy, cudzí odkaz zostane', async () => {
+    const app = buildApp();
+    const own = await (await createShare(app, aliceToken, { projectId: 'p', html: '<p>alice</p>' })).json();
+    const other = await (await createShare(app, bobToken, { projectId: 'p', html: '<p>bob</p>' })).json();
+    const requestId = '11111111-1111-4111-8111-111111111111';
+    await db.query('INSERT INTO account_closure_requests(user_id,request_id,requested_at,eligible_at) VALUES($1,$2,$3,$4)',
+      ['alice', requestId, '2026-01-01T00:00:00Z', '2026-01-31T00:00:00Z']);
+    expect((await eraseAccount(db, { userId: 'alice', requestId }, { apply: true })).state).toBe('erased');
+    expect((await app.request(`/p/${own.shareId}`)).status).toBe(404);
+    expect((await app.request(`/p/${other.shareId}`)).status).toBe(200);
+    expect((await db.query('SELECT owner_id FROM public_instant_shares')).rows).toEqual([{ owner_id: 'bob' }]);
+  });
+
+  it('bez CSRF sa odkaz nezmení ani nezruší', async () => {
+    const app = buildApp();
+    const { shareId } = await (await createShare(app, aliceToken, { projectId: 'p', html: '<p>x</p>' })).json();
+    const res = await app.request(`/api/share/${shareId}/revoke`, { method: 'POST', headers: { Cookie: `lov_token=${aliceToken}; lov_csrf=${csrf}` } });
+    expect(res.status).toBe(403);
+    expect((await app.request(`/p/${shareId}`)).status).toBe(200);
+  });
+
+  it('3 MB HTML prejde, väčšie server odmietne s 413', async () => {
+    const app = buildApp();
+    expect((await createShare(app, aliceToken, { projectId: 'max', html: 'a'.repeat(3_000_000) })).status).toBe(200);
+    expect((await createShare(app, aliceToken, { projectId: 'over', html: 'a'.repeat(3_000_001) })).status).toBe(413);
   });
 
   it('legacy riadok bez owner_id a expires_at sa nevráti', async () => {
