@@ -43,19 +43,23 @@ export function currentTab(): string | null {
 }
 
 /* Without Web Locks a duplicated tab cannot be told from a reloaded one. Each page then gets its own
-   identity and remembers which page stood in this tab before it. */
+   identity and remembers the pages that stood in this tab before it. */
 const PAGE = 'vorkei:page';
-let page: { own: string; previous: string | null } | undefined;
+let page: string[] | undefined;
 function currentPage() {
   if (page) return page;
-  page = { own: newId(), previous: null };
-  try { page.previous = sessionStorage.getItem(PAGE); sessionStorage.setItem(PAGE, page.own); } catch { /* Storage may be disabled. */ }
+  page = [newId()];
+  try {
+    const before: unknown = JSON.parse(sessionStorage.getItem(PAGE) ?? '[]');
+    if (Array.isArray(before)) page.push(...before.filter(id => typeof id === 'string').slice(0, 49));
+    sessionStorage.setItem(PAGE, JSON.stringify(page));
+  } catch { /* Storage may be disabled. */ }
   return page;
 }
 /** Who writes the backups of this page. */
-export const writerId = () => (locks() ? currentTab() : currentPage().own);
-/** Writers whose text belongs on this page: the tab itself or, without Web Locks, also the page it replaced. */
-export const ownWriters = () => (locks() ? [currentTab()] : [currentPage().own, currentPage().previous]).filter(id => id !== null);
+export const writerId = () => (locks() ? currentTab() : currentPage()[0]);
+/** Writers whose text belongs on this page: the tab itself or, without Web Locks, also the pages it replaced. */
+export const ownWriters = () => (locks() ? [currentTab()] : currentPage()).filter(id => id !== null);
 export const knowsLiveTabs = () => !!locks();
 
 export async function liveTabs(): Promise<Set<string>> {

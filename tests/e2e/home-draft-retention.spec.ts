@@ -71,7 +71,8 @@ for (const action of ['zahodí', 'obnoví a prepíše'] as const) {
   });
 }
 
-test('karta s uloženým projektom svoj text aspoň ponúkne, aj keď ho druhá obnovila a prepísala', async ({ page, context }) => {
+for (const old of [false, true]) test('karta s uloženým projektom svoj text ponúka, kým o ňom nerozhodneš' + (old ? ', prehliadač bez detekcie kariet' : ''), async ({ page, context }) => {
+  if (old) await oldBrowser(context);
   await login(context, 'keep-project');
   await open(page);
   await page.evaluate(async () => {
@@ -88,8 +89,10 @@ test('karta s uloženým projektom svoj text aspoň ponúkne, aj keď ho druhá 
   await expect(offer(second)).toBeVisible({ timeout: 20_000 });
   await click(second, 'Obnoviť');
   await write(second, 'celkom-iny');
-  await page.reload();
-  await expect(offer(page)).toBeVisible();
+  for (let reload = 0; reload < 3; reload++) {
+    await page.reload();
+    await expect(offer(page)).toBeVisible();
+  }
   await click(page, 'Obnoviť');
   await expect(input(page)).toHaveValue('verzia-dva');
 });
