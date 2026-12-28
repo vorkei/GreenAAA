@@ -356,6 +356,42 @@ export function workerCostContract(connect: () => Promise<{ db: DbLike; close: (
       expect(during).toMatchObject([{ status: 'running' }]);
     }, 20_000);
 
+    it('a chat that begins while the server is still recovering is not swept as abandoned', async () => {
+      let clock = new Date('2026-11-06T12:00:00Z');
+      const clocked = new PostgresAiUsageStore(db, () => clock, policy);
+      const recover = jobs.recoverInterrupted.bind(jobs);
+      const id = randomUUID();
+      vi.spyOn(jobs, 'recoverInterrupted').mockImplementation(async max => {
+        /* A chat starts, the owner cancels it, and the provider is still answering while recovery runs. */
+        await jobs.create({ id, ownerId: 'alice', idempotencyKey: 'chat-race' });
+        clock = new Date(clock.getTime() + 1000);
+        await clocked.begin({ userId: 'alice', id, kind: 'generation' });
+        await jobs.finish(id, 'cancelled', 'cancelled by owner');
+        clock = new Date(clock.getTime() + 1000);
+        return recover(max);
+      });
+      const restarted = worker(undefined, { usage: clocked, now: () => clock });
+      await restarted.start();
+      restarted.stop();
+      expect(await runs()).toMatchObject([{ id, status: 'running' }]);
+    }, 20_000);
+
+    it('a job whose success was committed but not confirmed keeps its record succeeded', async () => {
+      const id = await enqueue();
+      const complete = jobs.completeSucceeded.bind(jobs);
+      let lost = false;
+      vi.spyOn(jobs, 'completeSucceeded').mockImplementation(async (jobId, result) => {
+        const outcome = await complete(jobId, result);
+        if (!lost) { lost = true; throw new Error('synthetic: confirmation lost'); }
+        return outcome;
+      });
+      await worker().drain();
+      expect(lost).toBe(true);
+      expect((await jobs.get('alice', id))!.state).toBe('succeeded');
+      expect(await runs()).toMatchObject([{ id, status: 'succeeded' }]);
+      expect(await credits()).toEqual({ used: 1, debits: 1 });
+    }, 20_000);
+
     it('the server connects the worker to the cost record', async () => {
       const id = await enqueue();
       createApp({}, pricedProvider(), { sandbox: passSandbox, rateLimit: () => true, jobs, resilience: { sleep: async () => {} },

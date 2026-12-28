@@ -27,6 +27,8 @@ import { selectIntentPrompt } from './intentPolicy';
 
 export interface AgentWorkerOptions {
   store: DurableAgentJobStore;
+  /** Clock of this server incarnation; the default is the real time. */
+  now?: () => Date;
   providers: ProviderRegistry;
   /** false -> jobs fail with `ai_disabled` before any provider call. */
   aiAllowed?: () => boolean;
@@ -90,8 +92,9 @@ export class AgentWorker {
 
   /** Recover interrupted jobs, then poll. The timer is unref'd so it never keeps the process alive. */
   async start() {
+    // Taken before recovery: a run that begins while recovery is still running belongs to this server.
+    this.startedAt = this.o.now?.() ?? new Date();
     await this.o.store.recoverInterrupted(this.maxAttempts);
-    this.startedAt = new Date();
     this.unclosed = true;
     await this.closeRecords();
     this.timer = setInterval(() => { void this.tick().catch(() => {}); }, this.o.pollMs ?? 1000);
@@ -247,7 +250,8 @@ export class AgentWorker {
         for (let attempt = 1; ; attempt++) {
           try {
             const { transitioned } = await store.completeSucceeded(id, { resultPatch, tokensUsed: counter.tokens() });
-            outcome = transitioned ? 'succeeded' : 'cancelled';
+            // A retry after a lost confirmation finds the job already succeeded: that is this run's success, debited once.
+            outcome = transitioned || (await store.get(job.ownerId, id))?.state === 'succeeded' ? 'succeeded' : 'cancelled';
             return;
           }
           catch (error) { if (attempt >= 3) throw error; }
