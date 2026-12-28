@@ -518,6 +518,10 @@ export function createApp(
     if (!admission.ok) return c.json({ error: 'BUDGET_EXCEEDED', reason: admission.reason }, 429);
     const runId = randomUUID();
     const run = { userId: authUser?.id ?? '', id: runId, kind: 'generation' as const };
+    // Registered before the job row exists, so a cancel that finds the row also finds the live run.
+    const abortController = new AbortController();
+    const unregister = () => { if (durable) agentRunAbort.delete(runId); };
+    if (durable) agentRunAbort.set(runId, abortController);
     let providerUpdate: (event: ProviderUpdate) => void = () => {};
     const meter = createProviderRun(route,usageStore,run,{...opts?.resilience,onUpdate:event=>providerUpdate(event)});
     let jobActive = false;
@@ -525,8 +529,9 @@ export function createApp(
       let created: Awaited<ReturnType<AgentJobStore['create']>>;
       // TIC TAC P2: a throwing create must give the budget slot back, otherwise it leaks forever.
       try { created = await jobStore!.create({ id: runId, ownerId: authUser!.id, idempotencyKey: idempotencyKey! }); }
-      catch { admission.discard(); return c.json({ error: 'job_create_failed' }, 503); }
+      catch { unregister(); admission.discard(); return c.json({ error: 'job_create_failed' }, 503); }
       if (!created) {
+        unregister();
         // TIC TAC P2: after discard the request must end here. It used to fall through and run a
         // paid generation with no job row and no budget slot.
         admission.discard();
@@ -537,16 +542,20 @@ export function createApp(
       }
       jobActive = true;
     }
-    // Registered before the credit is taken, so a cancel during admission already stops the run.
-    const abortController = new AbortController();
-    if (jobActive) agentRunAbort.set(runId, abortController);
+    // Cancelled before the credit is taken: nothing is charged and no provider call is made.
+    if (abortController.signal.aborted) {
+      unregister();
+      await jobStore!.finish(runId, 'cancelled', 'cancelled by owner').catch(() => {});
+      admission.discard();
+      return c.json({ error: 'request_cancelled' }, 400);
+    }
     let generationUnitCharged = false;
     try {
       if (opts?.auth && authUser) await consumeGenerationQuota(opts.auth.quota, authUser.id, () => usageStore!.admit(run, opts.auth!.quota));
       generationUnitCharged = Boolean(opts?.auth && authUser);
     } catch (error) {
       if (jobActive) await jobStore!.finish(runId, 'failed', 'quota_admission_failed').catch(() => {});
-      if (jobActive) agentRunAbort.delete(runId);
+      unregister();
       admission.discard();
       if (error instanceof QuotaAdmissionError) return c.json({ error: error.code, message: error.message, ...(error.quota && authUser ? { quota: error.quota, userId: authUser.id } : {}) }, error.status);
       return c.json({ error: 'quota_unavailable' }, 503);

@@ -11,7 +11,7 @@ import { PLAN_UPGRADE_REQUIRED, PlanUpgradeRequiredError, referencesPremiumModel
 import { ProviderError } from '../providers/errors';
 import type { ResilienceOptions } from '../providers/resilience';
 import type { QuotaStore } from '../security/quotaStore';
-import type { AiUsageStore, RunStatus } from '../usage/store';
+import type { AiUsageStore, RunInput, RunStatus } from '../usage/store';
 import { redactSecrets } from '../security/secrets';
 import { selectIntentPrompt } from './intentPolicy';
 
@@ -81,12 +81,17 @@ export class AgentWorker {
   private busy = false;
   /** A cost record may still be open for a job that is not running. Kept until the closing write succeeds. */
   private unclosed = false;
+  /** When this server started: only records of earlier server incarnations can be swept as abandoned. */
+  private startedAt: Date | null = null;
+  /** Runs of this process whose closing write failed; each is retried on its own, never by a global sweep. */
+  private openRuns = new Map<string, RunInput>();
   private readonly maxAttempts: number;
   constructor(private readonly o: AgentWorkerOptions) { this.maxAttempts = o.maxAttempts ?? 2; }
 
   /** Recover interrupted jobs, then poll. The timer is unref'd so it never keeps the process alive. */
   async start() {
     await this.o.store.recoverInterrupted(this.maxAttempts);
+    this.startedAt = new Date();
     this.unclosed = true;
     await this.closeRecords();
     this.timer = setInterval(() => { void this.tick().catch(() => {}); }, this.o.pollMs ?? 1000);
@@ -95,8 +100,14 @@ export class AgentWorker {
   }
   /** An open record blocks account erasure, so a failed write is retried on every tick. */
   private async closeRecords() {
-    if (!this.unclosed) return;
-    try { await this.o.usage?.closeAbandonedJobs(); this.unclosed = false; } catch { /* next tick */ }
+    if (!this.unclosed || !this.startedAt) return;
+    try { await this.o.usage?.closeAbandonedJobs(this.startedAt); this.unclosed = false; } catch { /* next tick */ }
+  }
+  /** Retries the closing write of this process's own runs only. */
+  private async retryOpenRuns() {
+    for (const [id, run] of [...this.openRuns]) {
+      try { await this.o.usage?.finishRun(run, 'incomplete'); this.openRuns.delete(id); } catch { /* next tick */ }
+    }
   }
   stop() { if (this.timer) clearInterval(this.timer); this.timer = undefined; }
 
@@ -114,10 +125,14 @@ export class AgentWorker {
     let admission: ReturnType<NonNullable<AgentWorkerOptions['admit']>> | null = null;
     try {
       await this.closeRecords();
+      await this.retryOpenRuns();
       if (this.o.admit) { admission = this.o.admit(); if (!admission.ok) return false; }
       const job = await this.o.store.claimNext();
       if (!job) { if (admission?.ok) admission.discard(); admission = null; return false; }
-      try { await this.run(job); } finally { if (admission?.ok) admission.release(); admission = null; }
+      // Registered before the run starts, so a cancel from here on reaches the run.
+      const abort = new AbortController();
+      agentRunAbort.set(job.id, abort);
+      try { await this.run(job, abort); } finally { agentRunAbort.delete(job.id); if (admission?.ok) admission.release(); admission = null; }
       return true;
     } finally {
       if (admission?.ok) admission.discard();
@@ -133,7 +148,7 @@ export class AgentWorker {
     try { return (await this.o.planFor(ownerId)) === 'pro' ? 'pro' : 'free'; } catch { return 'free'; }
   }
 
-  private async run(job: AgentJobRecord) {
+  private async run(job: AgentJobRecord, abort: AbortController) {
     const { store } = this.o;
     const id = job.id;
     const failed = (code: string, message: string, retriable: boolean) => store.fail(id, payload(code, message, retriable)).then(() => undefined);
@@ -174,12 +189,11 @@ export class AgentWorker {
     const intentPromptVersion = this.o.intentPolicyFile && input.request.mode === 'auto'
       ? await selectIntentPrompt(this.o.intentPolicyFile, job.ownerId) : undefined;
     const run = { userId: job.ownerId, id, kind: 'generation' as const };
+    if (abort.signal.aborted) { await store.finish(id, 'cancelled', 'cancelled'); return; }
     // Like the chat path: without a cost record there is no paid call.
     try { await this.o.usage?.begin(run); }
     catch { return failed('quota_unavailable', 'AI usage could not be recorded.', true); }
     let outcome: RunStatus = 'failed';
-    const abort = new AbortController();
-    agentRunAbort.set(id, abort);
     const timeout = setTimeout(() => abort.abort(new ProviderError('timeout')), this.o.requestTimeoutMs ?? 300_000);
     const pending: AgentEvent[] = [];
     let terminal: AgentEvent | null = null;
@@ -244,9 +258,8 @@ export class AgentWorker {
       return await failed('worker_error', thrown instanceof Error ? thrown.message : 'The run ended without a result.', true);
     } finally {
       clearTimeout(timeout);
-      agentRunAbort.delete(id);
       // The job result is already stored. A call without a known end leaves the record 'incomplete'.
-      await meter.finish(outcome).catch(() => meter.finish('incomplete')).catch(() => { this.unclosed = true; });
+      await meter.finish(outcome).catch(() => meter.finish('incomplete')).catch(() => { this.openRuns.set(id, run); });
     }
   }
 }

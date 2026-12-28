@@ -12,12 +12,16 @@ import { PostgresQuotaStore } from '../../server/security/quotaStore';
 import { aiCostReport } from '../../server/usage/costReport';
 import { parsePricePolicy } from '../../server/usage/pricing';
 import { PostgresAiUsageStore } from '../../server/usage/store';
+import { agentRunAbort } from '../../server/agent/abortRegistry';
 import { passSandbox } from './passSandbox';
 import { passingBuild } from './passingBuild';
 
 const policy = parsePricePolicy(JSON.stringify({ schemaVersion: 1, version: 'synthetic-v1', currency: 'USD', basis: 'uncached-text-tokens',
   rates: [{ provider: 'mistral', model: 'actual-2026', validFrom: '2026-11-01T00:00:00Z', validUntil: '2026-12-01T00:00:00Z', inputUsdPerMillion: '2', outputUsdPerMillion: '6' }] }));
 const now = () => new Date('2026-11-06T12:00:00Z');
+/* Runs of this suite start at now(); a server that started earlier never owns them, one that restarted later does. */
+const serverStarted = () => new Date(now().getTime() - 1000);
+const afterRestart = () => new Date(now().getTime() + 1000);
 
 /** Every call reports 1000 input and 100 output tokens, which the policy above prices at 0.0026 USD. */
 function pricedProvider(): AIProvider {
@@ -97,7 +101,7 @@ export function workerCostContract(connect: () => Promise<{ db: DbLike; close: (
       await usage.begin(run);
       await usage.startCall(run, 'mistral', 'alias'); // the server stops here
       expect(await jobs.recoverInterrupted(2)).toEqual({ requeued: 1, failed: 0 });
-      await usage.closeAbandonedJobs();
+      await usage.closeAbandonedJobs(afterRestart());
       expect(await runs()).toMatchObject([{ id, status: 'incomplete' }]);
       await worker().drain();
       expect((await jobs.get('alice', id))!.state).toBe('succeeded');
@@ -203,7 +207,7 @@ export function workerCostContract(connect: () => Promise<{ db: DbLike; close: (
       let outage = true, closed = () => {};
       const sweep = new Promise<void>(resolve => { closed = resolve; });
       const close = usage.closeAbandonedJobs.bind(usage), markRunning = jobs.markRunning.bind(jobs);
-      vi.spyOn(usage, 'closeAbandonedJobs').mockImplementation(async () => { if (outage) throw new Error('synthetic'); await close(); closed(); });
+      vi.spyOn(usage, 'closeAbandonedJobs').mockImplementation(async startedBefore => { if (outage) throw new Error('synthetic'); await close(startedBefore); closed(); });
       const recover = async () => { outage = false; await sweep; };
       vi.spyOn(jobs, 'markRunning').mockImplementation(async id => {
         if (how === 'markRunning fails') throw new Error('synthetic');
@@ -244,7 +248,7 @@ export function workerCostContract(connect: () => Promise<{ db: DbLike; close: (
         const [job] = await jobs.list('alice', 1);
         const response = await app.request(new Request(`http://localhost/api/agent/jobs/${job!.id}/cancel`, { method: 'POST', headers }));
         expect(response.status).toBe(200);
-        await usage.closeAbandonedJobs();
+        await usage.closeAbandonedJobs(serverStarted());
         during = await runs();
       };
       const complete = provider.complete.bind(provider), stream = provider.stream.bind(provider);
@@ -291,6 +295,65 @@ export function workerCostContract(connect: () => Promise<{ db: DbLike; close: (
       expect(cancelled).toBe(true);
       expect(providerCalls).toBe(0);
       expect((await jobs.list('alice', 1))[0]!.state).toBe('cancelled');
+    }, 20_000);
+
+    it('a chat cancelled right after its job row is created never reaches the provider or takes a credit', async () => {
+      const provider = pricedProvider(), secret = 'worker-cost-test-secret-0123456789012345678';
+      const token = await signToken({ sub: 'alice', email: 'alice@example.test', plan: 'free' }, secret);
+      const headers = { Cookie: `lov_token=${token}; lov_csrf=t`, 'X-CSRF-Token': 't' };
+      let providerCalls = 0, cancelled = false;
+      const complete = provider.complete.bind(provider), stream = provider.stream.bind(provider);
+      provider.complete = async (messages, opts) => { providerCalls++; return complete(messages, opts); };
+      provider.stream = async function* (messages, opts) { providerCalls++; yield* stream(messages, opts); };
+      const create = jobs.create.bind(jobs);
+      vi.spyOn(jobs, 'create').mockImplementation(async job => {
+        const row = await create(job);
+        if (!cancelled) {
+          cancelled = true;
+          const response = await app.request(new Request(`http://localhost/api/agent/jobs/${row!.id}/cancel`, { method: 'POST', headers }));
+          expect(response.status).toBe(200);
+        }
+        return row;
+      });
+      const app = createApp({}, provider, { sandbox: passSandbox, rateLimit: () => true, jobs, resilience: { sleep: async () => {} },
+        auth: { db, jwtSecret: secret, quota, usage }, agentJobs: { workerEnabled: false } });
+      const response = await app.request(new Request('http://localhost/api/agent/generate', { method: 'POST',
+        headers: { ...headers, 'Content-Type': 'application/json', 'Idempotency-Key': 'chat-cancel-3' },
+        body: JSON.stringify({ projectId: 'p', prompt: 'Build a small dashboard', mode: 'create' }) }));
+      await response.text();
+      expect(cancelled).toBe(true);
+      expect(providerCalls).toBe(0);
+      expect(await credits()).toEqual({ used: 0, debits: 0 });
+      expect((await jobs.list('alice', 1))[0]!.state).toBe('cancelled');
+    }, 20_000);
+
+    it('a cleanup that runs after the owner cancelled does not close the record of a call still in progress', async () => {
+      const provider = pricedProvider(), secret = 'worker-cost-test-secret-0123456789012345678';
+      const token = await signToken({ sub: 'alice', email: 'alice@example.test', plan: 'free' }, secret);
+      const headers = { Cookie: `lov_token=${token}; lov_csrf=t`, 'X-CSRF-Token': 't' };
+      let during: { status: string }[] | null = null, cancelled = false;
+      /* The cleanup runs later, after the owner cancelled and the registry no longer holds the run. */
+      const cancelAndSweep = async () => {
+        if (cancelled) return;
+        cancelled = true;
+        const [job] = await jobs.list('alice', 1);
+        const response = await app.request(new Request(`http://localhost/api/agent/jobs/${job!.id}/cancel`, { method: 'POST', headers }));
+        expect(response.status).toBe(200);
+        agentRunAbort.clear();
+        await usage.closeAbandonedJobs(serverStarted());
+        during = await runs();
+      };
+      const complete = provider.complete.bind(provider), stream = provider.stream.bind(provider);
+      provider.complete = async (messages, opts) => { await cancelAndSweep(); return complete(messages, opts); };
+      provider.stream = async function* (messages, opts) { await cancelAndSweep(); yield* stream(messages, opts); };
+      const app = createApp({}, provider, { sandbox: passSandbox, rateLimit: () => true, jobs, resilience: { sleep: async () => {} },
+        auth: { db, jwtSecret: secret, quota, usage }, agentJobs: { workerEnabled: false } });
+      const response = await app.request(new Request('http://localhost/api/agent/generate', { method: 'POST',
+        headers: { ...headers, 'Content-Type': 'application/json', 'Idempotency-Key': 'chat-cancel-4' },
+        body: JSON.stringify({ projectId: 'p', prompt: 'Build a small dashboard', mode: 'create' }) }));
+      await response.text();
+      expect(cancelled).toBe(true);
+      expect(during).toMatchObject([{ status: 'running' }]);
     }, 20_000);
 
     it('the server connects the worker to the cost record', async () => {
