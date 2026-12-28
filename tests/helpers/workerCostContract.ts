@@ -235,7 +235,7 @@ export function workerCostContract(connect: () => Promise<{ db: DbLike; close: (
       const provider = pricedProvider(), secret = 'worker-cost-test-secret-0123456789012345678';
       const token = await signToken({ sub: 'alice', email: 'alice@example.test', plan: 'free' }, secret);
       const headers = { Cookie: `lov_token=${token}; lov_csrf=t`, 'X-CSRF-Token': 't' };
-      let app!: ReturnType<typeof createApp>, during: { status: string }[] | null = null;
+      let during: { status: string }[] | null = null;
       let cancelled = false;
       /* The owner cancels while the provider is still answering, then the cost record is swept. */
       const cancelOnce = async () => {
@@ -250,7 +250,7 @@ export function workerCostContract(connect: () => Promise<{ db: DbLike; close: (
       const complete = provider.complete.bind(provider), stream = provider.stream.bind(provider);
       provider.complete = async (messages, opts) => { await cancelOnce(); return complete(messages, opts); };
       provider.stream = async function* (messages, opts) { await cancelOnce(); yield* stream(messages, opts); };
-      app = createApp({}, provider, { sandbox: passSandbox, rateLimit: () => true, jobs, resilience: { sleep: async () => {} },
+      const app = createApp({}, provider, { sandbox: passSandbox, rateLimit: () => true, jobs, resilience: { sleep: async () => {} },
         auth: { db, jwtSecret: secret, quota, usage }, agentJobs: { workerEnabled: false } });
       const response = await app.request(new Request('http://localhost/api/agent/generate', { method: 'POST',
         headers: { ...headers, 'Content-Type': 'application/json', 'Idempotency-Key': 'chat-cancel-1' },
