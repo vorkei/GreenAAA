@@ -1538,6 +1538,25 @@ button[aria-busy="true"]{cursor:progress}
 .diff-action:hover{background:var(--accent-soft);border-color:var(--accent-text)}
 .diff-action:focus-visible{outline:2px solid var(--accent-text);outline-offset:2px}
 
+/* ---- Úvodná obrazovka: Vytvoriť s textom (mobil má iba ikonu) ---- */
+@media (min-width:768px){
+  #homeSend{width:auto;height:42px;padding:0 18px;gap:9px;border-radius:12px;font-size:14px;font-weight:600;white-space:nowrap}
+  #homeSend .hide-mobile-text{display:inline!important}
+  #homeSend svg{flex-shrink:0}
+  #homeSend:disabled{border:1px solid var(--border-control)}
+  .hp-speedometer-badge{height:32px;padding:0 12px;white-space:nowrap}
+}
+
+/* Zvýraznenie patrí celému poľu, nie rámiku natesno pri texte. */
+@supports selector(:has(*)){
+  .carbon-composer-inner #homeInput:focus-visible{outline:none}
+  .carbon-composer-inner:has(#homeInput:focus-visible){outline:2px solid var(--focus-ring);outline-offset:-2px}
+}
+@media (min-width:768px){
+  .workspace-sidebar{padding:12px 8px;box-sizing:border-box}
+}
+.projects-empty .panel-link{margin:0 auto}
+
 /* Verified account billing: compact card in the existing project dialog. */
 .billing-card { min-width: 0; overflow-wrap: anywhere; }
 .billing-card-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
@@ -2460,22 +2479,3 @@ button[aria-busy="true"]{cursor:progress}
   .canvas-tabs .ct-tabs { flex-shrink:0; max-width:100%; }
   .canvas-tabs .ct-tab { padding-inline:8px; }
 }
-
-/* ---- Úvodná obrazovka: Vytvoriť s textom (mobil má iba ikonu) ---- */
-@media (min-width:768px){
-  #homeSend{width:auto;height:42px;padding:0 18px;gap:9px;border-radius:12px;font-size:14px;font-weight:600;white-space:nowrap}
-  #homeSend .hide-mobile-text{display:inline!important}
-  #homeSend svg{flex-shrink:0}
-  #homeSend:disabled{border:1px solid var(--border-control)}
-  .hp-speedometer-badge{height:32px;padding:0 12px;white-space:nowrap}
-}
-
-/* Zvýraznenie patrí celému poľu, nie rámiku natesno pri texte. */
-@supports selector(:has(*)){
-  .carbon-composer-inner #homeInput:focus-visible{outline:none}
-  .carbon-composer-inner:has(#homeInput:focus-visible){outline:2px solid var(--focus-ring);outline-offset:-2px}
-}
-@media (min-width:768px){
-  .workspace-sidebar{padding:12px 8px;box-sizing:border-box}
-}
-.projects-empty .panel-link{margin:0 auto}
