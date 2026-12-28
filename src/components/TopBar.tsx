@@ -1,7 +1,9 @@
 import { useOnline } from '../services/useOnline';
 import { AiModelMenu } from './AiModelMenu';
 import { ConnectionPanel } from './ConnectionPanel';
-import { useRef, useEffect } from 'react';
+import { AccountActions, AccountMenu } from './AccountMenu';
+import { AccountContext } from './accountContext';
+import { useContext, useRef, useEffect } from 'react';
 import { useStore } from '../stores/useAppStore';
 import type { QuotaInfo } from '../services/auth';
 
@@ -10,6 +12,7 @@ import type { QuotaInfo } from '../services/auth';
 
 export function TopBar({ onOpenProjects, quota }: { onOpenProjects?: () => void; quota?: QuotaInfo } = {}) {
   const st = useStore();
+  const account = useContext(AccountContext);
   const confirmReload = useRef<HTMLDialogElement>(null);
   const titleRef = useRef<HTMLInputElement>(null);
 
@@ -165,9 +168,10 @@ export function TopBar({ onOpenProjects, quota }: { onOpenProjects?: () => void;
             <div className="set-row">Auto-save <div className="switch on"></div></div>
             <div className="set-row">Skeleton pri generovaní <div className="switch on"></div></div>
             {st.settingsOpen && <ConnectionPanel />}
+            {st.settingsOpen && account && <section className="settings-account" aria-label="Účet"><h4>Účet</h4><AccountActions account={account} /></section>}
           </div>
         </div>
-        <div className="avatar-chip hide-m">YH</div>
+        <AccountMenu />
       </div>
     </header>
         <div className={'save-indicator' + (expanded ? ' expanded' : '')}>

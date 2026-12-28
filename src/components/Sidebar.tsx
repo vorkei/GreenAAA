@@ -1,9 +1,12 @@
+import { useContext } from 'react';
+import { AccountContext, initials } from './accountContext';
 import React from 'react';
 import { useStore } from '../stores/useAppStore';
 
 /* LUMEN: 54px ikonový rail — #09090B, vpravo hairline, hore neon logo + 4 ikony, dole avatar. */
 
 export function Sidebar({ activeTab = 'overview', onSelect }: { activeTab?: string; onSelect?: (tab: string) => void }) {
+  const account = useContext(AccountContext);
   const isOpen = useStore(s => s.mobileSidebarOpen);
   const setMobileSidebarOpen = useStore(s => s.setMobileSidebarOpen);
   const goEditor = useStore(s => s.goEditor);
@@ -180,14 +183,15 @@ export function Sidebar({ activeTab = 'overview', onSelect }: { activeTab?: stri
             </svg>
             <span className="sidebar-item-label">Nastavenia</span>
           </button>
-          <div
+          {account && <button
+            type="button"
             className="avatar-chip"
-            role="img"
             aria-label="Účet používateľa"
             title="Účet"
+            onClick={event => { event.stopPropagation(); setMobileSidebarOpen(false); setSettingsOpen(true); }}
           >
-            YH
-          </div>
+            {initials(account.email)}
+          </button>}
         </div>
       </aside>
     </>

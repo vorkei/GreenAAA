@@ -204,6 +204,12 @@ export async function clearCodeDraft(scope: Scope, base: CodeEditBase) {
   unstored.delete(key(base));
   await replaceMeta([await ownKey(base)], null, scope.databaseName);
 }
+/** Unsaved code of this account in any tab of this browser. */
+export async function hasCodeDrafts(databaseName: string | null) {
+  if (unstored.size) return true;
+  if (databaseName === null) return false;
+  return (await listMeta(PREFIX, databaseName)).some((item) => hasDraft(item.value));
+}
 /** Signing out removes the drafts of this account from the device. */
 export async function clearAllCodeDrafts(databaseName: string | null) {
   unstored.clear();
