@@ -235,7 +235,7 @@ export function createApp(
     // [seam:agent-1] durable jobs: POST /api/agent/jobs lives in jobsRouter (server/agent/jobs.ts); worker start here
     // Opt-in (AGENT_JOBS_WORKER=1): the queue worker runs queued POST /api/agent/jobs jobs and debits quota only at `succeeded`.
     if (jobStore && isDurableJobStore(jobStore) && jobsWorkerEnabled && opts?.agentJobs?.startWorker !== false) {
-      startAgentWorker({ store: jobStore, providers, aiAllowed, quota: opts.auth.quota, admit: () => budget.acquire(), smartRouter,
+      startAgentWorker({ store: jobStore, providers, aiAllowed, quota: opts.auth.quota, usage: usageStore ?? undefined, admit: () => budget.acquire(), smartRouter,
         planFor: planLookup(opts.auth.db), verifyBuild: verifyBuildCheck,
         resilience: opts.resilience, requestTimeoutMs: cfg.requestTimeoutMs, intentPolicyFile: cfg.intentPolicyFile });
     }

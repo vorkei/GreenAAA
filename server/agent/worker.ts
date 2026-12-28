@@ -11,6 +11,7 @@ import { PLAN_UPGRADE_REQUIRED, PlanUpgradeRequiredError, referencesPremiumModel
 import { ProviderError } from '../providers/errors';
 import type { ResilienceOptions } from '../providers/resilience';
 import type { QuotaStore } from '../security/quotaStore';
+import type { AiUsageStore, RunStatus } from '../usage/store';
 import { redactSecrets } from '../security/secrets';
 import { selectIntentPrompt } from './intentPolicy';
 
@@ -31,6 +32,8 @@ export interface AgentWorkerOptions {
   aiAllowed?: () => boolean;
   /** Read-only pre-check at claim time (no debit). */
   quota?: QuotaStore;
+  /** Operator cost ledger. Records provider calls only; it never debits user credits. */
+  usage?: AiUsageStore;
   /** Shared concurrency/daily guard (LocalBudgetGuard.acquire). When it refuses, the job stays queued. */
   admit?: () => { ok: true; release(): void; discard(): void } | { ok: false };
   resilience?: ResilienceOptions;
@@ -82,6 +85,7 @@ export class AgentWorker {
   /** Recover interrupted jobs, then poll. The timer is unref'd so it never keeps the process alive. */
   async start() {
     await this.o.store.recoverInterrupted(this.maxAttempts);
+    await this.o.usage?.closeAbandonedJobs().catch(() => { /* retried on the next start */ });
     this.timer = setInterval(() => { void this.tick().catch(() => {}); }, this.o.pollMs ?? 1000);
     this.timer.unref?.();
     void this.tick().catch(() => {});
@@ -160,6 +164,11 @@ export class AgentWorker {
     /* Task C: same prompt version as /api/agent/generate (auto mode + operator policy file). */
     const intentPromptVersion = this.o.intentPolicyFile && input.request.mode === 'auto'
       ? await selectIntentPrompt(this.o.intentPolicyFile, job.ownerId) : undefined;
+    const run = { userId: job.ownerId, id, kind: 'generation' as const };
+    // Like the chat path: without a cost record there is no paid call.
+    try { await this.o.usage?.begin(run); }
+    catch { return failed('quota_unavailable', 'AI usage could not be recorded.', true); }
+    let outcome: RunStatus = 'failed';
     const abort = new AbortController();
     agentRunAbort.set(id, abort);
     const timeout = setTimeout(() => abort.abort(new ProviderError('timeout')), this.o.requestTimeoutMs ?? 300_000);
@@ -168,14 +177,15 @@ export class AgentWorker {
     let stage: AgentEvent | null = null;
     let thrown: unknown;
     const flush = async () => { if (pending.length) await store.appendEvents(id, pending.splice(0)).catch(() => {}); };
-    const counter = countingProvider(createProviderRun(route, null, { userId: job.ownerId, id, kind: 'generation' }, {
+    const meter = createProviderRun(route, this.o.usage ?? null, run, {
       ...this.o.resilience,
       onUpdate: event => {
         const checked = AgentEventSchema.safeParse(event);
         if (checked.success) pending.push(checked.data);
         this.o.resilience?.onUpdate?.(event);
       },
-    }).provider);
+    });
+    const counter = countingProvider(meter.provider);
     try {
       try {
         for await (const raw of runAgent(input.request, { runId: id, provider: counter.provider, signal: abort.signal, maxFiles: this.o.maxFiles ?? 40, intentPromptVersion, verifyBuild: this.o.verifyBuild })) {
@@ -193,6 +203,7 @@ export class AgentWorker {
         // Cancelled via the jobs API (state already 'cancelled': guarded no-op) or interrupted by the timeout.
         const timedOut = abort.signal.reason instanceof ProviderError && abort.signal.reason.kind === 'timeout';
         if (timedOut) return await failed('provider_timeout', 'The AI response exceeded the time limit.', true);
+        outcome = 'cancelled';
         await store.finish(id, 'cancelled', 'cancelled');
         return;
       }
@@ -211,16 +222,22 @@ export class AgentWorker {
         // A transient DB error rolls the whole transaction back (no debit, state stays `running`);
         // retry a few times, after that recoverInterrupted() requeues the job on the next start.
         for (let attempt = 1; ; attempt++) {
-          try { await store.completeSucceeded(id, { resultPatch, tokensUsed: counter.tokens() }); return; }
+          try {
+            const { transitioned } = await store.completeSucceeded(id, { resultPatch, tokensUsed: counter.tokens() });
+            outcome = transitioned ? 'succeeded' : 'cancelled';
+            return;
+          }
           catch (error) { if (attempt >= 3) throw error; }
         }
       }
       if (terminal && terminal.type === 'error') { logAgentFailure('worker', terminal.code, id); return await failed(terminal.code, terminal.message, terminal.retriable); }
-      if (terminal && terminal.type === 'cancelled') { await store.finish(id, 'cancelled', 'cancelled'); return; }
+      if (terminal && terminal.type === 'cancelled') { outcome = 'cancelled'; await store.finish(id, 'cancelled', 'cancelled'); return; }
       return await failed('worker_error', thrown instanceof Error ? thrown.message : 'The run ended without a result.', true);
     } finally {
       clearTimeout(timeout);
       agentRunAbort.delete(id);
+      // The job result is already stored. A call without a known end leaves the record 'incomplete'.
+      await meter.finish(outcome).catch(() => meter.finish('incomplete')).catch(() => { /* closed on the next start */ });
     }
   }
 }
