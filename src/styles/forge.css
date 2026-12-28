@@ -2045,6 +2045,7 @@ button[aria-busy="true"]{cursor:progress}
 
 .sm-badge-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
 }
@@ -2091,6 +2092,7 @@ button[aria-busy="true"]{cursor:progress}
 
 .sm-url-input {
   flex: 1;
+  min-width: 0;
   background: #121215;
   border: 1px solid rgba(255, 255, 255, 0.15);
   border-radius: 8px;
@@ -2132,6 +2134,7 @@ button[aria-busy="true"]{cursor:progress}
 
 .sm-qr-section {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 18px;
   padding: 14px;
@@ -2145,6 +2148,8 @@ button[aria-busy="true"]{cursor:progress}
 }
 
 .sm-qr-hint {
+  flex: 1 1 110px;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -2181,6 +2186,8 @@ button[aria-busy="true"]{cursor:progress}
 
 .sm-footer {
   display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   align-items: center;
   justify-content: space-between;
   margin-top: 4px;

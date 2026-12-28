@@ -44,7 +44,14 @@ for (const size of [{ width: 360, height: 740 }, { width: 390, height: 844 }, { 
   await button.click();
   const dialog = page.getByRole('dialog', { name: 'Zdieľať cez QR kód' });
   await expect(dialog).toBeInViewport({ ratio: 1 });
-  expect(await dialog.evaluate(node => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(0);
+  const overflow = () => dialog.evaluate(node => node.scrollWidth - node.clientWidth);
+  expect(await overflow()).toBeLessThanOrEqual(0);
+  // Úzky telefón a širšie písmo nesmú okno rozbiť.
+  await page.setViewportSize({ width: 320, height: size.height });
+  await dialog.evaluate(node => { node.style.letterSpacing = '0.6px'; });
+  expect(await overflow()).toBeLessThanOrEqual(0);
+  await dialog.evaluate(node => { node.style.letterSpacing = ''; });
+  await page.setViewportSize(size);
   // Zelený akcent: nikde v okne nezostala pôvodná modrá.
   const blue = await dialog.evaluate(node => [node, ...node.querySelectorAll('*')].filter(item => {
     const style = getComputedStyle(item);
