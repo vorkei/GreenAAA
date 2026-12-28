@@ -651,13 +651,14 @@ export function Workspace() {
           <div className="hist-list" id="histList">
             {st.snapshots.length === 0 ? <div className="pane-empty">Žiadne verzie — vygeneruj appku (Ctrl+Enter) alebo ulož checkpoint (Ctrl+S).</div> :
               [...st.snapshots].reverse().map(s => (
-                <div key={s.id} role="button" tabIndex={0}
-                  className={'snap' + (s.pinned ? ' pinned' : '') + (!st.viewing && s.id === st.liveId ? ' current' : '')} data-snap={s.id}
-                  onClick={() => st.viewSnapshot(s.id)}
-                  onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); st.viewSnapshot(s.id); } }}>
-                  <div className="snap-thumb" style={{ background: (THUMBS as Record<string, string>)[s.kind] || THUMBS.dashboard }}><span className="snap-thumb-label">v{s.v}</span></div>
-                  <div className="snap-row"><span className="snap-ver">v{s.v}</span><span className="snap-time">{s.time}</span></div>
-                  <div className="snap-prompt">{s.prompt}</div>
+                <div key={s.id} className={'snap' + (s.pinned ? ' pinned' : '') + (!st.viewing && s.id === st.liveId ? ' current' : '')} data-snap={s.id}>
+                  <div className="snap-open" role="button" tabIndex={0} aria-label={`Zobraziť verziu ${s.v}: ${s.prompt}`}
+                    onClick={() => st.viewSnapshot(s.id)}
+                    onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); st.viewSnapshot(s.id); } }}>
+                    <div className="snap-thumb" style={{ background: (THUMBS as Record<string, string>)[s.kind] || THUMBS.dashboard }}><span className="snap-thumb-label">v{s.v}</span></div>
+                    <div className="snap-row"><span className="snap-ver">v{s.v}</span><span className="snap-time">{s.time}</span></div>
+                    <div className="snap-prompt">{s.prompt}</div>
+                  </div>
                   <div className="snap-btns">
                     <button className="snap-btn" onClick={() => st.restoreSnapshot(s.id)}>↺ Restore</button>
                     <button className={'snap-btn pin-btn' + (s.pinned ? ' active' : '')} onClick={() => st.pinSnapshot(s.id)}>★ Pin</button>

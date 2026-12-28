@@ -516,7 +516,8 @@
   .history.expanded .hist-list{display:flex}
   .hist-list:empty::after{content:"Zatiaľ žiadne verzie — vygeneruj prvú appku.";font-size:11.5px;color:var(--muted);padding:6px 0}
   .snap{flex-shrink:0;width:200px;border:1px solid var(--border);border-radius:14px;background:var(--bg);
-    padding:10px;display:flex;flex-direction:column;gap:7px;cursor:pointer;transition:.14s}
+    padding:10px;display:flex;flex-direction:column;gap:7px;transition:.14s}
+  .snap-open{display:flex;flex-direction:column;gap:7px;min-width:0;border-radius:9px;cursor:pointer}
   .snap:hover{border-color:var(--accent-text);box-shadow:var(--shadow)}
   .snap.pinned{border-color:var(--warn)}
   .snap.current{border-color:var(--accent-text);background:var(--accent-soft)}
@@ -897,7 +898,7 @@
   outline-offset:-2px;border-radius:6px;
 }
 .review-files summary:focus-visible,.ct-tab:focus-visible,.ed-tab:focus-visible,
-.ed-fileitem:focus-visible,.ct-actions button:focus-visible,.hist-list .snap:focus-visible{outline-offset:-2px}
+.ed-fileitem:focus-visible,.ct-actions button:focus-visible,.hist-list .snap-open:focus-visible{outline-offset:-2px}
 :is(button,a[href],input,textarea,select,summary,[role="button"],[role="switch"]){
   transition-property:color,background-color,border-color,box-shadow,transform;
   transition-duration:150ms;transition-timing-function:ease;
