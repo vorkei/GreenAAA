@@ -6,7 +6,9 @@ export function getCsrfToken(): string {
   for (const part of document.cookie.split(';')) {
     const idx = part.indexOf('=');
     if (idx === -1) continue;
-    if (part.slice(0, idx).trim() === 'lov_csrf') return decodeURIComponent(part.slice(idx + 1).trim());
+    if (part.slice(0, idx).trim() !== 'lov_csrf') continue;
+    const value = part.slice(idx + 1).trim();
+    try { return decodeURIComponent(value); } catch { return value; }
   }
   return '';
 }

@@ -1,7 +1,7 @@
 import type { Context, Next } from 'hono';
 import type { DbLike } from '../db/pool';
 import type { QuotaStore } from '../security/quotaStore';
-import { currentUser, CSRF_COOKIE } from './routes';
+import { currentUser, decodeCookieValue, CSRF_COOKIE, TOKEN_COOKIE } from './routes';
 import { cloudBearer, CLOUD_AUTH_HEADER, type CloudAuth } from './cloud';
 import { isCloudApiRoute } from '../../shared/honoBridge';
 
@@ -25,6 +25,8 @@ declare module 'hono' {
 }
 
 const PUBLIC_PREFIXES = ['/api/health', '/api/auth/'];
+/* Pod /api/auth/, ale menia údaje prihláseného účtu: identitu si overí route sama, CSRF sa overí tu. */
+const SESSION_AUTH_ROUTES = new Set(['/api/auth/verify-email', '/api/auth/resend-verification']);
 /* GitHub routes majú vlastný CSRF + OAuth session mechanizmus — dvojitý token
    tu nekontrolujeme (auth sa však vyžaduje aj pre ne). Rovnako BFF bridge
    (/api/github-connect/*) používa vlastný nonce cookie. */
@@ -36,14 +38,23 @@ function parseCookies(header: string | undefined): Record<string, string> {
   for (const part of header.split(';')) {
     const idx = part.indexOf('=');
     if (idx === -1) continue;
-    out[part.slice(0, idx).trim()] = decodeURIComponent(part.slice(idx + 1).trim());
+    out[part.slice(0, idx).trim()] = decodeCookieValue(part.slice(idx + 1).trim());
   }
   return out;
+}
+
+function csrfValid(c: Context, cookies: Record<string, string>): boolean {
+  const headerToken = c.req.header('X-CSRF-Token');
+  return !!cookies[CSRF_COOKIE] && !!headerToken && cookies[CSRF_COOKIE] === headerToken;
 }
 
 export function makeAuthMiddleware(jwtSecret: string, cloudAuth?: CloudAuth, extraCloudRoute: (method: string, path: string) => boolean = () => false, db?: DbLike) {
   return async (c: Context, next: Next) => {
     const path = c.req.path;
+    if (SESSION_AUTH_ROUTES.has(path) && !cloudBearer(c.req.header('Authorization'), c.req.header(CLOUD_AUTH_HEADER)).present) {
+      const cookies = parseCookies(c.req.header('Cookie'));
+      if (cookies[TOKEN_COOKIE] && !csrfValid(c, cookies)) return c.json({ error: 'csrf_required' }, 403);
+    }
     if (PUBLIC_PREFIXES.some(p => path.startsWith(p))) return next();
 
     let user: RequestUser | null;
@@ -57,11 +68,7 @@ export function makeAuthMiddleware(jwtSecret: string, cloudAuth?: CloudAuth, ext
 
     const method = c.req.method.toUpperCase();
     if (!bearer && method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS' && !CSRF_EXEMPT_PREFIXES.some(p => path.startsWith(p))) {
-      const cookieToken = parseCookies(c.req.header('Cookie'))[CSRF_COOKIE];
-      const headerToken = c.req.header('X-CSRF-Token');
-      if (!cookieToken || !headerToken || cookieToken !== headerToken) {
-        return c.json({ error: 'csrf_required' }, 403);
-      }
+      if (!csrfValid(c, parseCookies(c.req.header('Cookie')))) return c.json({ error: 'csrf_required' }, 403);
     }
     (c as Context & { set: (k: 'authUser', v: RequestUser) => void }).set('authUser', user);
     return next();

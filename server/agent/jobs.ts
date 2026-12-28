@@ -82,6 +82,13 @@ interface JobRow {
   error_payload?: unknown;
 }
 
+/** Udalosť zo staršej verzie schémy sa vynechá, aby nezablokovala celú úlohu. Do logu ide iba počet. */
+function readEvents(id: string, stored: unknown[]): AgentEvent[] {
+  const events = stored.flatMap(e => { const parsed = AgentEventSchema.safeParse(e); return parsed.success ? [parsed.data] : []; });
+  if (events.length < stored.length) console.error(JSON.stringify({ ev: 'agent_job_unknown_event', id, skipped: stored.length - events.length }));
+  return events;
+}
+
 function toRecord(row: JobRow): AgentJobRecord {
   const events = Array.isArray(row.events) ? row.events : [];
   return {
@@ -90,7 +97,7 @@ function toRecord(row: JobRow): AgentJobRecord {
     idempotencyKey: row.idempotency_key,
     state: row.state,
     // Cap on read: a long explain stream must not blow up the API response.
-    events: events.slice(-MAX_JOB_EVENTS).map(e => AgentEventSchema.parse(e)),
+    events: readEvents(row.id, events.slice(-MAX_JOB_EVENTS)),
     error: row.error ?? null,
     createdAt: new Date(row.created_at).toISOString(),
     updatedAt: new Date(row.updated_at).toISOString(),
