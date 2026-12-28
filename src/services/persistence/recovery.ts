@@ -45,10 +45,13 @@ export function settle({ key, rev, time }: Recovery, keepCurrentFor?: string) {
 }
 type Mark = { rev: string; at: number; by: string | null };
 function settledMark(key: string, item: Recovery): Mark | null {
+  const rev = item.rev ?? String(item.time);
   for (const storage of [localStorage, sessionStorage]) {
     try {
-      const mark = JSON.parse(storage.getItem(key + SETTLED) ?? 'null') as Mark | null;
-      if (mark?.rev === (item.rev ?? String(item.time))) return mark;
+      const raw = storage.getItem(key + SETTLED);
+      if (raw === rev) return { rev, at: 0, by: null }; // the first version stored only the revision
+      const mark = JSON.parse(raw ?? 'null') as Mark | null;
+      if (mark?.rev === rev) return mark;
     } catch { /* Damaged mark: the text is offered again. */ }
   }
   return null;
@@ -85,7 +88,7 @@ function warnOnce(s: AppState, key: string, message: string) {
 let lastState: AppState | undefined;
 /** The current text matters more than a settled one: frees its space and tries once more before warning. */
 function retryOrWarn(s: AppState, key: string, message: string, pending: boolean) {
-  if (!Object.keys(localStorage).some(name => name.startsWith(prefix()) && name.endsWith(SETTLED))) { warnOnce(s, key, message); return; }
+  if (![localStorage, sessionStorage].flatMap(storage => Object.keys(storage)).some(name => name.startsWith(prefix()) && name.endsWith(SETTLED))) { warnOnce(s, key, message); return; }
   void sweepSettled(true).then(removed => {
     if (lastState !== s) return; // a newer checkpoint has taken over
     if (removed) checkpoint(s, pending); else warnOnce(s, key, message);

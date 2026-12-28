@@ -177,6 +177,34 @@ test('plné úložisko: vybavená záloha zatvorenej karty uvoľní miesto nové
   await expect(input(second)).toHaveValue('nový '.repeat(300) + 'koniec');
 });
 
+test('plné úložisko: záloha vybavená až pri plnom úložisku tiež uvoľní miesto', async ({ page, context }) => {
+  await login(context, 'keep-room-late');
+  const second = await offered(page, context, 'starý '.repeat(600));
+  await page.close();
+  await fill(second);
+  await click(second, 'Zahodiť koncept');
+  await second.waitForTimeout(500);
+  await write(second, 'nový '.repeat(300) + 'koniec');
+  await expect.poll(() => onDisk(second, 'nový koniec')).toBe(true);
+});
+
+test('značka zo staršej verzie platí ďalej: text sa neponúkne a upratá sa', async ({ page, context }) => {
+  await login(context, 'keep-old-mark');
+  const second = await offered(page, context, 'verzia-dva');
+  await second.evaluate(() => {
+    for (const key of Object.keys(localStorage)) {
+      if (!key.startsWith('vorkei:recovery:') || key.endsWith(':data')) continue;
+      localStorage.setItem(key + ':settled', JSON.parse(localStorage.getItem(key)!).rev);
+    }
+  });
+  await second.reload();
+  await expect(input(second)).toBeVisible();
+  await expect(offer(second)).toHaveCount(0);
+  await page.close();
+  await second.reload();
+  await expect.poll(() => onDisk(second, 'verzia-dva')).toBe(false);
+});
+
 test.describe('prehliadač bez detekcie živých kariet', () => {
   test.beforeEach(({ context }) => oldBrowser(context));
 
