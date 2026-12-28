@@ -53,6 +53,25 @@ it('pri rozpísanom kóde upozorní a bez súhlasu neodhlási', async () => {
   await waitFor(() => expect(signedOut).toHaveBeenCalledTimes(1));
 });
 
+it('neschválený návrh od AI sa bez súhlasu nezahodí', async () => {
+  useStore.setState({ pendingReview: { files: [] } as never });
+  open(); await click('Odhlásiť sa');
+  expect(await screen.findByText('Neschválený návrh od AI sa zahodí.')).toBeDefined();
+  expect(calls()).toEqual([]);
+  await click('Zrušiť');
+  expect(useStore.getState().pendingReview).not.toBeNull();
+});
+
+it('rozhovor bez verzie sa pred odhlásením uloží, a keď to nejde, appka upozorní', async () => {
+  const persistNow = vi.fn(async () => false), original = useStore.getState().persistNow;
+  useStore.setState({ messages: [{ id: 'm', role: 'user', text: 'ahoj' }] as never, saveStatus: 'dirty', persistNow });
+  open(); await click('Odhlásiť sa');
+  expect(await screen.findByText('Posledné zmeny projektu sa nepodarilo uložiť.')).toBeDefined();
+  expect(persistNow).toHaveBeenCalledTimes(1);
+  expect(calls()).toEqual([]);
+  useStore.setState({ persistNow: original });
+});
+
 it('keď odhlásenie zlyhá, používateľ zostane a dozvie sa to', async () => {
   answer(503, { error: 'x' });
   open(); await click('Odhlásiť sa');

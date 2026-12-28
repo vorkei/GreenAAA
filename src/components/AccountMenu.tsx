@@ -12,7 +12,8 @@ async function findLosses(): Promise<string[]> {
   const losses: string[] = [];
   const store = useStore.getState();
   if (store.generating) losses.push('Prebiehajúce generovanie sa preruší.');
-  if (store.snapshots.length && store.saveStatus !== 'local' && store.saveStatus !== 'server' && !await store.persistNow())
+  if (store.pendingReview) losses.push('Neschválený návrh od AI sa zahodí.');
+  if ((store.snapshots.length || store.messages.length) && store.saveStatus !== 'local' && store.saveStatus !== 'server' && !await store.persistNow())
     losses.push('Posledné zmeny projektu sa nepodarilo uložiť.');
   if (store.codeDraftDirty || await hasCodeDrafts(persistenceScope().databaseName).catch(() => true))
     losses.push('Neuložený kód sa zmaže.');
