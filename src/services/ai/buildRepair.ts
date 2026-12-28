@@ -45,7 +45,7 @@ async function requestBuildRepairOnce(files:Array<{path:string;content:string}>,
  if(!response.ok){
   const code=value&&typeof value==='object'&&'error'in value?value.error:null;
   if(response.status===401)throw new AiRequestError('login_required',false);
-  if(response.status===403)throw new AiRequestError('access_denied',false);
+  if(response.status===403)throw new AiRequestError(code==='plan_upgrade_required'?code:'access_denied',false);
   if(code==='context_limit')throw new AiRequestError('context_limit',false);
   if(code==='quota_exceeded'||code==='quota_unavailable'||code==='invalid_model'||code==='ai_disabled')throw new AiRequestError(code,false);
   if(code==='secret_in_context')throw new AiRequestError('secret_in_context',false);

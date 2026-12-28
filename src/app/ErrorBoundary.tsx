@@ -16,8 +16,8 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: 
     return <main className="auth-gate" aria-label="Chyba aplikácie"><div className="auth-card">
       <b className="auth-brand">VORKEI<i>.</i></b>
       <div role="alert"><h1>Niečo sa pokazilo.</h1><p>Zobrazenie sa nepodarilo vykresliť. Uložené projekty zostali bez zmeny.</p></div>
-      <button type="button" onClick={() => this.setState({ failed: false })}>Skúsiť znova</button>
-      <button type="button" onClick={() => window.location.reload()}>Obnoviť stránku</button>
+      <button type="button" className="btn-primary" onClick={() => this.setState({ failed: false })}>Skúsiť znova</button>
+      <button type="button" className="btn-ghost" onClick={() => window.location.reload()}>Obnoviť stránku</button>
     </div></main>;
   }
 }

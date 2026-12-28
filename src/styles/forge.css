@@ -1043,6 +1043,7 @@ button[aria-busy="true"]{cursor:progress}
 .auth-card input:focus{outline-color:var(--focus-ring);border-color:var(--accent-text)}
 .auth-card button[type=submit]{background:var(--accent);color:var(--text-on-accent)}.auth-card button[type=submit]:hover{background:var(--accent-hover)}
 .auth-switch{color:var(--accent-text)}.auth-error{color:var(--danger-text)}
+.auth-card :is(.btn-primary,.btn-ghost){height:auto;min-height:44px;justify-content:center;border-radius:10px;font-size:14.5px}
 @media(max-width:1023px){
  .ed-top{height:auto;min-height:52px;flex-wrap:wrap;padding:10px 12px;align-items:center}
  .ed-projects-toggle{display:block;flex:none}.ed-crumb{flex:1}
