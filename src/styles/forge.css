@@ -134,6 +134,7 @@
   #homeInput::placeholder{color:var(--muted)}
   .hp-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
   .hp-left{display:flex;align-items:center;gap:8px;min-width:0}
+  .hp-right{display:flex;align-items:center;gap:10px;flex-shrink:0}
   .public-check{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--text-dim);cursor:pointer;padding:5px 8px;border-radius:8px}
   .public-check:hover{background:var(--panel-2)}
   .public-check input{accent-color:var(--accent);width:15px;height:15px}
@@ -1434,10 +1435,10 @@ button[aria-busy="true"]{cursor:progress}
     flex-shrink: 0 !important;
   }
   #homeSend {
-    width: 38px !important;
-    height: 38px !important;
-    min-width: 38px !important;
-    min-height: 38px !important;
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 44px !important;
+    min-height: 44px !important;
     padding: 0 !important;
     border-radius: 50% !important;
     display: inline-flex !important;
@@ -1536,6 +1537,25 @@ button[aria-busy="true"]{cursor:progress}
 .diff-action{padding:7px 10px;border:1px solid var(--border-control);border-radius:8px;background:var(--panel-2);color:var(--text);font-size:12px;line-height:1.4}
 .diff-action:hover{background:var(--accent-soft);border-color:var(--accent-text)}
 .diff-action:focus-visible{outline:2px solid var(--accent-text);outline-offset:2px}
+
+/* ---- Úvodná obrazovka: Vytvoriť s textom (mobil má iba ikonu) ---- */
+@media (min-width:761px){
+  #homeSend{width:auto;height:42px;padding:0 18px;gap:9px;border-radius:12px;font-size:14px;font-weight:600;white-space:nowrap}
+  #homeSend .hide-mobile-text{display:inline!important}
+  #homeSend svg{flex-shrink:0}
+  #homeSend:disabled{border:1px solid var(--border-control)}
+  .hp-speedometer-badge{height:32px;padding:0 12px;white-space:nowrap}
+}
+
+/* Zvýraznenie patrí celému poľu, nie rámiku natesno pri texte. */
+@supports selector(:has(*)){
+  .carbon-composer-inner #homeInput:focus-visible{outline:none}
+  .carbon-composer-inner:has(#homeInput:focus-visible){outline:2px solid var(--focus-ring);outline-offset:-2px}
+}
+@media (min-width:768px){
+  .workspace-sidebar{padding:12px 8px;box-sizing:border-box}
+}
+.projects-empty .panel-link{margin:0 auto}
 
 /* Verified account billing: compact card in the existing project dialog. */
 .billing-card { min-width: 0; overflow-wrap: anywhere; }

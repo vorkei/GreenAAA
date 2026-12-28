@@ -435,9 +435,9 @@ code, kbd, pre, .font-mono {
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  grid-template-rows: 1fr 1fr;
-  gap: 4px 8px;
+  /* Koľko stĺpcov sa zmestí s celým textom „Nedostupné“. */
+  grid-template-columns: repeat(auto-fit, minmax(122px, 1fr));
+  gap: 6px 8px;
 }
 .conn {
   display: flex;
@@ -472,6 +472,7 @@ button.conn:hover {
 }
 .conn-text {
   min-width: 0;
+  flex: 1;
 }
 .conn-name {
   font-size: 13px;

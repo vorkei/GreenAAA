@@ -297,9 +297,9 @@ export function LandingPage({ quota }: { quota?: QuotaInfo }) {
                   className="chip mobile-composer-chip hide-mobile-compact"
                   onClick={togglePublic}
                   aria-pressed={isPublic}
-                  title={isPublic ? 'Projekt je verejný' : 'Režim: Vyvážený'}
+                  title={isPublic ? 'Projekt je verejný, klikni pre súkromný' : 'Projekt je súkromný, klikni pre verejný'}
                 >
-                  <span>{isPublic ? 'Verejný' : 'Optimized for: Balance'}</span>
+                  <span>{isPublic ? 'Verejný projekt' : 'Súkromný projekt'}</span>
                 </button>
                 <input type="checkbox" id="publicCheck" checked={isPublic} onChange={togglePublic} style={{ display: 'none' }} />
               </div>
@@ -319,6 +319,7 @@ export function LandingPage({ quota }: { quota?: QuotaInfo }) {
                   <span className="font-mono hp-credit-val">
                     {activeQuota ? activeQuota.remaining.toLocaleString('sk-SK') : 'Pilot'}
                   </span>
+                  {activeQuota && <span className="hide-mobile-text">kreditov</span>}
                 </span>
 
                 {/* Primárne CTA — tlačidlo odoslať */}
