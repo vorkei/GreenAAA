@@ -19,7 +19,8 @@ export interface AiUsageStore {
   /** Opens the record of a background job without touching the quota: the job debits its credit
       itself once it succeeds. A repeated attempt continues in the same record. */
   begin(run: RunInput): Promise<void>;
-  /** Closes records still open for jobs that already ended, e.g. after a server crash. */
+  /** After a restart: closes open records of jobs that are not running. A requeued job may end before
+      its retry; when the retry does start, `begin` reopens the record. */
   closeAbandonedJobs(): Promise<void>;
   startCall(run: RunInput, provider: string, model: string): Promise<number>;
   finishCall(run: RunInput, call: number, result: CallResult): Promise<void>;
@@ -66,7 +67,7 @@ export class PostgresAiUsageStore implements AiUsageStore {
   }
   async closeAbandonedJobs() {
     await this.db.query(`UPDATE ai_runs SET status='incomplete',finished_at=$1 WHERE status='running'
-      AND id::text IN (SELECT id FROM agent_jobs WHERE state IN ('succeeded','failed','cancelled'))`, [this.now()]);
+      AND id::text IN (SELECT id FROM agent_jobs WHERE state <> 'running')`, [this.now()]);
   }
   private async locked<T>(run: RunInput, work: (tx: DbLike, row: Record<string, unknown>) => Promise<T>): Promise<T> {
     if (!this.db.transaction) throw new UsageLedgerError();

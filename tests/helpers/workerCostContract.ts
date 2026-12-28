@@ -95,6 +95,8 @@ export function workerCostContract(connect: () => Promise<{ db: DbLike; close: (
       await usage.begin(run);
       await usage.startCall(run, 'mistral', 'alias'); // the server stops here
       expect(await jobs.recoverInterrupted(2)).toEqual({ requeued: 1, failed: 0 });
+      await usage.closeAbandonedJobs();
+      expect(await runs()).toMatchObject([{ id, status: 'incomplete' }]);
       await worker().drain();
       expect((await jobs.get('alice', id))!.state).toBe('succeeded');
       const made = await calls();
@@ -119,6 +121,23 @@ export function workerCostContract(connect: () => Promise<{ db: DbLike; close: (
       expect((await jobs.get('alice', lost))!.state).toBe('failed');
       const byId = Object.fromEntries((await runs()).map(row => [row.id, row.status]));
       expect(byId).toEqual({ [lost]: 'incomplete', [active.id]: 'running' });
+    });
+
+    it.each(['fails before the retry starts', 'is cancelled while queued'])('leaves no open record when a requeued job %s', async how => {
+      const id = await enqueue(), run = { userId: 'alice', id, kind: 'generation' as const };
+      await jobs.claimNext();
+      await usage.begin(run);
+      await usage.startCall(run, 'mistral', 'alias'); // the server stops here
+      const fails = how.startsWith('fails');
+      // Without a free budget slot the restarted worker leaves the job in the queue.
+      const restarted = worker(pricedProvider(), fails ? { aiAllowed: () => false } : { admit: () => ({ ok: false }) });
+      await restarted.start();
+      restarted.stop();
+      if (fails) await vi.waitFor(async () => expect((await jobs.get('alice', id))!.state).toBe('failed'));
+      else await jobs.finish(id, 'cancelled', 'cancelled');
+      expect(await runs()).toMatchObject([{ id, status: 'incomplete', call_count: 1 }]);
+      expect(await calls()).toEqual(['prepared']);
+      expect(await credits()).toEqual({ used: 0, debits: 0 });
     });
 
     it('makes no provider call and no debit when the record cannot be opened', async () => {
