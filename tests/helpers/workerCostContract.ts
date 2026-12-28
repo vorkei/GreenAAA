@@ -1,0 +1,145 @@
+import { randomUUID } from 'node:crypto';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AgentWorker } from '../../server/agent/worker';
+import { PostgresAgentJobStore } from '../../server/agent/jobs';
+import type { DbLike } from '../../server/db/pool';
+import { createApp, makeMockProvider } from '../../server/index';
+import { ProviderRegistry } from '../../server/providers/registry';
+import type { AIProvider } from '../../server/providers/types';
+import { PostgresQuotaStore } from '../../server/security/quotaStore';
+import { aiCostReport } from '../../server/usage/costReport';
+import { parsePricePolicy } from '../../server/usage/pricing';
+import { PostgresAiUsageStore } from '../../server/usage/store';
+import { passSandbox } from './passSandbox';
+import { passingBuild } from './passingBuild';
+
+const policy = parsePricePolicy(JSON.stringify({ schemaVersion: 1, version: 'synthetic-v1', currency: 'USD', basis: 'uncached-text-tokens',
+  rates: [{ provider: 'mistral', model: 'actual-2026', validFrom: '2026-11-01T00:00:00Z', validUntil: '2026-12-01T00:00:00Z', inputUsdPerMillion: '2', outputUsdPerMillion: '6' }] }));
+const now = () => new Date('2026-11-06T12:00:00Z');
+
+/** Every call reports 1000 input and 100 output tokens, which the policy above prices at 0.0026 USD. */
+function pricedProvider(): AIProvider {
+  const mock = makeMockProvider(), usage = { promptTokens: 1000, completionTokens: 100 };
+  return {
+    name: 'mistral', model: 'alias',
+    async complete(messages, opts) { return { ...await mock.complete(messages, opts), model: 'actual-2026', usage }; },
+    async *stream(messages, opts) {
+      for await (const chunk of mock.stream(messages, opts)) yield chunk.finishReason ? { ...chunk, model: 'actual-2026', usage } : chunk;
+    },
+  };
+}
+
+/** `connect` returns a migrated database. */
+export function workerCostContract(connect: () => Promise<{ db: DbLike; close: () => Promise<void> }>) {
+  describe('background jobs record AI costs without changing user credits', () => {
+    let db: DbLike, close: () => Promise<void>, jobs: PostgresAgentJobStore, usage: PostgresAiUsageStore, quota: PostgresQuotaStore;
+    beforeEach(async () => {
+      ({ db, close } = await connect());
+      await db.query("INSERT INTO users(id,email,password_hash) VALUES('alice','alice@example.test','unused')");
+      jobs = new PostgresAgentJobStore(db, now); usage = new PostgresAiUsageStore(db, now, policy); quota = new PostgresQuotaStore(db, now);
+    });
+    afterEach(async () => { await close?.(); });
+
+    const worker = (provider = pricedProvider(), over: Partial<ConstructorParameters<typeof AgentWorker>[0]> = {}) => new AgentWorker({
+      store: jobs, usage, quota, providers: new ProviderRegistry([{ id: 'default', label: 'test', provider }]),
+      resilience: { sleep: async () => {} }, verifyBuild: passingBuild, ...over });
+    const enqueue = async () => {
+      const id = randomUUID();
+      await jobs.create({ id, ownerId: 'alice', idempotencyKey: 'key-' + id, request: { projectId: 'p', prompt: 'Build a small dashboard', mode: 'create' } });
+      return id;
+    };
+    const runs = async () => (await db.query('SELECT id,kind,plan,status,call_count,finished_at FROM ai_runs')).rows;
+    const calls = async () => (await db.query('SELECT status FROM ai_calls ORDER BY call_no')).rows.map(row => row.status);
+    const totals = async () => (await aiCostReport(db, { month: '2026-11' }, now)).totals;
+    const credits = async () => ({ used: (await quota.usage('alice')).used, debits: (await db.query('SELECT job_id FROM agent_job_ledger')).rows.length });
+
+    it('prices every call of a finished job and debits exactly one credit', async () => {
+      const id = await enqueue();
+      await worker().drain();
+      expect((await jobs.get('alice', id))!.state).toBe('succeeded');
+      const made = await calls();
+      expect(made.length).toBeGreaterThan(0);
+      expect(made.every(status => status === 'completed')).toBe(true);
+      expect(await runs()).toEqual([{ id, kind: 'generation', plan: 'free', status: 'succeeded', call_count: made.length, finished_at: now() }]);
+      expect(await totals()).toMatchObject({ calls: String(made.length), pricedCalls: String(made.length), pendingCalls: '0',
+        estimatedRecordedCostUsd: (made.length * 0.0026).toFixed(6) });
+      expect(await credits()).toEqual({ used: 1, debits: 1 });
+    });
+
+    it('records the calls of a failed job but debits nothing', async () => {
+      const provider = pricedProvider();
+      provider.complete = async () => { throw new Error('synthetic failure'); };
+      provider.stream = async function* () { throw new Error('synthetic failure'); };
+      const id = await enqueue();
+      await worker(provider).drain();
+      expect((await jobs.get('alice', id))!.state).toBe('failed');
+      expect((await calls()).length).toBeGreaterThan(0);
+      expect(await runs()).toMatchObject([{ id, status: 'failed' }]);
+      expect(await credits()).toEqual({ used: 0, debits: 0 });
+    });
+
+    it('closes the record of a job cancelled during the run', async () => {
+      const provider = pricedProvider();
+      const id = await enqueue();
+      const complete = provider.complete.bind(provider);
+      provider.complete = async (messages, opts) => { await jobs.finish(id, 'cancelled', 'cancelled'); return complete(messages, opts); };
+      await worker(provider).drain();
+      expect((await jobs.get('alice', id))!.state).toBe('cancelled');
+      expect(await runs()).toMatchObject([{ id, status: 'cancelled' }]);
+      expect(await credits()).toEqual({ used: 0, debits: 0 });
+    });
+
+    it('keeps the lost call of an interrupted attempt and adds the retry to the same record', async () => {
+      const id = await enqueue(), run = { userId: 'alice', id, kind: 'generation' as const };
+      await jobs.claimNext();
+      await usage.begin(run);
+      await usage.startCall(run, 'mistral', 'alias'); // the server stops here
+      expect(await jobs.recoverInterrupted(2)).toEqual({ requeued: 1, failed: 0 });
+      await worker().drain();
+      expect((await jobs.get('alice', id))!.state).toBe('succeeded');
+      const made = await calls();
+      expect(made[0]).toBe('prepared');
+      expect(made.slice(1).every(status => status === 'completed')).toBe(true);
+      expect(made.length).toBeGreaterThan(1);
+      // One call has an unknown cost, so the record must not claim to be complete.
+      expect(await runs()).toMatchObject([{ id, status: 'incomplete', call_count: made.length }]);
+      expect(await totals()).toMatchObject({ pendingCalls: '1', estimatedRecordedCostUsd: null });
+      expect(await credits()).toEqual({ used: 1, debits: 1 });
+    });
+
+    it('closes records left open by a job that will not run again, so they cannot block account erasure', async () => {
+      const lost = await enqueue(), run = { userId: 'alice', id: lost, kind: 'generation' as const };
+      await jobs.claimNext();
+      await usage.begin(run);
+      const active = { userId: 'alice', id: randomUUID(), kind: 'generation' as const };
+      await usage.begin(active);
+      const recovering = worker(pricedProvider(), { maxAttempts: 1 });
+      await recovering.start();
+      recovering.stop();
+      expect((await jobs.get('alice', lost))!.state).toBe('failed');
+      const byId = Object.fromEntries((await runs()).map(row => [row.id, row.status]));
+      expect(byId).toEqual({ [lost]: 'incomplete', [active.id]: 'running' });
+    });
+
+    it('makes no provider call and no debit when the record cannot be opened', async () => {
+      const provider = pricedProvider(), complete = vi.spyOn(provider, 'complete'), stream = vi.spyOn(provider, 'stream');
+      vi.spyOn(usage, 'begin').mockRejectedValue(new Error('synthetic-db-secret'));
+      const id = await enqueue();
+      await worker(provider).drain();
+      expect(complete).not.toHaveBeenCalled();
+      expect(stream).not.toHaveBeenCalled();
+      const job = (await jobs.get('alice', id))!;
+      expect(job).toMatchObject({ state: 'failed', errorPayload: { code: 'quota_unavailable', retriable: true } });
+      expect(JSON.stringify(job)).not.toContain('synthetic-db-secret');
+      expect(await credits()).toEqual({ used: 0, debits: 0 });
+    });
+
+    it('the server connects the worker to the cost record', async () => {
+      const id = await enqueue();
+      createApp({}, pricedProvider(), { sandbox: passSandbox, rateLimit: () => true, jobs, resilience: { sleep: async () => {} },
+        auth: { db, jwtSecret: 'worker-cost-test-secret-0123456789012345678', quota, usage }, agentJobs: { workerEnabled: true } });
+      await vi.waitFor(async () => expect((await runs())[0]).toMatchObject({ id, status: 'succeeded' }), { timeout: 10_000, interval: 50 });
+      expect(await credits()).toEqual({ used: 1, debits: 1 });
+    }, 20_000);
+  });
+}
