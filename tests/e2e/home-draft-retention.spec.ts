@@ -191,6 +191,22 @@ test('plné úložisko: záloha vybavená až pri plnom úložisku tiež uvoľn�
   await expect.poll(() => onDisk(second, 'nový koniec')).toBe(true);
 });
 
+test('plné úložisko: pri rýchlom písaní sa uloží aj posledný text', async ({ page, context }) => {
+  await login(context, 'keep-room-fast');
+  const second = await offered(page, context, 'starý '.repeat(600));
+  await page.close();
+  await click(second, 'Zahodiť koncept');
+  await second.waitForTimeout(500);
+  await fill(second);
+  // Tri zmeny skôr, než stihne dobehnúť uvoľnenie miesta po prvej.
+  await second.evaluate(() => {
+    const { setPromptDraft } = window.__forgeStore.getState();
+    for (const end of ['prvý', 'druhý', 'posledný']) setPromptDraft('nový '.repeat(300) + end);
+  });
+  await expect.poll(() => onDisk(second, 'nový posledný')).toBe(true);
+  await expect(second.getByText('Zálohu konceptu sa nepodarilo uložiť.')).toHaveCount(0);
+});
+
 test('značka zo staršej verzie platí ďalej: text sa neponúkne a upratá sa', async ({ page, context }) => {
   await login(context, 'keep-old-mark');
   const second = await offered(page, context, 'verzia-dva');

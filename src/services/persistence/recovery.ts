@@ -86,12 +86,19 @@ function warnOnce(s: AppState, key: string, message: string) {
   s.toast(message, 'warn');
 }
 let lastState: AppState | undefined;
-/** The current text matters more than a settled one: frees its space and tries once more before warning. */
+let unsaved: { s: AppState; key: string; message: string; pending: boolean } | undefined;
+/** The current text matters more than a settled one: frees its space and tries once more before warning.
+    Failures that arrive while space is being freed share that attempt; only the newest text is retried. */
 function retryOrWarn(s: AppState, key: string, message: string, pending: boolean) {
   if (![localStorage, sessionStorage].flatMap(storage => Object.keys(storage)).some(name => name.startsWith(prefix()) && name.endsWith(SETTLED))) { warnOnce(s, key, message); return; }
+  const running = !!unsaved;
+  unsaved = { s, key, message, pending };
+  if (running) return;
   void sweepSettled(true).then(removed => {
-    if (lastState !== s) return; // a newer checkpoint has taken over
-    if (removed) checkpoint(s, pending); else warnOnce(s, key, message);
+    const last = unsaved!;
+    unsaved = undefined;
+    if (lastState !== last.s) return; // a newer text has been saved meanwhile
+    if (removed) checkpoint(last.s, last.pending); else warnOnce(last.s, last.key, last.message);
   });
 }
 export function checkpoint(s: AppState, pending = false, textEdit = false) {
