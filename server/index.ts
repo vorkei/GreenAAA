@@ -537,20 +537,22 @@ export function createApp(
       }
       jobActive = true;
     }
+    // Registered before the credit is taken, so a cancel during admission already stops the run.
+    const abortController = new AbortController();
+    if (jobActive) agentRunAbort.set(runId, abortController);
     let generationUnitCharged = false;
     try {
       if (opts?.auth && authUser) await consumeGenerationQuota(opts.auth.quota, authUser.id, () => usageStore!.admit(run, opts.auth!.quota));
       generationUnitCharged = Boolean(opts?.auth && authUser);
     } catch (error) {
       if (jobActive) await jobStore!.finish(runId, 'failed', 'quota_admission_failed').catch(() => {});
+      if (jobActive) agentRunAbort.delete(runId);
       admission.discard();
       if (error instanceof QuotaAdmissionError) return c.json({ error: error.code, message: error.message, ...(error.quota && authUser ? { quota: error.quota, userId: authUser.id } : {}) }, error.status);
       return c.json({ error: 'quota_unavailable' }, 503);
     }
     // Unit charged at admission above; refunded once if the run ends in verification_failed (the user pays nothing for a failed gate).
     let verificationFailed = false;
-    const abortController = new AbortController();
-    if (jobActive) agentRunAbort.set(runId, abortController);
     const clientSignal = c.req.raw.signal;
     const onAbort = () => abortController.abort(new Error('klient zrušil požiadavku'));
     clientSignal.addEventListener('abort', onAbort, { once: true });
