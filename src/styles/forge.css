@@ -35,7 +35,7 @@
   }
   input,textarea,pre,code,.selectable{user-select:text}
   button{font-family:inherit;color:inherit;background:none;border:none;cursor:pointer}
-  input,textarea,select{color:var(--text);caret-color:var(--text);accent-color:var(--accent)}
+  input,textarea,select{font-family:inherit;color:var(--text);caret-color:var(--text);accent-color:var(--accent)}
   input::placeholder,textarea::placeholder{color:var(--muted);opacity:1}
   a{color:var(--accent-text)}
   ::selection{background:var(--accent);color:var(--text-on-accent)}

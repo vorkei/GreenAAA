@@ -31,17 +31,19 @@ async function rendered(page: Page, selector: string) {
   return fonts.map(font => ({ custom: font.isCustomFont, name: font.familyName }));
 }
 
+/** Viditeľné prvky s textom a polia, ktoré nepoužívajú ani jedno z dvoch písem. */
+const wrongFonts = (page: Page) => page.evaluate(([sans, mono]) => [...document.querySelectorAll('body *')]
+  .filter(el => /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || [...el.childNodes].some(n => n.nodeType === 3 && n.textContent!.trim()))
+  .filter(el => !/^(SCRIPT|STYLE)$/.test(el.tagName) && el.getBoundingClientRect().width > 0)
+  .map(el => ({ el: `${el.tagName}.${el.getAttribute('class') ?? ''}#${el.id}`, font: getComputedStyle(el).fontFamily }))
+  .filter(({ font }) => !font.startsWith(`"${sans}"`) && !font.startsWith(`"${mono}"`)), [SANS, MONO]);
+
 for (const width of [390, 1280]) test(`Google Sans sa použije v celej appke, ${width} px`, async ({ page }) => {
   await page.setViewportSize({ width, height: 844 });
   const { external, fonts } = await openHome(page);
 
   // Nadpis, polia aj tlačidlá: žiadny prvok s textom nesmie mať iné písmo než tieto dve.
-  const wrong = await page.evaluate(([sans, mono]) => [...document.querySelectorAll('body *')]
-    .filter(el => /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || [...el.childNodes].some(n => n.nodeType === 3 && n.textContent!.trim()))
-    .filter(el => !/^(SCRIPT|STYLE)$/.test(el.tagName) && el.getBoundingClientRect().width > 0)
-    .map(el => ({ el: `${el.tagName}.${el.getAttribute('class') ?? ''}`, font: getComputedStyle(el).fontFamily }))
-    .filter(({ font }) => !font.startsWith(`"${sans}"`) && !font.startsWith(`"${mono}"`)), [SANS, MONO]);
-  expect(wrong).toEqual([]);
+  expect(await wrongFonts(page)).toEqual([]);
 
   expect(await page.evaluate(name => [...document.fonts].filter(f => f.family.includes(name) && f.status === 'loaded').length, SANS)).toBe(2);
   expect(external).toEqual([]);
@@ -107,4 +109,10 @@ test('v editore súborov má každý znak rovnakú šírku a písmo Google Sans 
     return ['iiii', 'MMMM', '    ', 'ľščť'].map(text => Math.round(ctx.measureText(text).width * 10) / 10);
   });
   expect(new Set(widths).size).toBe(1);
+});
+
+test('prihlásenie: aj polia majú Google Sans', async ({ page }) => {
+  await page.goto(WEB + '/');
+  await expect(page.locator('.auth-card input[type=password]')).toBeVisible({ timeout: 30_000 });
+  expect(await wrongFonts(page)).toEqual([]);
 });
