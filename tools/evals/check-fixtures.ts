@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { repairErrors, skippedTooEarly } from './repair-guard';
+import { publicOutput } from './redact';
 import type { EvalStatus } from './results';
 
 type Case = {
@@ -258,6 +259,7 @@ function main() {
     catch (error) { findings.push({ id, status: 'FAIL', output: error instanceof Error ? error.message : String(error) }); }
   }
   for (const finding of findings) {
+    finding.output = publicOutput(finding.output);
     if (json) process.stdout.write(`${JSON.stringify(finding)}\n`);
     else process.stdout.write(`${finding.status} ${finding.id}\n${finding.output}\n`);
   }

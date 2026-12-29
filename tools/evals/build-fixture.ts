@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import type { BrowserMode } from './browser-checks/types';
+import { childEnv, publicError, publicOutput } from './redact';
 import { meetsExpectation, type EvalStatus } from './results';
 
 type FixtureDocument = {
@@ -40,12 +41,12 @@ function modulesPath(): string {
   return found;
 }
 
-function run(command: string, args: string[], cwd: string) {
-  const result = spawnSync(command, args, { cwd, encoding: 'utf8', maxBuffer: 12 * 1024 * 1024, env: { ...process.env, NO_COLOR: '1' } });
+export function run(command: string, args: string[], cwd: string) {
+  const result = spawnSync(command, args, { cwd, encoding: 'utf8', maxBuffer: 12 * 1024 * 1024, env: childEnv() });
   return {
     code: result.status,
     toolError: Boolean(result.error),
-    output: `${result.stdout ?? ''}${result.stderr ?? ''}${result.error?.message ?? ''}`.trim(),
+    output: publicOutput(`${result.stdout ?? ''}${result.stderr ?? ''}${result.error?.message ?? ''}`.trim()),
   };
 }
 
@@ -138,5 +139,5 @@ async function main() {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename)) {
-  main().catch(error => { console.error(`BLOCKED ${error instanceof Error ? error.message : String(error)}`); process.exitCode = 1; });
+  main().catch(error => { console.error(`BLOCKED ${publicError(error)}`); process.exitCode = 1; });
 }

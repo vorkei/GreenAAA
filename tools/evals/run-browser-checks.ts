@@ -17,6 +17,7 @@ import {
   type ControlSnapshot,
   type Locale,
 } from './browser-checks/controls';
+import { childEnv, publicError, publicOutput } from './redact';
 import { EvalToolError, meetsExpectation, type EvalStatus } from './results';
 
 type ModeExpectation = { build: 'PASS' | 'FAIL'; steps: EvalStatus[] };
@@ -43,6 +44,8 @@ type CheckResult = {
   status: EvalStatus;
   expectationMet: boolean;
   output: string;
+  /** What the page showed, for a person at the terminal only. Never a part of JSON. */
+  visibleText?: string;
 };
 type LoadedCase = {
   id: string;
@@ -88,7 +91,7 @@ async function startVite(project: string, modules: string): Promise<{ baseURL: s
   const port = await freePort();
   const child: ChildProcess = spawn(join(modules, '.bin', 'vite'), ['--host', '127.0.0.1', '--port', String(port), '--strictPort'], {
     cwd: project,
-    env: { ...process.env, NO_COLOR: '1' },
+    env: childEnv(),
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   let logs = '';
@@ -230,7 +233,7 @@ function expectedStep(loaded: LoadedCase, mode: BrowserMode, index: number): Eva
   return 'PASS';
 }
 
-function resultRecord(
+export function resultRecord(
   loaded: LoadedCase,
   mode: BrowserMode,
   index: number,
@@ -250,13 +253,20 @@ function resultRecord(
     expected,
     status: actual,
     expectationMet: meetsExpectation(actual, expected),
-    output: [output, snapshot && `VISIBLE TEXT:\n${snapshot}`].filter(Boolean).join('\n'),
+    output: publicOutput(output),
+    visibleText: publicOutput(snapshot, { limit: 800 }),
   };
+}
+
+export function printed({ visibleText, ...result }: CheckResult, json: boolean): string {
+  if (json) return JSON.stringify(result);
+  const details = [result.name, result.output, visibleText && `VISIBLE TEXT:\n${visibleText}`].filter(Boolean).join('\n');
+  return `${result.status} ${result.caseId} ${result.mode} check=${result.index} expected=${result.expected} expectationMet=${result.expectationMet} regression=${result.regression}\n${details}`;
 }
 
 async function pageSnapshot(page: Page | undefined): Promise<string> {
   if (!page) return '';
-  try { return (await visibleText(page)).slice(0, 800); } catch { return ''; }
+  try { return await visibleText(page); } catch { return ''; }
 }
 
 async function runSequence(browser: Browser, loaded: LoadedCase, mode: BrowserMode, baseURL: string, baseline: ControlSnapshot, allowEmpty: boolean): Promise<CheckResult[]> {
@@ -377,14 +387,14 @@ async function main() {
       let loaded: LoadedCase;
       try { loaded = await loadCase(id); }
       catch (error) {
-        process.stdout.write(`BLOCKED ${id} ${error instanceof Error ? error.message : String(error)}\n`);
+        process.stdout.write(`BLOCKED ${id} ${publicError(error)}\n`);
         process.exitCode = 1;
         continue;
       }
       let modes: BrowserMode[];
       try { modes = selectedModes(loaded, args); }
       catch (error) {
-        process.stdout.write(`BLOCKED ${id} ${error instanceof Error ? error.message : String(error)}\n`);
+        process.stdout.write(`BLOCKED ${id} ${publicError(error)}\n`);
         process.exitCode = 1;
         continue;
       }
@@ -412,8 +422,7 @@ async function main() {
       result.output = `${result.output}\nMISSING FAIL REASON: timeout or empty output is not proof.`.trim();
       unjustifiedFailures += 1;
     }
-    if (json) process.stdout.write(`${JSON.stringify(result)}\n`);
-    else process.stdout.write(`${result.status} ${result.caseId} ${result.mode} check=${result.index} expected=${result.expected} expectationMet=${result.expectationMet} regression=${result.regression}\n${result.name}${result.output ? `\n${result.output}` : ''}\n`);
+    process.stdout.write(`${printed(result, json)}\n`);
   }
   const count = (status: EvalStatus) => results.filter(result => result.actual === status).length;
   const expectationFailures = results.filter(result => !result.expectationMet).length;
@@ -423,7 +432,7 @@ async function main() {
 
 if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename)) {
   main().catch(error => {
-    console.error(`BLOCKED ${error instanceof Error ? error.message : String(error)}`);
+    console.error(`BLOCKED ${publicError(error)}`);
     process.exitCode = 1;
   });
 }
