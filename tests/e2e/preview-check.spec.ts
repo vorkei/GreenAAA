@@ -62,12 +62,29 @@ test('vlastný prepínač, skrytý prvok a okrúhle ikony nie sú chyba', async 
   expect(await check(page, html)).toEqual({ status: 'ok', issues: [] });
 });
 
-test('prázdna stránka a pád sú nález, výpadok siete je neoverené', async ({ page }) => {
+test('prázdna stránka, runtime pád a zlyhanie hlavného scriptu sú nálezy', async ({ page }) => {
   const root = (script: string) => page_('<div id="root"></div>' + script);
   expect(kinds(await check(page, root(''), { settleMs: 300 }))).toEqual(['empty:']);
-  expect(kinds(await check(page, root('<script>const s=JSON.parse("{}");s.items.map(x=>x)</script>'), { settleMs: 300 }))).toEqual(['empty:']);
-  expect(await check(page, root('<script type="module" src="https://nedostupne.invalid/a.js"></script>'), { settleMs: 300 })).toEqual({ status: 'not-tested', reason: 'network', issues: [] });
+  expect(kinds(await check(page, root('<script>const s=JSON.parse("{}");s.items.map(x=>x)</script>'), { settleMs: 300 }))).toEqual(['runtime:']);
+  expect(kinds(await check(page, root('<script type="module" src="https://nedostupne.invalid/a.js"></script>'), { settleMs: 300 }))).toEqual(['load:']);
   expect(await check(page, root('<script>setTimeout(()=>{document.getElementById("root").innerHTML="<h1>Hotovo</h1>"},400)</script>'))).toEqual({ status: 'ok', issues: [] });
+});
+
+test('neošetrená runtime JavaScript chyba je nález pri 390 a 1280 px', async ({ page }) => {
+  const html = page_('<h1>Appka</h1><script>setTimeout(()=>{throw new Error("boom")},30)</script>');
+  expect(kinds(await check(page, html, { widths: [390, 1280] }))).toEqual(['runtime:']);
+});
+
+test('neošetrené odmietnutie promise je runtime nález', async ({ page }) => {
+  const html = page_('<h1>Appka</h1><script>Promise.reject(new Error("boom"))</script>');
+  expect(kinds(await check(page, html, { widths: [390, 1280] }))).toEqual(['runtime:']);
+});
+
+test('zlyhanie hlavného scriptu je load nález, voliteľný script funkčnú appku neblokuje', async ({ page }) => {
+  const main = page_('<script src="https://nedostupne.invalid/app.js"></script>');
+  expect(kinds(await check(page, main, { widths: [390, 1280], settleMs: 300 }))).toEqual(['load:']);
+  const optional = page_('<h1>Appka</h1><script src="https://nedostupne.invalid/optional.js"></script>');
+  expect(await check(page, optional, { widths: [390, 1280], settleMs: 300 })).toEqual({ status: 'ok', issues: [] });
 });
 
 test('neviditeľný text je prázdna stránka', async ({ page }) => {

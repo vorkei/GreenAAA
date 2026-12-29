@@ -100,11 +100,14 @@ test('mobile review: schvaľovacie tlačidlo zostane dostupné nad composerom', 
     store.getState().newProject();
     store.getState().stageTemplate({
       ...template,
-      files: Array.from({ length: 17 }, (_, index) => ({
-        ...template.files[0],
-        path: `src/generated-${index}.tsx`,
-        content: 'export default function Generated() {}',
-      })),
+      files: [
+        { path: 'index.html', content: '<!doctype html><html lang="sk"><head><meta charset="utf-8"></head><body><h1>Review fixture</h1></body></html>', action: 'create' as const },
+        ...Array.from({ length: 17 }, (_, index) => ({
+          ...template.files[0],
+          path: `src/generated-${index}.tsx`,
+          content: 'export default function Generated() {}',
+        })),
+      ],
     });
   }, BLUEPRINT_REGISTRY[0]);
 

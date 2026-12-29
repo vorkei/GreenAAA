@@ -4,7 +4,7 @@
 
 export const PREVIEW_CHECK_WIDTHS = [360, 375, 390, 400, 412, 430, 480, 768, 1280] as const;
 
-const KINDS = ['empty', 'overflow', 'covered', 'unreachable'] as const;
+const KINDS = ['empty', 'overflow', 'covered', 'unreachable', 'runtime', 'load'] as const;
 const COVERS = ['header', 'nav', 'footer', 'button', 'dialog', 'other'] as const;
 type Kind = (typeof KINDS)[number];
 type Cover = (typeof COVERS)[number];
@@ -33,6 +33,7 @@ function probe(token: string) {
   const root = document.documentElement;
   const all = <T extends Element = HTMLElement>(selector: string) => Array.from(document.querySelectorAll<T>(selector));
   let networkFailed = false;
+  let runtimeFailed = false;
   // Kontrola beží počas písania: skrytá appka si nesmie vziať kurzor. Platí iba v tejto kópii.
   const ignore = () => { /* zámerne nič */ };
   HTMLElement.prototype.focus = ignore;
@@ -44,7 +45,11 @@ function probe(token: string) {
   document.head.prepend(modal);
   HTMLDialogElement.prototype.show = function () { this.setAttribute('open', ''); };
   HTMLDialogElement.prototype.showModal = function () { this.setAttribute('data-check-modal', ''); this.setAttribute('open', ''); };
-  addEventListener('error', event => { if (event.target instanceof HTMLScriptElement) networkFailed = true; }, true);
+  addEventListener('error', event => {
+    if (event.target instanceof HTMLScriptElement) networkFailed = true;
+    else if (event.message) runtimeFailed = true;
+  }, true);
+  addEventListener('unhandledrejection', () => { runtimeFailed = true; });
 
   const visible = (element: Element) => {
     const box = element.getBoundingClientRect();
@@ -97,8 +102,9 @@ function probe(token: string) {
   const belongs = (element: Element, hit: Element) => element.contains(hit) || hit.closest('label')?.control === element;
 
   const measure = () => {
-    if (!hasContent()) return [{ kind: 'empty', label: '' }];
+    if (!hasContent()) return [{ kind: runtimeFailed ? 'runtime' : networkFailed ? 'load' : 'empty', label: '' }];
     const found: Array<{ kind: string; label: string; by?: string }> = [];
+    if (runtimeFailed) found.push({ kind: 'runtime', label: '' });
     if (root.scrollWidth > root.clientWidth + 1) found.push({ kind: 'overflow', label: '' });
     // Pri otvorenom dialógu je zvyšok stránky zakrytý oprávnene.
     const dialog = all('dialog[open],[role=dialog],[role=alertdialog]').filter(visible).at(-1);
@@ -157,6 +163,8 @@ const COVER_TEXT: Record<Cover, string> = { header: 'hlavička', nav: 'menu', fo
 /** Jedna veta pre používateľa. */
 export function describeIssue(issue: PreviewIssue): string {
   if (issue.kind === 'empty') return 'Appka sa otvorila, ale nič neukázala.';
+  if (issue.kind === 'runtime') return 'Appka po otvorení hlásila neošetrenú JavaScript chybu.';
+  if (issue.kind === 'load') return 'Hlavný obsah náhľadu sa nepodarilo načítať.';
   const phone = issue.widths.some(w => w < 600), tablet = issue.widths.some(w => w >= 600 && w < 1024), desktop = issue.widths.some(w => w >= 1024);
   const places = [phone && 'telefóne', tablet && 'tablete', desktop && 'počítači'].filter(Boolean);
   const where = places.length === 3 ? 'Na každej obrazovke' : 'Na ' + places.join(' a ');
@@ -170,9 +178,11 @@ export function repairPrompt(issues: readonly PreviewIssue[]): string {
   const problems = new Map<string, number[]>();
   for (const issue of issues) {
     const text = issue.kind === 'empty' ? 'appka po otvorení neukáže žiadny obsah'
-      : issue.kind === 'overflow' ? 'stránka je širšia než displej a posúva sa do strany'
-        : issue.kind === 'unreachable' ? 'nadpis alebo ovládací prvok je odrezaný a nedá sa k nemu dostať'
-          : `${COVER_TEXT[issue.by ?? 'other']} zakrýva nadpis alebo ovládací prvok`;
+      : issue.kind === 'runtime' ? 'appka po otvorení hlási neošetrenú JavaScript chybu'
+        : issue.kind === 'load' ? 'appka nenačítala hlavný obsah náhľadu'
+          : issue.kind === 'overflow' ? 'stránka je širšia než displej a posúva sa do strany'
+            : issue.kind === 'unreachable' ? 'nadpis alebo ovládací prvok je odrezaný a nedá sa k nemu dostať'
+              : `${COVER_TEXT[issue.by ?? 'other']} zakrýva nadpis alebo ovládací prvok`;
     problems.set(text, [...problems.get(text) ?? [], ...issue.widths]);
   }
   const lines = [...problems].map(([text, widths]) => {
@@ -243,7 +253,6 @@ export async function checkPreview(html: string, options: PreviewCheckOptions = 
     for (const start = performance.now(); ;) {
       const state = await ask('ready');
       if (state.ready === true) break;
-      if (state.networkFailed === true) throw new Stop('network');
       if (performance.now() - start > settleMs) break;
       await wait(100);
     }

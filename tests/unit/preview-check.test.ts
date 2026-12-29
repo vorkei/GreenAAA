@@ -6,6 +6,8 @@ describe('správa z náhľadu je nedôveryhodný vstup', () => {
     expect(parseProbeReport([{ kind: 'covered', label: '  Objednávky\n\u0007 ', by: 'header' }, { kind: 'overflow', label: '' }]))
       .toEqual([{ kind: 'covered', label: 'Objednávky', by: 'header' }, { kind: 'overflow', label: '' }]);
     expect(parseProbeReport([{ kind: 'covered', label: 'x'.repeat(500), by: 'script' }])).toEqual([{ kind: 'covered', label: 'x'.repeat(60), by: 'other' }]);
+    expect(parseProbeReport([{ kind: 'runtime', label: '' }, { kind: 'load', label: '' }]))
+      .toEqual([{ kind: 'runtime', label: '' }, { kind: 'load', label: '' }]);
   });
   it.each([
     ['nie je pole', { kind: 'empty' }], ['neznámy druh', [{ kind: 'eval', label: '' }]], ['text nie je text', [{ kind: 'empty', label: 5 }]],
@@ -21,6 +23,8 @@ describe('ľudský popis', () => {
     [{ kind: 'overflow', label: '', widths: [768] }, 'Na tablete je stránka širšia než displej.'],
     [{ kind: 'unreachable', label: 'Množstvo', widths: [390, 768] }, 'Na telefóne a tablete sa nedá dostať k „Množstvo“.'],
     [{ kind: 'empty', label: '', widths: [390] }, 'Appka sa otvorila, ale nič neukázala.'],
+    [{ kind: 'runtime', label: '', widths: [390, 1280] }, 'Appka po otvorení hlásila neošetrenú JavaScript chybu.'],
+    [{ kind: 'load', label: '', widths: [390, 1280] }, 'Hlavný obsah náhľadu sa nepodarilo načítať.'],
     [{ kind: 'covered', label: '', by: 'nav', widths: [390] }, 'Na telefóne menu zakrýva prvok bez názvu.'],
   ] as const)('%#', (issue, text) => expect(describeIssue({ ...issue, widths: [...issue.widths] })).toBe(text));
 });
