@@ -148,7 +148,7 @@ export function FuzzySearch({
             border: "1px solid var(--border-subtle)",
             background: "var(--bg-elevated)",
             color: "var(--text)",
-            fontFamily: "ui-monospace,monospace",
+            fontFamily: "var(--mono)",
             fontSize: 13,
           }}
         />
@@ -176,7 +176,7 @@ export function FuzzySearch({
               style={{
                 padding: "6px 14px",
                 cursor: "pointer",
-                fontFamily: "ui-monospace,monospace",
+                fontFamily: "var(--mono)",
                 fontSize: 12.5,
                 overflowWrap: "anywhere",
                 background: i === current ? "var(--accent-soft)" : undefined,

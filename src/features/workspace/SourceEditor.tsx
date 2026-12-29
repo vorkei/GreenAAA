@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import CodeMirror, { EditorView } from "@uiw/react-codemirror";
 import { javascript } from "@codemirror/lang-javascript";
 import { css } from "@codemirror/lang-css";
@@ -20,6 +20,19 @@ export default function SourceEditor({
   markers: { line: number; column: number; message: string }[];
   readOnly?: boolean;
 }) {
+  const viewRef = useRef<EditorView | null>(null);
+  useEffect(() => {
+    let active = true;
+    if (document.fonts) {
+      void document.fonts.ready.then(() => {
+        if (active) viewRef.current?.requestMeasure();
+      });
+    }
+    return () => {
+      active = false;
+      viewRef.current = null;
+    };
+  }, []);
   const extensions = useMemo(() => {
     const lang = /\.[jt]sx?$/.test(path)
       ? javascript({ jsx: /x$/.test(path), typescript: /\.tsx?$/.test(path) })
@@ -58,6 +71,10 @@ export default function SourceEditor({
       editable={!readOnly}
       value={value}
       onChange={onChange}
+      onCreateEditor={(view) => {
+        viewRef.current = view;
+        if (document.fonts?.status === "loaded") view.requestMeasure();
+      }}
       extensions={extensions}
       theme="dark"
       height="100%"

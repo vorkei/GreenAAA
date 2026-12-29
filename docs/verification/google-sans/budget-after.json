@@ -1,0 +1,46 @@
+{
+  "browser": "156.0.8078.4",
+  "url": "http://127.0.0.1:4173/",
+  "navigationBytes": 1000,
+  "resourceBytes": 502659,
+  "totalBytes": 503659,
+  "fontBytes": 55700,
+  "fonts": [
+    {
+      "name": "http://127.0.0.1:4173/assets/google-sans-latin-wght-normal-BQ9e_nM0.woff2",
+      "transferSize": 35264,
+      "decodedBodySize": 34964
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/google-sans-latin-ext-wght-normal-BrItC-oM.woff2",
+      "transferSize": 20436,
+      "decodedBodySize": 20136
+    }
+  ],
+  "resources": [
+    {
+      "name": "http://127.0.0.1:4173/assets/index-BWDnfjnP.js",
+      "transferSize": 423903
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/index-tKuPS118.css",
+      "transferSize": 22409
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/google-sans-latin-wght-normal-BQ9e_nM0.woff2",
+      "transferSize": 35264
+    },
+    {
+      "name": "http://127.0.0.1:4173/api/auth/me",
+      "transferSize": 327
+    },
+    {
+      "name": "http://127.0.0.1:4173/api/auth/google/status",
+      "transferSize": 320
+    },
+    {
+      "name": "http://127.0.0.1:4173/assets/google-sans-latin-ext-wght-normal-BrItC-oM.woff2",
+      "transferSize": 20436
+    }
+  ]
+}
