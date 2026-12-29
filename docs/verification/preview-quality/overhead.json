@@ -1,0 +1,45 @@
+{
+  "widths": [
+    360,
+    375,
+    390,
+    400,
+    412,
+    430,
+    480,
+    768,
+    1280
+  ],
+  "runs": [
+    {
+      "durationMs": 764.2,
+      "status": "ok",
+      "issues": 0
+    },
+    {
+      "durationMs": 751.7,
+      "status": "ok",
+      "issues": 0
+    },
+    {
+      "durationMs": 751.8,
+      "status": "ok",
+      "issues": 0
+    },
+    {
+      "durationMs": 741.6,
+      "status": "ok",
+      "issues": 0
+    },
+    {
+      "durationMs": 744.1,
+      "status": "ok",
+      "issues": 0
+    }
+  ],
+  "summary": {
+    "minMs": 741.6,
+    "medianMs": 751.7,
+    "maxMs": 764.2
+  }
+}

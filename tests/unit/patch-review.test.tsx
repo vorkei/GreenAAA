@@ -1,10 +1,11 @@
 import {afterEach,beforeEach,describe,expect,it,vi} from 'vitest';
-import {cleanup,fireEvent,render,screen,within} from '@testing-library/react';
+import {cleanup,fireEvent,render,screen,waitFor,within} from '@testing-library/react';
 import 'fake-indexeddb/auto';
 import {useStore,captureReviewBase} from '../../src/stores/useAppStore';
 import {ReviewPanel} from '../../src/features/workspace/ReviewPanel';
 import {ProjectDiff} from '../../src/features/workspace/ProjectDiff';
 import {applyFileOperations} from '../../src/lib/projectChanges';
+vi.mock('../../src/features/workspace/previewQuality',()=>({checkGeneratedFiles:vi.fn().mockResolvedValue({status:'ok',issues:[]}),checkGeneratedHtml:vi.fn()}));
 const files=[{name:'src/index.css',content:'.primary { background: #2563eb; }',modified:false},{name:'src/App.tsx',content:'export default function App(){return <button className="primary">Create</button>}',modified:false}];
 const originalSandbox=useStore.getState().runSandbox;
 beforeEach(()=>{useStore.getState().newProject();const snapshot=useStore.getState().createSnapshot('ai','Original','<main>Original</main>');useStore.setState({liveId:snapshot.id,snapshots:[{...snapshot,sourceFiles:JSON.stringify(files)}],vfs:{[snapshot.id]:files.map(f=>({...f}))},runSandbox:vi.fn().mockResolvedValue(undefined)});
@@ -16,8 +17,8 @@ describe('source-bound review and proposal diff',()=>{
   const before=JSON.stringify(useStore.getState().vfs);render(<ProjectDiff/>);const region=screen.getByRole('region',{name:'Rozdiel navrhovaných zmien'});expect(region).toHaveTextContent('Zmenené súbory: 1');
   expect(within(region).getByRole('combobox',{name:'Súbor návrhu'}).querySelectorAll('option')).toHaveLength(1);expect(within(region).getByRole('region',{name:'Zmeny v src/index.css'})).toHaveTextContent('#2563eb');expect(region).toHaveTextContent('#dc2626');expect(JSON.stringify(useStore.getState().vfs)).toBe(before);expect(useStore.getState().snapshots).toHaveLength(1);
  });
- it('approves exactly once, preserves the old snapshot and exposes the applied historical diff',()=>{
-  const old=useStore.getState().snapshots[0];render(<><ReviewPanel/><ProjectDiff/></>);fireEvent.click(screen.getByRole('button',{name:'Použiť zmeny'}));const current=useStore.getState();expect(current.snapshots).toHaveLength(2);expect(current.snapshots[0]).toEqual(old);expect(current.snapshots[1].parentId).toBe(old.id);expect(current.vfs[current.liveId!][1].content).toBe(files[1].content);expect(current.vfs[current.liveId!][0].content).toContain('#dc2626');expect(current.approveStagedRun()).toBe(false);expect(screen.getByRole('region',{name:'Porovnanie súborov'})).toHaveTextContent('Zmenené súbory: 1');
+ it('approves exactly once, preserves the old snapshot and exposes the applied historical diff',async()=>{
+  const old=useStore.getState().snapshots[0];render(<><ReviewPanel/><ProjectDiff/></>);fireEvent.click(screen.getByRole('button',{name:'Použiť zmeny'}));await waitFor(()=>expect(useStore.getState().snapshots).toHaveLength(2));const current=useStore.getState();expect(current.snapshots[0]).toEqual(old);expect(current.snapshots[1].parentId).toBe(old.id);expect(current.vfs[current.liveId!][1].content).toBe(files[1].content);expect(current.vfs[current.liveId!][0].content).toContain('#dc2626');expect(current.approveStagedRun()).toBe(false);expect(screen.getByRole('region',{name:'Porovnanie súborov'})).toHaveTextContent('Zmenené súbory: 1');
  });
  it('blocks approval after an edit beyond the captured source and never shows a false diff',()=>{
   const state=useStore.getState();useStore.setState({vfs:{...state.vfs,[state.liveId!]:files.map(f=>({...f,content:f.content+'\n// later edit'}))}});render(<><ReviewPanel/><ProjectDiff/></>);expect(screen.getByRole('button',{name:'Použiť zmeny'})).toBeDisabled();expect(screen.getAllByRole('alert').some(node=>node.textContent?.includes('Projekt sa od návrhu zmenil'))).toBe(true);expect(screen.queryByRole('region',{name:'Zmeny v src/index.css'})).not.toBeInTheDocument();expect(useStore.getState().snapshots).toHaveLength(1);

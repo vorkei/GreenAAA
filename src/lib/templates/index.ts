@@ -37,6 +37,8 @@ h1 em{font-style:normal;background:linear-gradient(90deg,#7c3aed,#ec4899);-webki
 .stats b{display:block;font-size:29px;letter-spacing:-.5px;color:#7c3aed}
 .stats span{font-size:12.5px;color:#94a3b8}
 footer{text-align:center;color:#94a3b8;font-size:13px;padding:26px 0;border-top:1px solid #eef0f5}
+@media(max-width:768px){nav{gap:12px}nav .links{display:none}.hero .glow{inset:0}}
+@media(max-width:600px){.wrap{padding:0 16px}.hero{padding:44px 0 56px}h1{font-size:36px;letter-spacing:-.8px}.sub{font-size:15px}.btns{flex-direction:column;align-items:stretch}.grid{grid-template-columns:1fr}.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}}
 </style></head><body>
 <div class="wrap">
   <nav><b>Nimbus<i>.</i></b><div class="links"><span>Produkt</span><span>Cenník</span><span>Dokumentácia</span><span>Blog</span></div><span class="cta">Začať zdarma</span></nav>
@@ -91,6 +93,7 @@ body{background:#101014;min-height:100%;color:#e4e4e7;padding:22px}
 .av{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:#fff}
 .new-card{width:100%;border:1px dashed rgba(255,255,255,.15);border-radius:9px;padding:9px;color:#71717a;font-size:12px;background:none;cursor:pointer}
 .new-card:hover{color:#a1a1aa;border-color:rgba(168,85,247,.5)}
+@media(max-width:600px){body{padding:16px}.head{flex-wrap:wrap;gap:12px}.board{grid-template-columns:1fr}}
 </style></head><body>
 <div class="head">
   <div><h1>FlowDeck <i>· Šprint 42</i></h1><p>3 stĺpce · 7 kariet · update pred 2 min</p></div>
@@ -153,6 +156,7 @@ h1{font-size:23px;letter-spacing:-.4px;margin-bottom:20px}
 .btn{padding:10px 20px;border-radius:9px;font-size:13.5px;font-weight:600}
 .btn.ghost{background:#fff;border:1px solid #e2e8f0;color:#475569}
 .btn.pri{background:#7c3aed;color:#fff;box-shadow:0 6px 18px rgba(124,58,237,.3)}
+@media(max-width:700px){body{display:block}.side{width:100%;border-right:0;border-bottom:1px solid #e6e8ee;padding:14px;flex-direction:row;flex-wrap:wrap;align-items:center}.side .logo{margin:0 10px 0 0}.side .out{margin-top:0}main{padding:20px 16px;max-width:none}}
 </style></head><body>
 <aside class="side">
   <div class="logo">Aurora<i>.</i></div>
@@ -204,6 +208,7 @@ h1{font-size:20px;letter-spacing:-.3px;margin-bottom:4px}
 .bar i{position:absolute;top:-20px;left:50%;transform:translateX(-50%);font-style:normal;font-size:10.5px;color:#8a867c}
 .legend{display:flex;gap:8px;margin-top:14px}
 .legend span{font-size:11px;color:#8a867c;background:#f4f2ec;padding:4px 10px;border-radius:12px}
+@media(max-width:600px){body{padding:16px}.sub{overflow-wrap:anywhere}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.bars{gap:8px}.legend{flex-wrap:wrap}}
 </style></head><body>
 <h1>Dashboard</h1>
 <div class="sub">Generované z promptu: „${p}…“</div>

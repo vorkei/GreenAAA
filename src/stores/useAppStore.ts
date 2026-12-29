@@ -27,6 +27,8 @@ import { getGitHubConnection, startGitHubConnect, disconnectGitHub as svcDisconn
 import type { Blueprint } from '../templates/types';
 import type { InspectedElement } from '../features/workspace/inspectorBridge';
 import type { RuntimeCrashPayload } from '../features/workspace/runtimeBoundary';
+import { describeIssue, repairPrompt } from '../features/workspace/previewCheck';
+import { checkGeneratedHtml } from '../features/workspace/previewQuality';
 import { createInstantShare, revokeInstantShare, shareErrorMessage } from '../services/share/shareService';
 
 export interface PlanStep { label: string; state: 'pending' | 'running' | 'done' }
@@ -220,6 +222,7 @@ export interface AppState extends JobClientSlice {
 }
 
 const generationTimers: number[] = [];
+let instantDraftRun = 0;
 let sandboxController: AbortController | null = null;
 let githubExportRun = 0;
 
@@ -332,6 +335,13 @@ export function matchesReviewBase(state: AppState, base: ReviewBase): boolean {
   if (!matchesReviewIdentity(state, base)) return false;
   const current = captureReviewBase(state);
   return current.snapshotId === base.snapshotId && current.fingerprint === base.fingerprint;
+}
+
+export function resolveStagedRun(state: AppState, review: PendingReview) {
+  const previous = review.base.snapshotId ? state.snapshots.find(snapshot => snapshot.id === review.base.snapshotId) ?? null : null;
+  const before = previous ? state.vfs[previous.id] ?? filesFor(previous) : [];
+  const nextFiles = applyFileOperations(before, review.files, review.source === 'patch');
+  return nextFiles ? { previous, nextFiles } : null;
 }
 
 /** The text written in this tab comes before anything other tabs left behind. */
@@ -563,6 +573,8 @@ export const useStore = create<AppState>((set, get) => ({
       : detectKind(text);
     dbg('generate →', 'prompt=' + text.slice(0, 60), 'kind=' + kind.kind);
 
+    const run = ++instantDraftRun;
+    const projectId = s.projectId;
     get().addMsg('user', text);
     set({ generating: true, mode: 'work' });
     document.body.dataset.mode = 'work';
@@ -586,8 +598,26 @@ export const useStore = create<AppState>((set, get) => ({
       generationTimers.push(t);
     });
 
-    const t = window.setTimeout(() => {
+    const t = window.setTimeout(async () => {
+      if (run !== instantDraftRun || get().projectId !== projectId || !get().generating) return;
       const html = (kind.kind === 'saas' ? buildSaas : kind.kind === 'kanban' ? buildKanban : kind.kind === 'settings' ? buildSettings : buildDashboard)(text);
+      const started = performance.now();
+      const outcome = await checkGeneratedHtml(html, projectId).catch(() => ({ status: 'not-tested' as const, reason: 'invalid-report' as const, issues: [] }));
+      if (run !== instantDraftRun || get().projectId !== projectId || !get().generating) return;
+      const duration = Math.round(performance.now() - started);
+      if (outcome.status === 'not-tested') get().log(`Kontrola náhľadu neprebehla (${outcome.reason ?? 'neznámy dôvod'}; ${duration} ms).`, 'info');
+      else get().log(`Kontrola náhľadu: ${outcome.status} (${duration} ms).`, outcome.status === 'issues' ? 'warn' : 'info');
+      if (outcome.status === 'issues') {
+        const reasons = outcome.issues.slice(0, 3).map(describeIssue).join(' ');
+        set({ generating: false });
+        get().updateMsg(m.id, { text: `Náhľad neprešiel kontrolou. ${reasons} Verzia sa neuložila.`, plan: undefined, done: true });
+        const correction = repairPrompt(outcome.issues);
+        const next = [get().promptDraft.trim(), correction].filter(Boolean).join('\n\n');
+        if (next.length <= 4000) get().setPromptDraft(next);
+        get().log('✗ Kontrola náhľadu: ' + reasons, 'warn');
+        get().toast('Náhľad neprešiel kontrolou. Verzia sa neuložila.', 'warn');
+        return;
+      }
       const snap = get().createSnapshot(kind.kind, text, html);
       const snippet = (SNIPPETS as Record<string, string>)[kind.kind] || '';
       get().updateMsg(m.id, { plan: steps.map(st => ({ ...st, state: 'done' })), code: snippet, file: kind.file });
@@ -1007,10 +1037,9 @@ export const useStore = create<AppState>((set, get) => ({
       get().toast('AI návrh je zastaraný — projekt sa zmenil. Spusti nový run.', 'warn');
       return false;
     }
-    const previous = review.base.snapshotId ? state.snapshots.find(snapshot => snapshot.id === review.base.snapshotId) : null;
-    const before=previous?(state.vfs[previous.id]??filesFor(previous)):[];
-    const nextFiles=applyFileOperations(before,review.files,review.source==='patch');
-    if(!nextFiles){get().toast('Návrh obsahuje konfliktné súbory. Nič sa nepoužilo.','warn');return false;}
+    const resolved = resolveStagedRun(state, review);
+    if (!resolved) { get().toast('Návrh obsahuje konfliktné súbory. Nič sa nepoužilo.', 'warn'); return false; }
+    const { previous, nextFiles } = resolved;
     const html = filesToHtml(nextFiles);
     const snap: Snapshot = { id: uid(), parentId: previous?.id ?? null, v: Math.max(0, ...state.snapshots.map(item => item.v)) + 1,
       prompt: review.prompt, kind: review.source === 'template' ? 'template' : 'ai', time: now(), html,
