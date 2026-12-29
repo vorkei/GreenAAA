@@ -3,6 +3,7 @@ export { safeModel, validUsage } from './validation';
 import { parsePricePolicy, quoteUsage, type PricePolicy } from './pricing';
 import type { DbLike } from '../db/pool';
 import { monthWindow, type QuotaStore } from '../security/quotaStore';
+import { effectivePlan } from '../auth/plans';
 import { AiUsageSchema, type AiUsage } from '../../shared/aiUsage';
 
 export type RunStatus = 'succeeded' | 'failed' | 'cancelled' | 'incomplete';
@@ -15,6 +16,12 @@ export interface CallResult {
 }
 export interface AiUsageStore {
   admit(run: RunInput, quota: QuotaStore): ReturnType<QuotaStore['consume']>;
+  /** Opens the record of a background job without touching the quota: the job debits its credit
+      itself once it succeeds. A repeated attempt continues in the same record. */
+  begin(run: RunInput): Promise<void>;
+  /** Closes open records that began before `startedBefore` (a server incarnation that has ended) and whose
+      job has ended or waits for a retry. A record begun by this process is never closed here. */
+  closeAbandonedJobs(startedBefore: Date): Promise<void>;
   startCall(run: RunInput, provider: string, model: string): Promise<number>;
   finishCall(run: RunInput, call: number, result: CallResult): Promise<void>;
   finishRun(run: RunInput, status: RunStatus): Promise<void>;
@@ -45,6 +52,23 @@ export class PostgresAiUsageStore implements AiUsageStore {
       await tx.query(`INSERT INTO ai_runs(user_id,id,kind,period_start,plan,started_at)
         VALUES($1,$2,$3,$4,$5,$6)`, [run.userId, run.id, run.kind, window, snapshot.plan, started]);
     });
+  }
+  async begin(run: RunInput) {
+    if (!this.db.transaction) throw new UsageLedgerError();
+    const started = this.now();
+    await this.db.transaction(async tx => {
+      const owner = await tx.query('SELECT plan, plan_expires_at FROM users WHERE id=$1 FOR UPDATE', [run.userId]);
+      if (!owner.rows.length) throw new UsageLedgerError();
+      const reopened = await tx.query("UPDATE ai_runs SET status='running',finished_at=NULL WHERE user_id=$1 AND id=$2 RETURNING id", [run.userId, run.id]);
+      if (reopened.rows.length) return;
+      await tx.query(`INSERT INTO ai_runs(user_id,id,kind,period_start,plan,started_at)
+        VALUES($1,$2,$3,$4,$5,$6)`, [run.userId, run.id, run.kind, monthWindow(started), effectivePlan(owner.rows[0], started), started]);
+    });
+  }
+  async closeAbandonedJobs(startedBefore: Date) {
+    await this.db.query(`UPDATE ai_runs SET status='incomplete',finished_at=$1 WHERE status='running' AND started_at < $2
+      AND id::text IN (SELECT id FROM agent_jobs WHERE state IN ('succeeded','failed','cancelled')
+        OR (state='queued' AND request IS NOT NULL))`, [this.now(), startedBefore]);
   }
   private async locked<T>(run: RunInput, work: (tx: DbLike, row: Record<string, unknown>) => Promise<T>): Promise<T> {
     if (!this.db.transaction) throw new UsageLedgerError();
@@ -139,6 +163,13 @@ export class InMemoryAiUsageStore implements AiUsageStore {
       return result;
     } catch (error) { this.runs.delete(this.key(run)); throw error; }
   }
+  async begin(run: RunInput) {
+    const row = this.runs.get(this.key(run));
+    if (row) { row.status = 'running'; return; }
+    if (this.runs.size >= this.maxRuns) throw new UsageLedgerError();
+    this.runs.set(this.key(run), { run, status: 'running', calls: [] });
+  }
+  async closeAbandonedJobs(_startedBefore: Date) { /* Volatile: nothing survives a restart. */ }
   async startCall(run: RunInput, provider: string, model: string) {
     const row = this.get(run);
     if (row.status !== 'running' || row.calls.length >= 128 || !safeModel(provider) || !safeModel(model)) throw new UsageLedgerError();

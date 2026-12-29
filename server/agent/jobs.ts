@@ -5,6 +5,7 @@ import { getUserFromContext } from '../auth/middleware';
 import type { DbLike } from '../db/pool';
 import { monthWindow } from '../security/quotaStore';
 import { AgentEventSchema, type AgentEvent } from './schemas';
+import { agentRunAbort } from './abortRegistry';
 import { parseAgentRequest } from './run';
 import {
   AgentJobCreatedSchema, AgentJobDetailSchema, AgentJobErrorPayloadSchema, AgentJobId, AgentJobReplaySchema, AgentJobResultPatchSchema,
@@ -425,9 +426,7 @@ export class InMemoryAgentJobStore implements AgentJobStore {
   }
 }
 
-/** Live abort controllers for running jobs. Single backend instance only — the
- * sandbox runner/queue has the same single-writer assumption. */
-export const agentRunAbort = new Map<string, AbortController>();
+export { agentRunAbort };
 
 /** `?detail=1` opts in to the part-B AgentJobDetail shape; the default stays the strict A shape existing clients parse. */
 const wantsDetail = (c: { req: { query(name: string): string | undefined } }) => c.req.query('detail') === '1';

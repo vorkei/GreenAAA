@@ -7,6 +7,7 @@ import { dbFromPool } from '../../server/db/pool';
 import { listMigrations, prepareAuthSchema, readSchemaFingerprint } from '../../server/db/migrate';
 import { providerResilienceContract } from '../helpers/providerResilienceContract';
 import { aiCostContract } from '../helpers/aiCostContract';
+import { workerCostContract } from '../helpers/workerCostContract';
 import { aiUsageContract } from '../helpers/aiUsageContract';
 import { generationQuotaContract } from '../helpers/generationQuotaContract';
 import { projectStorageContract } from '../helpers/projectStorageContract';
@@ -83,5 +84,6 @@ describe.skipIf(!enabled)('dedicated PostgreSQL project storage',()=>{
   generationQuotaContract(connect);
   aiUsageContract(connect);
   aiCostContract(connect);
+  workerCostContract(async()=>{const connection=await connect();await prepareAuthSchema(connection.db);return connection;});
   providerResilienceContract(connect);
 });
