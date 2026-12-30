@@ -27,6 +27,7 @@ import { getGitHubConnection, startGitHubConnect, disconnectGitHub as svcDisconn
 import type { Blueprint } from '../templates/types';
 import type { InspectedElement } from '../features/workspace/inspectorBridge';
 import type { RuntimeCrashPayload } from '../features/workspace/runtimeBoundary';
+import { applyActivity, settleActivity, type ActivityStep } from '../features/workspace/activity';
 import { createInstantShare, revokeInstantShare, shareErrorMessage } from '../services/share/shareService';
 
 export interface PlanStep { label: string; state: 'pending' | 'running' | 'done' }
@@ -42,6 +43,8 @@ export interface Message {
   plan?: PlanStep[];
   planTitle?: string;
   model?: string;
+  /** Skutočné kroky AI behu, iba na zobrazenie; na server sa neposielajú. */
+  activity?: ActivityStep[];
 }
 export interface Snapshot {
   id: string;
@@ -169,8 +172,6 @@ export interface AppState extends JobClientSlice {
   setPublishModalOpen: (v: boolean) => void;
   mobileSidebarOpen: boolean;
   setMobileSidebarOpen: (v: boolean) => void;
-  activeGeneratingFile: string | null;
-  setActiveGeneratingFile: (file: string | null) => void;
   currentHtml: () => string | null;
   edSnap: () => Snapshot | null;
 
@@ -328,6 +329,14 @@ function matchesReviewIdentity(state: AppState, base: ReviewBase): boolean {
     (state.viewing?.id ?? null) === base.viewingId && state.branch === base.branch;
 }
 
+/** Beh skončil akýmkoľvek spôsobom: žiadny krok nesmie zostať „prebieha“. */
+function settleRunActivity(get: () => AppState, messageId: string, aborted: boolean) {
+  const message = get().messages.find(item => item.id === messageId);
+  if (message?.activity?.some(step => step.state === 'running')) {
+    get().updateMsg(messageId, { activity: settleActivity(message.activity, aborted ? 'stopped' : 'failed', Date.now()) });
+  }
+}
+
 export function matchesReviewBase(state: AppState, base: ReviewBase): boolean {
   if (!matchesReviewIdentity(state, base)) return false;
   const current = captureReviewBase(state);
@@ -401,7 +410,6 @@ export const useStore = create<AppState>((set, get) => ({
   lastShareUrl: null,
   lastShareId: null,
   mobileSidebarOpen: false,
-  activeGeneratingFile: null,
   historyExpanded: false,
   toasts: [],
 
@@ -787,7 +795,6 @@ export const useStore = create<AppState>((set, get) => ({
   setSettingsOpen: v => set({ settingsOpen: v }),
   setPublishModalOpen: v => set({ publishModalOpen: v }),
   setMobileSidebarOpen: v => set({ mobileSidebarOpen: v }),
-  setActiveGeneratingFile: file => set({ activeGeneratingFile: file }),
 
   /* ---------- M2: AI engine ---------- */
   aiMode: true,
@@ -829,6 +836,7 @@ export const useStore = create<AppState>((set, get) => ({
     const events: AgentEvent[] = [];
     let resolvedIntent:'create'|'iterate'|'fix'|'explain'|undefined;
     let answerText='';
+    let activity: ActivityStep[] = [];
     const expireRun = () => {
       abort.abort(new Error('review base changed'));
       get().updateMsg(planMsg.id, { text: 'Projekt sa počas generovania zmenil. AI návrh bol zahodený; spusti nový run.',plan:undefined, done: true });
@@ -851,6 +859,8 @@ export const useStore = create<AppState>((set, get) => ({
           return;
         }
         events.push(ev);
+        activity = applyActivity(activity, ev, Date.now());
+        get().updateMsg(planMsg.id, { activity });
         if (ev.type === 'run_started') { set({ aiConnected: true }); void saveMeta('activeAgentJob', { id: ev.runId, prompt: text }).catch(() => {}); }
         if (ev.type === 'done' || ev.type === 'error' || ev.type === 'cancelled') void saveMeta('activeAgentJob', null).catch(() => {});
         if(ev.type==='intent_selected'){
@@ -881,8 +891,8 @@ export const useStore = create<AppState>((set, get) => ({
             });
           }
         }
-        if (ev.type === 'file_started') { set({ activeGeneratingFile: ev.path }); get().log('› generujem ' + ev.path, 'info'); }
-        if (ev.type === 'file_done') { set({ activeGeneratingFile: null }); get().log('✓ ' + ev.path + ' (' + ev.bytes + ' B)', 'ok'); }
+        if (ev.type === 'file_started') get().log('› generujem ' + ev.path, 'info');
+        if (ev.type === 'file_done') get().log('✓ ' + ev.path + ' (' + ev.bytes + ' B)', 'ok');
         if (ev.type === 'validation' && !ev.result.ok) {
           get().log('⚠ validácia: ' + ev.result.errors.map(e => e.path + ': ' + e.message).join('; ').slice(0, 200), 'warn');
         }
@@ -935,7 +945,8 @@ export const useStore = create<AppState>((set, get) => ({
       }
       get().updateMsg(planMsg.id, { text: answerText?answerText+'\n\nOdpoveď sa prerušila a zostala neúplná. Súbory sa nemenili.':e instanceof AiRequestError || e instanceof AiNotConfiguredError || e instanceof NetworkError ? e.message : jobMsg ? jobMsg : abort.signal.aborted ? 'AI generovanie bolo zrušené.' : 'AI úlohu sa nepodarilo dokončiť. Lokálna práca zostala zachovaná.', done: true });
     } finally {
-      if (get().aiAbort === abort) {set({ generating: false, aiAbort: null, activeGeneratingFile: null });void get().persistNow();void saveMeta('activeAgentJob', null).catch(() => {});}
+      settleRunActivity(get, planMsg.id, abort.signal.aborted);
+      if (get().aiAbort === abort) {set({ generating: false, aiAbort: null });void get().persistNow();void saveMeta('activeAgentJob', null).catch(() => {});}
     }
   },
 
@@ -956,10 +967,14 @@ export const useStore = create<AppState>((set, get) => ({
     let answerText = jobClient.answerFromEvents(active.events);
     get().updateMsg(planMsg.id, { text: answerText || 'Obnovujem prebiehajúcu AI úlohu…', done: false });
     const events = [...active.events];
+    let activity = events.reduce<ActivityStep[]>((steps, ev) => applyActivity(steps, ev), []);
+    get().updateMsg(planMsg.id, { activity });
     try {
       for await (const ev of jobClient.resumeJobEvents(active, abort.signal, { messageId: planMsg.id, onTransport: get().setJobTransport }, get().projectId)) {
         if (get().aiAbort !== abort || abort.signal.aborted) return;
         events.push(ev);
+        activity = applyActivity(activity, ev);
+        get().updateMsg(planMsg.id, { activity });
         if (ev.type === 'text_delta') { answerText += ev.delta; get().updateMsg(planMsg.id, { text: answerText }); }
         if (ev.type === 'plan') get().updateMsg(planMsg.id, { text: '', plan: ev.plan.steps.map(x => ({ label: x.title, state: 'done' as const })), planTitle: 'AI plán', model: ev.plan.summary });
         if (ev.type === 'error') get().updateMsg(planMsg.id, { text: (answerText ? answerText + '\n\n' : '') + 'AI úlohu sa nepodarilo dokončiť. Projekt zostal zachovaný.', done: true });
@@ -985,13 +1000,14 @@ export const useStore = create<AppState>((set, get) => ({
       }
       void saveMeta('activeAgentJob', null).catch(() => {});
     } finally {
+      settleRunActivity(get, planMsg.id, abort.signal.aborted);
       if (get().aiAbort === abort) { set({ generating: false, aiAbort: null }); void get().persistNow(); }
     }
   },
 
   cancelAiRun: () => {
     const st = get();
-    if(st.aiAbort){const active=st.messages.at(-1);if(active?.role==='assistant')get().updateMsg(active.id,{text:(active.text?active.text+'\n\n':'')+'AI odpoveď bola zastavená. Súbory sa nemenili.',done:true});}
+    if(st.aiAbort){const active=st.messages.at(-1);if(active?.role==='assistant')get().updateMsg(active.id,{text:(active.text?active.text+'\n\n':'')+'AI odpoveď bola zastavená. Súbory sa nemenili.',activity:settleActivity(active.activity,'stopped',Date.now()),done:true});}
     st.aiAbort?.abort(new Error('cancel'));
     set({ generating: false, aiAbort: null });
     void get().persistNow();
