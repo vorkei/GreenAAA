@@ -50,7 +50,8 @@ export function applyActivity(steps: ActivityStep[], event: AgentEvent, now?: nu
     case 'run_started':
       return [running('Čítam zadanie', 'Zadanie prečítané', { detail: event.model })];
     case 'intent_selected': {
-      const next = done().map((step, index) => index === 0 ? { ...step, label: `Zadanie: ${INTENT[event.intent]}`, intent: event.intent } : step);
+      // Zadanie nemusí byť prvé: pred ním môže byť upozornenie na opakovanie alebo výmenu modelu.
+      const next = done().map(step => step.doneLabel === 'Zadanie prečítané' ? { ...step, label: `Zadanie: ${INTENT[event.intent]}`, intent: event.intent } : step);
       return [...next, event.intent === 'explain' ? running('Píšem odpoveď', 'Odpoveď napísaná') : running('Pripravujem plán', 'Plán pripravený')];
     }
     case 'context_update': {

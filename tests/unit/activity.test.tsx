@@ -51,6 +51,13 @@ describe('priebeh práce AI zo skutočných udalostí', () => {
     expect(view(steps)).toEqual(['done: Zadanie: nová appka | mistral-test', 'done: Staršie správy zhrnuté | 6 správ', 'warn: Prepínam na iný model | P · m2', 'running: Pripravujem plán']);
   });
 
+  it('výmena modelu ešte pred rozpoznaním zadania nezmizne a čas beží od začiatku', () => {
+    const steps = run([start, { type: 'provider_update', reason: 'retry', provider: 'P', model: 'm', attempt: 2, maxAttempts: 3, message: 'x' }, { type: 'intent_selected', intent: 'create' }], index => 1000 + index * 1000);
+    expect(view(steps)).toEqual(['warn: Opakujem volanie modelu (2/3) | P · m', 'done: Zadanie: nová appka | mistral-test', 'running: Pripravujem plán']);
+    render(<ActivityTimeline steps={settleActivity(steps, 'done', 11_000)!} live={false} />);
+    expect(screen.getByRole('button')).toHaveTextContent('3 kroky · 10 s');
+  });
+
   it('neplatné súbory, chyba a zastavenie sú priznané, nikdy nie hotové', () => {
     const base = run([start, { type: 'intent_selected', intent: 'create' }, { type: 'plan', plan }]);
     expect(view(applyActivity(base, { type: 'validation', result: { ok: false, errors: [{ path: 'a', message: 'b', code: 'schema' }] } }, 9)).at(-1)).toBe('failed: Súbory neprešli kontrolou | 1 chyba');

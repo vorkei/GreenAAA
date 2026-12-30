@@ -17,7 +17,8 @@ export function ActivityTimeline({ steps, live }: { steps: ActivityStep[]; live:
   const listId = useId();
   const [manual, setManual] = useState<boolean | null>(null);
   const [now, setNow] = useState(() => Date.now());
-  const startedAt = steps[0]?.startedAt;
+  const starts = steps.flatMap(step => step.startedAt === undefined ? [] : [step.startedAt]);
+  const startedAt = starts.length === steps.length && starts.length ? Math.min(...starts) : undefined;
   const timed = live && startedAt !== undefined;
 
   useEffect(() => { if (!live) setManual(null); }, [live]);
