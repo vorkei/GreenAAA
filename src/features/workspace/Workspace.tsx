@@ -9,7 +9,7 @@ import { ReviewPanel } from './ReviewPanel';
 import { JobTransportStatus } from './JobTransportStatus';
 import { ProjectDiff } from './ProjectDiff';
 import { BuildRepairAction } from './BuildRepairAction';
-import { LiveGenerationInspector } from './LiveGenerationInspector';
+import { ActivityTimeline } from './ActivityTimeline';
 import {
   injectInspectorBridge,
   INSPECTOR_MESSAGE_TYPE,
@@ -37,6 +37,7 @@ function ChatMessage({ m }: { m: ReturnType<typeof useStore.getState>['messages'
     <div className="msg" data-mid={m.id}>
       <div className={'avatar ' + m.role}>{isUser ? 'YH' : 'V'}</div>
       <div className="bubble">
+        {m.activity && <ActivityTimeline steps={m.activity} live={st.generating && !m.done} />}
         {m.plan && (
           <div className="plan">
             <div className="plan-title">
@@ -305,6 +306,12 @@ export function Workspace() {
   useEffect(() => {
     scrollRef.current?.scrollTo?.({ top: scrollRef.current.scrollHeight });
   }, [st.messages.length]);
+  // Pribúdajúce kroky držia koniec v zábere, iba ak ho používateľ práve sleduje.
+  const activityLength = st.messages.at(-1)?.activity?.length ?? 0;
+  useEffect(() => {
+    const box = scrollRef.current;
+    if (box && activityLength && box.scrollHeight - box.scrollTop - box.clientHeight < 160) box.scrollTo?.({ top: box.scrollHeight });
+  }, [activityLength]);
 
   const online = useOnline();
   const submit = () => {
@@ -344,7 +351,6 @@ export function Workspace() {
           )}
           {st.messages.map(m => <ChatMessage key={m.id} m={m} />)}
         </div>
-        <LiveGenerationInspector />
         <JobTransportStatus />
         <ReviewPanel />
         {st.templateFollowups.length > 0 && !st.pendingReview && <div className="workspace-followups" aria-label="Nápady na ďalší krok">{st.templateFollowups.map(prompt => <button key={prompt} onClick={() => st.usePrompt(prompt)}>{prompt}</button>)}</div>}
