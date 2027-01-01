@@ -1,96 +1,124 @@
 # VORKEI / GreenAAA — MASTER BACKLOG
-Verzia 4, 26. 12. 2026. Posledné opätovné čítanie main pred backlogom: `ee6033b91fe030cb8175a61b5e2326c75f4f18f1`.
-Predošlá verzia zostáva v histórii gitu. Existencia kódu nie je nový live test.
 
-## Aktuálny stav po nasadení a opravy v3
-Aktualizované podľa [docs/STAV.md:9–19](https://github.com/vorkei/GreenAAA/blob/ee6033b91fe030cb8175a61b5e2326c75f4f18f1/docs/STAV.md#L9), načítaného z main `ee6033b91fe030cb8175a61b5e2326c75f4f18f1`, a [prevádzkového zápisu na nástenke](https://github.com/vorkei/GreenAAA/issues/15#issuecomment-8101653599).
-**Nasadené je `97c43c4`** (27. 12. 2026, aktuálny stav vždy v [STAV.md](STAV.md)), API/runner/worker majú rovnaký commit; model `mistral-large-latest`, reasoning `low`.
-ZIP konfigurácia je implementovaná v [PR #12](https://github.com/vorkei/GreenAAA/pull/12): spoločné doplnenie chýbajúcich konfigurácií je v [shared/projectConfig.ts:40–67](https://github.com/vorkei/GreenAAA/blob/ee6033b91fe030cb8175a61b5e2326c75f4f18f1/shared/projectConfig.ts#L40). **Čistý build ZIPu stiahnutého z produkcie zostáva NOT TESTED.**
-Kontrola commitov: [#11](https://github.com/vorkei/GreenAAA/pull/11) zaviedlo preflight, [#16](https://github.com/vorkei/GreenAAA/pull/16) odstránilo vypínač, [#17](https://github.com/vorkei/GreenAAA/pull/17) exportuje presný commit, [#23](https://github.com/vorkei/GreenAAA/pull/23) zakazuje git replace. Aktuálny [deploy/vps-redeploy.sh:17–47](https://github.com/vorkei/GreenAAA/blob/ee6033b91fe030cb8175a61b5e2326c75f4f18f1/deploy/vps-redeploy.sh#L17) tieto poistky obsahuje. Nové nasadenie ani serverové overenie v tejto relácii neprebehlo.
-Dva skoršie živé prípady (Pomodoro a jedna úprava) sú iba hlásené pozorovania, nie meranie kvality celého generátora.
-P07/P08 už obsahujú kontrolnú bránu, opravy, dávky a priebežné udalosti; historické odkazy nižšie ukazujú presný auditovaný snapshot f9319c5, nie dnešné číslovanie riadkov.
-Čísla 708 kB/0,4 s a 31 ms z v3 nie sú nové merania. Nezmerané bundly, browser a výkon zostávajú **NOT TESTED**.
+Verzia 5, stav overený **1. 1. 2027** na zdrojovom `main` **`e052cb9a504cf2a63fba2c05d3700247ff706748`**. Predchádzajúce zadania a rozsah P01–P20 sú zachované nižšie; staré termíny a výroky „dnes chýba“ v historických promptoch nie sú nový audit.
 
-## Stav P01–P20
-| Bod | Stav | Dôkaz | Zostáva |
+## Kde sme teraz
+
+- **Kód v main nie je to isté ako dokončené nasadenie.** Git ancestry potvrdila, že všetkých 48 zlúčených PR z aktuálneho zoznamu je obsiahnutých v uvedenom SHA. Otvorené PR nie sú súčasťou tohto vydania.
+- **Produkcia je zmiešaná:** API `5f9dc00c6aeaeaa95890bf8a7f282d5e9ea72582`, runner aj vybraný rootless worker `e052cb9a504cf2a63fba2c05d3700247ff706748`. Kontrola 1. 1. 2027 22:39 UTC: API healthy, lokálny/verejný health 200, runner ready 200, queued/running generácie 0, build workery 0. Predošlé tvrdenie „všetko97c43c4“ je zastarané.
+- **Pripravenosť na dokončenie nasadenia je BLOCKED.** Najnovšia overená záloha `20270101T030353Z` už prekročila12h; stagingové rozhodnutie vlastníka nie je doložené; runner má nesúlad politiky voči runbooku. Podrobnosti a rozhodnutia: [READINESS-E052CB9.md](release/READINESS-E052CB9.md).
+- **Zdrojový release má plnú CI PASS6/6:** [52575037164](https://github.com/vorkei/GreenAAA/actions/runs/52575037164), automatická [52575038432](https://github.com/vorkei/GreenAAA/actions/runs/52575038432). Sú to výsledky konkrétneho SHA, nie dôkaz nového produkčného testu. Skipped job nie je PASS. Lokálna zachovaná kópia obrazov má opätovne overené3/3 SHA256SUMS; vzdialená retencia skončila31.12.
+- **Súhlas na nasadenie chýba.** Tento dokument ani zápis spoločným účtom nie sú oprávnenie na merge, produkčné zmeny, platenú AI, mazanie alebo nákup staging servera.
+
+Stavy sú PASS/FAIL/BLOCKED/NOT TESTED. **PASS sa vzťahuje iba na opísaný rozsah a dôkaz.** „Zlúčené“ vyjadruje stav kódu; nie tvrdenie, že celá pôvodná požiadavka alebo produkcia sú overené. Pri tomto zosúladení sa existujúce issues automaticky nezatvárali.
+
+## Čo je implementované v cieľovom main
+
+| Rozsah | Stav dôkazu | Zdroj | Čo sa tým ešte nepotvrdzuje |
 |---|---|---|---|
-| P01 | HOTOVO | PR #2, [AGENTS.md:3](https://github.com/vorkei/GreenAAA/blob/f9319c57ee46729fd4a47b17caf997c1a8938cca/AGENTS.md#L3) | overovať deploy parity |
-| P02 | HOTOVO | PR #3, [docs/STAV.md:5](https://github.com/vorkei/GreenAAA/blob/f9319c57ee46729fd4a47b17caf997c1a8938cca/docs/STAV.md#L5); nasadené 1cb0dd8 podľa STAV.md | nové live generovanie touto reláciou NOT TESTED |
-| P03 | ČIASTOČNE | [server/sandbox/builder.ts:129](https://github.com/vorkei/GreenAAA/blob/f9319c57ee46729fd4a47b17caf997c1a8938cca/server/sandbox/builder.ts#L129) a blueprint P03 v tomto PR | PR #25 a #27 sú nasadené v `97c43c4`: dáta v náhľade, formuláre, natívne dialógy. Zostáva lokálne bundlovanie bez CDN a subdomény; produkčný ZIP NOT TESTED |
-| P04 | ČIASTOČNE | [deploy/compose.sandbox.yaml:19](https://github.com/vorkei/GreenAAA/blob/f9319c57ee46729fd4a47b17caf997c1a8938cca/deploy/compose.sandbox.yaml#L19) a blueprint P04 | nový server a rollback nácvik |
-| P05 | ČIASTOČNE | nové cases/schema/validate v tomto PR, PASS validátor | zdrojové baseline fixtures a eval runner |
-| P06 | ČIASTOČNE | blueprint P06; [server/agent/prompts.ts:50](https://github.com/vorkei/GreenAAA/blob/f9319c57ee46729fd4a47b17caf997c1a8938cca/server/agent/prompts.ts#L50) | implementácia a benchmark |
-| P07 | ČIASTOČNE | PR #10; [server/agent/run.ts:135](https://github.com/vorkei/GreenAAA/blob/f9319c57ee46729fd4a47b17caf997c1a8938cca/server/agent/run.ts#L135) | browser gate a regresie opráv |
-| P08 | ČIASTOČNE | [server/agent/prompts.ts:443](https://github.com/vorkei/GreenAAA/blob/f9319c57ee46729fd4a47b17caf997c1a8938cca/server/agent/prompts.ts#L443), [server/agent/run.ts:98](https://github.com/vorkei/GreenAAA/blob/f9319c57ee46729fd4a47b17caf997c1a8938cca/server/agent/run.ts#L98) | latency p95/reconnect/záťaž |
-| P09 | NOT TESTED | [docs/MASTER-BACKLOG.md:282](https://github.com/vorkei/GreenAAA/blob/f9319c57ee46729fd4a47b17caf997c1a8938cca/docs/MASTER-BACKLOG.md#L282) — požiadavka v main, nie dôkaz dokončenia | overiť existujúce časti a dokončiť pôvodný prompt nižšie |
-| P10 | NOT TESTED | [docs/MASTER-BACKLOG.md:306](https://github.com/vorkei/GreenAAA/blob/f9319c57ee46729fd4a47b17caf997c1a8938cca/docs/MASTER-BACKLOG.md#L306) — požiadavka v main, nie dôkaz dokončenia | overiť existujúce časti a dokončiť pôvodný prompt nižšie |
-| P11 | NOT TESTED | [docs/MASTER-BACKLOG.md:324](https://github.com/vorkei/GreenAAA/blob/f9319c57ee46729fd4a47b17caf997c1a8938cca/docs/MASTER-BACKLOG.md#L324) — požiadavka v main, nie dôkaz dokončenia | overiť existujúce časti a dokončiť pôvodný prompt nižšie |
-| P12 | NOT TESTED | [docs/MASTER-BACKLOG.md:341](https://github.com/vorkei/GreenAAA/blob/f9319c57ee46729fd4a47b17caf997c1a8938cca/docs/MASTER-BACKLOG.md#L341) — požiadavka v main, nie dôkaz dokončenia | overiť existujúce časti a dokončiť pôvodný prompt nižšie |
-| P13 | NOT TESTED | [docs/MASTER-BACKLOG.md:365](https://github.com/vorkei/GreenAAA/blob/f9319c57ee46729fd4a47b17caf997c1a8938cca/docs/MASTER-BACKLOG.md#L365) — požiadavka v main, nie dôkaz dokončenia | overiť existujúce časti a dokončiť pôvodný prompt nižšie |
-| P14 | NOT TESTED | [docs/MASTER-BACKLOG.md:385](https://github.com/vorkei/GreenAAA/blob/f9319c57ee46729fd4a47b17caf997c1a8938cca/docs/MASTER-BACKLOG.md#L385) — požiadavka v main, nie dôkaz dokončenia | overiť existujúce časti a dokončiť pôvodný prompt nižšie |
-| P15 | NOT TESTED | [docs/MASTER-BACKLOG.md:402](https://github.com/vorkei/GreenAAA/blob/f9319c57ee46729fd4a47b17caf997c1a8938cca/docs/MASTER-BACKLOG.md#L402) — požiadavka v main, nie dôkaz dokončenia | overiť existujúce časti a dokončiť pôvodný prompt nižšie |
-| P16 | NOT TESTED | [docs/MASTER-BACKLOG.md:426](https://github.com/vorkei/GreenAAA/blob/f9319c57ee46729fd4a47b17caf997c1a8938cca/docs/MASTER-BACKLOG.md#L426) — požiadavka v main, nie dôkaz dokončenia | overiť existujúce časti a dokončiť pôvodný prompt nižšie |
-| P17 | NOT TESTED | [docs/MASTER-BACKLOG.md:445](https://github.com/vorkei/GreenAAA/blob/f9319c57ee46729fd4a47b17caf997c1a8938cca/docs/MASTER-BACKLOG.md#L445) — požiadavka v main, nie dôkaz dokončenia | overiť existujúce časti a dokončiť pôvodný prompt nižšie |
-| P18 | NOT TESTED | [docs/MASTER-BACKLOG.md:463](https://github.com/vorkei/GreenAAA/blob/f9319c57ee46729fd4a47b17caf997c1a8938cca/docs/MASTER-BACKLOG.md#L463) — požiadavka v main, nie dôkaz dokončenia | overiť existujúce časti a dokončiť pôvodný prompt nižšie |
-| P19 | NOT TESTED | [docs/MASTER-BACKLOG.md:487](https://github.com/vorkei/GreenAAA/blob/f9319c57ee46729fd4a47b17caf997c1a8938cca/docs/MASTER-BACKLOG.md#L487) — požiadavka v main, nie dôkaz dokončenia | overiť existujúce časti a dokončiť pôvodný prompt nižšie |
-| P20 | NOT TESTED | [docs/MASTER-BACKLOG.md:505](https://github.com/vorkei/GreenAAA/blob/f9319c57ee46729fd4a47b17caf997c1a8938cca/docs/MASTER-BACKLOG.md#L505) — požiadavka v main, nie dôkaz dokončenia | overiť existujúce časti a dokončiť pôvodný prompt nižšie |
+| P01 jedno repo; P02 životný cyklus modelov | PASS pre zlúčený kód | PR [#2](https://github.com/vorkei/GreenAAA/pull/2), [#3](https://github.com/vorkei/GreenAAA/pull/3), `server/providers/lifecycle.ts` | Nový živý test poskytovateľa sa nevykonal. |
+| Bodkované pozadie a P03 runtime | PASS pre kód a existujúce CI | PR [#25](https://github.com/vorkei/GreenAAA/pull/25), [#26](https://github.com/vorkei/GreenAAA/pull/26), [#27](https://github.com/vorkei/GreenAAA/pull/27) | Publikované trvalé dáta/subdomény ani fyzický iPhone tým nie sú hotové. |
+| Spoľahlivé lokálne ukladanie, koncepty a izolácia kariet/účtov | PASS pre zlúčené opravy | PR #41, #44, #65, #67, #68, #77; issue #45 zavreté | Issue #33 zostáva administratívne otvorené. Nový produkčný save/reload po dokončení vydania NOT TESTED. |
+| Detekcia okien cez parametre a priraďovacie rozloženie | PASS pre zlúčený kód | PR #52; issue #30 stále otvorené | Neznamená úplnú statickú analýzu ľubovoľného JavaScriptu. |
+| Cache Chromia a dávkovanie testov dialógov | PASS pre zlúčený kód | PR #42; issues #28/#29 zavreté; PR #74 zvyšuje CI limit | Nové meranie výkonu CI sa v tejto úlohe nerobilo. |
+| TypeScript 5.9 a vtedajšie balíkové opravy | PASS pre zlúčený kód | PR #53/#54; `typescript ~5.9.3`; #24 zavreté bez merge | Otvorené balíkové PR #71/#75/#82/#87 a dnešný audit závislostí tým nie sú vyriešené. |
+| Predbežná kontrola náhľadu v prehliadači | PASS pre zlúčenú sondu | PR #49/#58, issue #48 | Blokujúca kontrola pred schválením je až otvorené draft PR #85 s FAIL v CI. |
+| QR, okno zdieľania, menu účtu a UI opravy | PASS pre zlúčený kód | PR #69/#70/#72/#76/#78/#79/#80/#81 | Neznamená, že je zdieľanie na produkcii zapnuté alebo že sa znova skúšal fyzický iPhone. |
+| Lokálne Google Sans | PASS pre zlúčený kód a release CI | PR #84; duplicitné #83 zavreté bez merge | Ešte nenahrádza smoke novej produkčnej verzie. |
+| Výslovný cieľ deploy skriptu a pripnutý kľúč | PASS pre zlúčený kód | PR #61; `deploy/env/production.conf` | Izolovaný staging ani navrhovaná podpisová architektúra #63 tým nie sú zavedené. |
+| Runner boot mechanizmus | PASS lokálne; BLOCKED zavedenie | PR #51; `npm test -- tests/unit/runner-boot.test.ts --maxWorkers=1`:23/23 | Na serveri boot služba chýba, runner má unless-stopped namiesto runbookového no. Reštart produkcie NOT TESTED. |
+| P05 dataset a zdrojové fixtures | PASS pre dataset; existujúce zdrojové dôkazy | PR #13/#50/#55/#62/#64; validátor80 prípadov; fixtures40 edit/repair | Bez zaplatenej AI, bez nového úplného browser matrix. Ochrana výpisov #66 je stále mimo main. |
+| P06 samostatný design-kit | PASS pre zlúčený samostatný balík | PR #56; [design-kit/README.md](../design-kit/README.md):27 komponentov,6 smerov | **Nie je zapojený do generátora ani hlavnej appky.** Staré benchmarky nie sú nové meranie tejto relácie. |
 
-Mobil je podľa zadania prototyp jednej obrazovky bez prihlásenia; funkčný test NOT TESTED. Poradie **P16 → P17 → P19 → P20** zostáva.
-API, runner a worker musia mať **rovnaký commit**, navyše zaznamenať image digest. Nezhoda blokuje prijímanie úloh.
+## Čo nefunguje, čo blokuje a čo treba opraviť
 
-## Závislosti a súbežná práca
-| Práca | Závisí od | Čo môže druhý agent robiť súbežne |
-|---|---|---|
-| P03 | pripnutý manifest | fixtures a browser merania |
-| P04 | cena a kapacita | dokumentácia, rollback návrh bez servera |
-| P05 dáta | nezávislé | dataset a offline validácia |
-| P05 live | P03, P04, rozpočet | recorded/mock reporty |
-| P06 | P05 baseline pre meranie | tokeny a komponentový kontrakt |
-| P07/P08 | audit hotových častí | regresné scenáre |
-| P09–P12 | P05 baseline | usability a vizuálne fixtures |
-| P13–P15 | bezpečnostný návrh | integračné návrhy bez tajomstiev |
-| P16 → P17 → P19 → P20 | predchádzajúce brány | dokumentácia a offline scenáre |
-Vetva fix/generator-scaffold-state a PR #11 sú mimo tejto práce.
+| Priorita / položka | Stav | Skutočný rozsah problému | Ďalší krok / vlastník |
+|---|---|---|---|
+| Nový dátumový test smart-router, [88](https://github.com/vorkei/GreenAAA/issues/88) | FAIL | Po1.1.2027 expiruje testovacia cenová fixture; nezmenený endpoint test má pricedRuns0 namiesto1. S izolovaným dátumom2026 prejde. | Opraviť deterministický čas testu a doplniť hranicu expirácie; nepredlžovať iba rok a neoslabovať produkčnú kontrolu. |
+| Nestabilita publish-storage, [#89](https://github.com/vorkei/GreenAAA/issues/89) | FAIL v plnej sade; PASS izolovane |4 zlyhania v plnej sade: timeout setupu, duplicate users fixture, storage_unavailable, čas DB5684ms proti1500ms. Samostatne6/6 PASS. | Zistiť príčinu pod kontrolovanou záťažou a izoláciu cleanup; nejde o potvrdenú produkčnú chybu. |
+| R01 čerstvosť DB zálohy | FAIL | Snapshot030353Z platil iba pred1.1.15:03:53UTC; copy na Mac čas nemení. | Odporúčanie: najbližšia automatická záloha2.1., overiť výsledok a offsite kópiu. Jednorazová alternatíva len s osobitným ÁNO. |
+| R02 stagingové rozhodnutie | BLOCKED | Doložený je návrh/technické NO-GO agentov, nie priame rozhodnutie Erika o povinnosti či uzavretí pre toto vydanie. | Erik vyberie režim; agent nevymýšľa povinnosť ani výnimku. |
+| R03 runner restart politika | FAIL | unless-stopped sa nezhoduje s runbookovým no; boot služba nie je zavedená. Aktuálne ready 200. | Oddelene schváliť koordinovanú nápravu a jej rozsah; nie iba samotné prepnutie politiky. Issue #37. |
+| R04 produkčné parity a smoke | BLOCKED | API a runner/worker sú na rôznych SHA. | Dokončenie vydania alebo koordinovaný návrat vyžadujú nové priame ÁNO; teraz bez zásahu. |
+| P1-1 náklady worker úloh, PR #73 | FAIL na kontrolovanom HEAD | HEAD053bf2a; posledný nezávislý nález uvádza stratu potvrdenia begin/completeSucceeded a chybný stav nákladov. Nie je zlúčené; nie je to nový dôkaz dvojitého odpočtu. | Autor opraví a recenzent zopakuje scenáre; [nález](https://github.com/vorkei/GreenAAA/issues/15#issuecomment-8159467091). |
+| Preview quality gate, PR #85 | FAIL v aktuálnom PR CI | Draft a0f486d; test job FAILURE. Board uvádza m2-ai false positive/overflow závislý od prostredia. | Oprava autora + nezávislá kontrola; neoslabovať prahy ani testy. |
+| Evals bezpečné výpisy, PR #66 | NOT TESTED pre finálnu akceptáciu | OPEN937b505; nie je v main. Automatické test/secrets success, manuálne skipped sa nepočítajú ako plnáCI. | Dokončiť kontrolu C a dôkazy; pred live eval nepovažovať A/B opravy za uzavretie celého bezpečnostného rozsahu. |
+| Balíkové aktualizácie #71/#75/#82/#87 | NOT TESTED; #75 má FAIL test job | Sú otvorené, nič sa tu nezlučuje. | Samostatná kontrola, dopad na server/platby/mobil, plnáCI na presnom HEAD. Aktuálny npm audit NOT TESTED. |
+| GitHub bridge rotácia, issue #38 | BLOCKED na súhlase | Dôvod expozície bol hlásený, nie novo potvrdený; rotácia nevykonaná. | Osobitný súhlas a koordinovaný postup; hodnotu nečítať ani nezverejniť. |
+| ZIP lockfile + BUILD_MANIFEST, #34 | NOT TESTED pre úplné splnenie | Scaffold #12 je implementovaný; nesmie sa zamieňať s hotovým reprodukovateľným exportom. | Čistý export npm ci/build, manifest/hash a rovnaký obsah ZIP/GitHub. Produkčný ZIP NOT TESTED. |
+| PWA generovaných appiek, #35 | NOT TESTED | Existujúca PWA hlavnej appky nie je dôkaz PWA výstupu generátora. | ZIP manifest/ikony/SW/offline a rozhodnutie k publikovaným subdoménam. |
+| Skutočná AI, #31 | BLOCKED na rozpočte/súhlase | Mock a CI nie sú meranie účinku na reálny model. | Erik určí model, sumu a počet volaní; potom izolovaný test. |
+| Fyzický iPhone, #32 | NOT TESTED pre celú regresiu | Hlásený úspešný scan QR nie je úplná regresia klávesnice/storage/limitov. | Model+iOS, scenáre, snímky bez osobných údajov; vykoná vlastník alebo tester s prístupom k zariadeniu. |
+| Skutočný priebeh AI v chate, #86 | PASS pre hlásenú CI; nie v main | OPENb967686; náhrada napevno uvedených metrík LiveGenerationInspector. | Nezávislá akceptácia; podľa odovzdania až po vydaníe052cb9. Nepovažovať za súčasť cieľového release. |
 
-## Kalendár podľa skutočného postupu
-Nové odhady, nie potvrdenie výsledku; neúspešná brána posúva naviazané termíny.
-| Termín | Práca | Brána |
-|---|---|---|
-| 26. 12. 2026 | P01/P02 nasadené 1cb0dd8; podklady P03–P06 | produkčný ZIP a nové live generovanie NOT TESTED |
-| 27.–31. 12. | implementácia P03, rozhodnutie P04, P05 fixtures | offline publikovanie bez CDN |
-| 1.–8. 1. 2027 | P04 runner + P05 baseline | commit parity, timeout/rollback/browser |
-| 9.–14. 1. | P06 implementácia | benchmark a prístupnosť |
-| 15.–22. 1. | test s 5 neprogramátormi + návrat po týždni | aspoň 2 používajú appku ďalší týždeň |
-| 15.–31. 1. | dokončiť P07/P08/P09 | merané render/úpravy |
-| február | P10–P12 | uložené funkčné úpravy |
-| marec | P13–P15 | izolovaný fullstack |
-| apríl | P16, potom P17, P18 | účet a mobilné end-to-end scenáre |
-| máj | P19, potom P20 | platba/refund a finálny audit |
+Issue #57 je stále otvorené, ale oprava čakania sa zlúčila v PR #59. Issue #30/#33/#36/#40 tiež zostávajú otvorené napriek naviazanému zlúčenému kódu; treba administratívne zosúladenie a prípadnú prevádzkovú akceptáciu, nie automaticky nové implementovanie. Počet otvorených issues nie je počet neopravených chýb.
 
-## Nové úlohy
-Od 27. 12. 2026 sa samostatné úlohy vedú ako issues, stav platí tam:
-- Ukladanie projektu #33, ZIP s lockfile a manifestom #34, PWA Ready #35.
-- Okná cez netypované parametre #30, skutočná AI s rozpočtom #31, fyzický iPhone #32.
-- CI: cache Chromia #28, rýchlejšie testy dialógov #29, aktualizácia balíkov #36.
-- Prevádzka: runner po reštarte #37, rotácia kľúča GitHub mosta #38.
+## Ďalšie rozpracované smery
 
-- ZIP: konfigurácia/lockfile/README, čistý build a rovnaký snapshot ako GitHub. [src/services/export/projectZip.ts:85](https://github.com/vorkei/GreenAAA/blob/f9319c57ee46729fd4a47b17caf997c1a8938cca/src/services/export/projectZip.ts#L85) dokazuje balenie, nie čistý build.
-- Zavádzajúce tlačidlá: inventár CTA → výsledok; neimplementovanú funkciu označiť a deaktivovať. NOT TESTED.
-- Interný účet vlastníka: serverové oprávnenia, audit a explicitné účtovanie, žiadny klientsky bypass.
-- Preveriť odpočet **2 jednotiek za úpravu**: reprodukcia, idempotency, ledger a refund pri zlyhaní. Úloha, nie potvrdená chyba.
-- SSH heslá a TLS 1.0/1.1: overovacie úlohy P04, NOT TESTED.
+- VORKEI Remote: R0 QR je zlúčené v #72/#78/#79; nový serverový modul R1–R5 v cieľovom main nie je doložený. Blueprint na nástenke je plán, nie hotová funkcia. `REMOTE_ENABLED`, remote_devices/remote_commands a API /api/remote sa v server/shared/src cieľového SHA nenašli; celá Remote cesta NOT TESTED. Nespájať ju s obyčajným QR verejného zdieľania.
+- Podpisové nemenné vydania S2/S3: #63 zostáva prototyp, nie nasadený mechanizmus. O cieľovej politike rozhoduje vlastník; tento backlog neudeľuje oprávnenia ani nevyžaduje svojvoľne celý prototyp ako povinnú release bránu.
 
-## Spresnené vykonávacie prompty
+## Stav celého rozsahu P01–P20
+
+| Bod | Stav dôkazu | Čo je doložené | Čo zostáva |
+|---|---|---|---|
+| P01 | PASS | Jediné pracovné repo, PR #2. | Priebežne strážiť pôvod a release SHA. |
+| P02 | PASS pre implementáciu | Životný cyklus modelov, PR #3. | Nový live model test NOT TESTED. |
+| P03 | PASS pre runtime časť | Náhľadové dáta/formuláre/dialógy, PR #25/#27. | Offline bundlovanie, reprodukovateľný ZIP #34, publikované dáta/subdomény; nejde o celé P03 HOTOVO. |
+| P04 | BLOCKED pre produkčnú akceptáciu | Izolovaný worker, parity skript, pripravený boot mechanizmus. | R01–R04, rozhodnutie staging/server, nácvik návratu a restartov. |
+| P05 | PASS pre dáta; NOT TESTED live |80 datasetových prípadov,40 edit/repair fixtures, mock/browser nástroj. | Akceptácia C/#66, reálny baseline modelu, cena/retry a rozpočtový súhlas. |
+| P06 | PASS pre samostatný kit |27 komponentov,6 smerov, zdrojový benchmark v README. | Zapojenie do generátora, tokeny/cena/kvalita,5 používateľov a návrat po týždni. |
+| P07 | NOT TESTED pre celé zadanie | Typy/build/dialógy a klientská preview sonda sú v main. | Úplný kontrakt funkčného „Hotovo“, kvalitná akceptácia, #85, meranie úspešnosti. |
+| P08 | NOT TESTED pre celé zadanie | Durable jobs, priebežné serverové udalosti, dávky existujú. | #86 mimo main; prvý súbor/náhľad, p95, reconnect/reštart/záťaž a bezpečná súbežnosť. |
+| P09 | NOT TESTED | Pôvodný kontrakt agenta na úpravy je zachovaný nižšie. | Audit aktuálneho kódu a porovnanie25edit/15repair na P05. |
+| P10 | NOT TESTED | Zachovaný plán/otázky/pamäť projektov. | Overiť celý kontrakt, nie iba existenciu jednotlivých obrazoviek. |
+| P11 | NOT TESTED | Zachované obrázky a vizuálny kritik. | Implementácia/akceptácia pôvodného zadania. |
+| P12 | NOT TESTED pre celé zadanie | Nové opravy editorových konceptov a histórie sú zlúčené. | Nie sú dôkazom kompletných úprav priamo v náhľade. |
+| P13 | NOT TESTED | Pôvodné zadanie vlastnej DB pre appky. | Izolácia dát, migrácie a end-to-end kontrakt. |
+| P14 | NOT TESTED | Pôvodné zadanie účtov/funkcií/tajomstiev v appkách. | Serverová izolácia a bezpečnostné testy bez tajných hodnôt v projekte. |
+| P15 | NOT TESTED | Pôvodné produktové publikovanie. | Subdomény, dáta, rollback a prevádzkový kontrakt. |
+| P16 | NOT TESTED pre celé zadanie | Mobilný klient existuje. | Spoločný účet a web/mobil end-to-end. |
+| P17 | NOT TESTED | Pôvodná úplná mobilná cesta. | Nadväzuje na P16, fyzické zariadenia a store overenie. |
+| P18 | NOT TESTED | Pôvodné demo/onboarding zadanie. | Samostatná akceptácia ukážky a prvých5minút. |
+| P19 | NOT TESTED | Billing integrácia nie je dôkaz hotových platieb. | Platba/refund/právny a cenový audit, až po príslušnom súhlase. |
+| P20 | BLOCKED na predchádzajúcich bránach | Záverečný audit nebol vykonaný. | Finálny launch audit, používatelia, prevádzka a dôkazy. |
+
+## Výsledok lokálnej brány v tejto dokumentačnej úlohe
+
+- `npm run typecheck`: PASS; `npm run lint`: PASS, predexistujúci warning nie je nová chyba; `npm run build`: PASS (varovania bundlera sa neprezentujú ako nové chyby).
+- `npm test -- tests/unit/runner-boot.test.ts --maxWorkers=1`:23/23 PASS.
+- `python3 server/evals/generation/validate.py`: PASS80 prípadov; `tsx tools/evals/check-fixtures.ts`: PASS40/40,0 chýb/missing.
+- `npm test -- --maxWorkers=2`: **FAIL —2329PASS,5FAIL,237SKIP**. Jeden FAIL v smart-router.test.ts je samostatne reprodukovaný dátumovou expiráciou fixture; štyri FAIL v publish-storage.test.ts sú z plnej sady; samostatný nezmenený súbor následne6/6 PASS, príčina je zatiaľ NOT TESTED (#89). Nie je to nový produkčný test.
+- Nezmenený smart-router súbor samostatne:19 PASS / 1 FAIL s dnešným časom; izolovaná diagnostika s dátumom2026:20/20 PASS, osobitne iba zlyhávajúci API test1PASS/19nezahrnutých. Izolovaný čas je iba diagnostika, nie oprava ani dôvod označiť skutočnú celú sadu PASS. Testy sa neoslabili.
+
+## Poradie a závislosti
+
+1. Uzavrieť R01 zálohu, R02 rozhodnutie a R03 riziko; pred novým tvrdením o dnešnej zelenej bráne opraviť/retestovať nálezy lokálnej sady, potom samostatný release súhlas a R04 akceptáciu. Aktuálna práca je iba príprava.
+2. Po stabilizácii riešiť nezávisle #73, #66 a chybové #85; #86 kontrolovať bez balenia do e052cb9. Aktualizácie balíkov iba samostatne a s kontrolou dopadu.
+3. Dokončiť #34/#35 a overenia #31/#32; live AI až s tvrdým rozpočtom. P06 zapojiť do generátora až s P05 porovnaním.
+4. Zostávajúce P07–P15 podľa doložených brán, následne pôvodné poradie **P16 → P17 → P19 → P20**; P18 nesmie tieto brány obchádzať.
+
+Staré kalendárne odhady z26.12. sa nepovažujú za platný záväzok. Nové dátumy sa určia až po rozhodnutiach a meraniach, nie posunutím tabuľky bez dôkazov.
+
+**Mimo rozsahu tejto práce:** #43 a #47 sa nezlučujú; #24 je zavreté bez merge. Žiadne zásahy do Booking/fyzioafit alebo cudzích kontajnerov. Pôvodný rozsah nižšie sa nemaže.
+
+## Spresnené vykonávacie prompty pre zostávajúci rozsah
+
 ### P03
-Vykonaj [P03-publikovanie.md](blueprints/P03-publikovanie.md). Obnov maticu, nie čísla v3. ZIP scaffold už rieši #12, zachovaj shared/projectConfig.ts a nepridávaj druhé dopĺňanie konfigurácie. Pin manifest používa policy/prompt/builder/image/ZIP/GitHub. Bez uvoľnenia CSP; browser render, offline, dialog/router/chart, negatívny import a limit artefaktu. Zhodný snapshot. Neznámy balík odmietnuť. Výstup s príkazmi/verziami.
-### P04
-Vykonaj [P04-servery.md](blueprints/P04-servery.md). Potvrď konečnú cenu EÚ; žiadna objednávka bez vlastníka. Rootless runner, privátna sieť, bounded fronta a offline worker. API/runner/worker rovnaký commit. Nácvik drain, lease, zrušenie, pád a rollback pred presunom. SSH/TLS najprv overiť.
-### P05
-Vykonaj [P05-meranie.md](blueprints/P05-meranie.md). Použi prepracovaných 80 prípadov vo verzii 2 (8 procesov, 6 nejasných zadaní); spusti python3 server/evals/generation/validate.py. Vytvor skutočné baseline zdrojové fixtures a dokáž chyby pred opravou. Doplň mock/recorded runner a browser checks. Live až s explicitným rozpočtom a presným modelom. Zahrň neúspechy do menovateľa a cenu retry.
-### P06
-Vykonaj [P06-dizajn.md](blueprints/P06-dizajn.md). Implementuj semantic tokeny, 27 komponentov a šesť kompozične odlišných štýlov. Tailwind compile-time; rovnaká fixture A/B proti vlastnému CSS. Zmeraj cold/warm, gzip, RSS a tokeny. Po P06 test s 5 neprogramátormi a týždňový návrat, cieľ 2 aktívni.
+Runtime opravy z #25/#27 zachovať, nevytvárať druhý storage shim. Pokračovanie je reprodukovateľný ZIP #34, pripnutý balíkový manifest a offline bundlovanie, potom samostatné rozhodnutie o trvalých dátach publikovaných appiek/subdoménach podľa [P03-publikovanie.md](blueprints/P03-publikovanie.md). Zachovať shared/projectConfig.ts ako jediný zdroj konfigurácie, izoláciu iframe a zákazy same-origin/modals. Produkčný ZIP zostáva NOT TESTED.
 
-## Zvyšné pôvodné prompty
+### P04
+Najprv [rozhodnutia R01–R04](release/READINESS-E052CB9.md), nie ďalší serverový zásah podľa starého promptu. Hotové parity/isolated worker/boot súbory znovu neimplementovať. Následne P04-servery.md: rozhodnutie o izolovanom stagingu, kapacite a rozpočte; nácvik drain, lease, zrušenia, obnovy a návratu pred schválenou prevádzkou. Objednávka, služba, reboot a nasadenie sú osobitné povolenia.
+
+### P05
+Použiť existujúcich80 prípadov a40 zdrojových edit/repair fixtures z #50/#55; nevytvárať ich znova. Validátor testuje dataset, check-fixtures integritu zdrojov; ani jeden nemeria kvalitu AI. Akceptovať bezpečnostnú časť C/#66 pred živým evalom, doplniť modelový baseline, cenu retry, menovatele FAIL/NOT TESTED/BLOCKED a browser výsledky. Live až s explicitným modelom, rozpočtom a tvrdým stropom volaní; mock nie je nový live PASS. Podrobnosti [P05-meranie.md](blueprints/P05-meranie.md).
+
+### P06
+Vychádzať zo zlúčeného samostatného design-kit/ z #56, jeho27 komponentov,6 smerov a zdrojového A/B benchmarku. Zostáva napojenie na scaffold/generátor s obmedzeným tokenovým kontraktom a meranie vplyvu na P05; nezačínať znovu tvorbu celej sady. Nové meranie odlíšiť od Linux výsledkov v README. Potom test s5 neprogramátormi a týždňový návrat, cieľ2 aktívni. Zachovať [P06-dizajn.md](blueprints/P06-dizajn.md) ako kontrakt; jeho pôvodné NOT TESTED výroky sú historické, pokiaľ ich aktualizovaná matica doložene prekonala.
+
+## Zvyšné pôvodné prompty — historické zadania
+
+Výroky o pôvodnom chýbajúcom kóde sú historické. Pred novou implementáciou použi aktuálnu stavovú maticu vyššie; tieto texty nie sú pokyn znovu vyrábať už zlúčené funkcie.
 Nasledujúce promptové zadania zostávajú rozsahom. Historické DÔKAZ/PRÍČINA nie sú nový audit: pred implementáciou over aktuálny main. P07/P08 implementovať len chýbajúce časti. Termíny určuje nový kalendár.
 #### P07 · „Hotovo“ musí znamenať, že to funguje · termín podľa brány v4
 
@@ -373,9 +401,9 @@ VÝSTUP: docs/release/LAUNCH-AUDIT.md s verdiktom GO alebo NO-GO, tabuľkou bod 
 
 ---
 
-## Kontrola odovzdania po pripomienkach #15
+## Historická kontrola odovzdania PR #13 po pripomienkach #15
 Vetva bola rezervovaná [zápisom CHATGPT](https://github.com/vorkei/GreenAAA/issues/15#issuecomment-8101998167). Aktuálny main ee6033b je zapracovaný merge commitom s dvoma rodičmi, bez rebase alebo force push. Zmenené sú iba pôvodné 8 súbory PR #13.
 Dáta v2: new 40 (SK16/CZ8/EN16), edit25 (SK9/CZ8/EN8), repair15 (SK5/CZ5/EN5). Každý edit má vlastný konkrétny baseline a kontrolu inej zachovanej funkcie. V repair je príčina iba v baseline, prompt opisuje príznak.
 Validátor: `python3 server/evals/generation/validate.py`, exit 0; 16 negatívnych kontrol. Jazyková brána je uzavretý redakčne skontrolovaný korpus hashov v schéme. Nie je univerzálny klasifikátor jazykov; nový text musí prejsť ručnou kontrolou a aktualizáciou manifestu. Bránu si validátor sám neobnovuje.
 NOT TESTED: aplikácie, zdrojové baseline fixtures, browser assertions, platená AI, výkon, produkčný ZIP. Validátor testuje dáta, nie kvalitu vygenerovaných appiek.
-Plná testovacia sada sa podľa pôvodného obmedzenia nespúšťa; výsledky GitHub CI patria vždy konkrétnemu commitu, nie tomuto dokumentu všeobecne.
+Toto je historická kontrola PR #13: vtedy sa plná testovacia sada podľa pôvodného obmedzenia nespúšťala. Výsledky CI aj nových lokálnych kontrol patria vždy konkrétnemu commitu a rozsahu, nie dokumentu všeobecne.
