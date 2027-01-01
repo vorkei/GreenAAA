@@ -53,7 +53,7 @@ Stavy sú PASS/FAIL/BLOCKED/NOT TESTED. **PASS sa vzťahuje iba na opísaný roz
 
 Issue #57 je stále otvorené, ale oprava čakania sa zlúčila v PR #59. Issue #30/#33/#36/#40 tiež zostávajú otvorené napriek naviazanému zlúčenému kódu; treba administratívne zosúladenie a prípadnú prevádzkovú akceptáciu, nie automaticky nové implementovanie. Počet otvorených issues nie je počet neopravených chýb.
 
-GitHub Dependabot API pri tejto kontrole potvrdilo **11 otvorených upozornení** (3high, 0moderate, 3low); nejde o nový npm audit ani dôkaz zneužiteľnosti na produkcii. [Aktuálny register](https://github.com/vorkei/GreenAAA/security/dependabot). Starý výrok o nulových upozorneniach z minulého merania sa nesmie prenášať na dnešok. Balíkové PR treba samostatne preveriť; nič sa tu neaktualizovalo.
+GitHub Dependabot API pri tejto kontrole potvrdilo **11 otvorených upozornení** (3 high, 5 medium, 3 low); nejde o nový npm audit ani dôkaz zneužiteľnosti na produkcii. [Aktuálny register](https://github.com/vorkei/GreenAAA/security/dependabot). Starý výrok o nulových upozorneniach z minulého merania sa nesmie prenášať na dnešok. Balíkové PR treba samostatne preveriť; nič sa tu neaktualizovalo.
 
 ## Ďalšie rozpracované smery
 
