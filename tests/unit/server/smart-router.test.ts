@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AIProvider, CompletionChunk } from '../../../server/providers/types';
 import { ProviderError } from '../../../server/providers/errors';
 import type { ProviderUpdate } from '../../../server/providers/resilience';
@@ -184,6 +184,34 @@ describe('cost estimator: USD by pricing.ts, EUR by configurable rate', () => {
 });
 
 describe('agent-8 seam endpoints', () => {
+  // Only Date is controlled: request processing and retry timers remain real.
+  beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(at); });
+  afterEach(() => { vi.useRealTimers(); });
+
+  it.each([
+    ['before validity', '2025-12-31T23:59:59.999Z', 'unpriced'],
+    ['at validity start', '2026-01-01T00:00:00.000Z', 'priced'],
+    ['just before expiry', '2026-12-31T23:59:59.999Z', 'priced'],
+    ['at expiry', '2027-01-01T00:00:00.000Z', 'unpriced'],
+    ['after expiry', '2027-01-01T00:00:00.001Z', 'unpriced'],
+  ])('cost API respects the pricing interval %s', async (_label, time, status) => {
+    vi.setSystemTime(new Date(time));
+    const app = createApp({ aiPricing: policy }, null, { rateLimit: () => true });
+    const response = await app.request('/api/ai-cost/estimate', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ runs: [{ model: 'mistral-large', inputTokens: 1200, outputTokens: 200 }] }),
+    });
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    if (status === 'priced') {
+      expect(body.runs[0]).toMatchObject({ status, usdMicros: '3600', reason: null });
+      expect(body.session).toMatchObject({ pricedRuns: 1, unknownRuns: 0, complete: true });
+    } else {
+      expect(body.runs[0]).toMatchObject({ status, usdMicros: null, reason: 'no_effective_rate' });
+      expect(body.session).toMatchObject({ pricedRuns: 0, unknownRuns: 1, complete: false });
+    }
+  });
+
   it('POST /api/ai-cost/estimate returns per-run quotes and a session total; validates input', async () => {
     const app = createApp({ aiPricing: policy }, null, { rateLimit: () => true });
     const response = await app.request('/api/ai-cost/estimate', { method: 'POST', headers: { 'Content-Type': 'application/json' },
