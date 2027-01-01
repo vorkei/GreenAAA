@@ -53,6 +53,8 @@ Stavy sú PASS/FAIL/BLOCKED/NOT TESTED. **PASS sa vzťahuje iba na opísaný roz
 
 Issue #57 je stále otvorené, ale oprava čakania sa zlúčila v PR #59. Issue #30/#33/#36/#40 tiež zostávajú otvorené napriek naviazanému zlúčenému kódu; treba administratívne zosúladenie a prípadnú prevádzkovú akceptáciu, nie automaticky nové implementovanie. Počet otvorených issues nie je počet neopravených chýb.
 
+GitHub Dependabot API pri tejto kontrole potvrdilo **11 otvorených upozornení** (3high, 0moderate, 3low); nejde o nový npm audit ani dôkaz zneužiteľnosti na produkcii. [Aktuálny register](https://github.com/vorkei/GreenAAA/security/dependabot). Starý výrok o nulových upozorneniach z minulého merania sa nesmie prenášať na dnešok. Balíkové PR treba samostatne preveriť; nič sa tu neaktualizovalo.
+
 ## Ďalšie rozpracované smery
 
 - VORKEI Remote: R0 QR je zlúčené v #72/#78/#79; nový serverový modul R1–R5 v cieľovom main nie je doložený. Blueprint na nástenke je plán, nie hotová funkcia. `REMOTE_ENABLED`, remote_devices/remote_commands a API /api/remote sa v server/shared/src cieľového SHA nenašli; celá Remote cesta NOT TESTED. Nespájať ju s obyčajným QR verejného zdieľania.

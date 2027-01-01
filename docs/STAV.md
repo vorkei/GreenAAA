@@ -40,6 +40,8 @@ Cieľ je **`5f9dc00c6aeaeaa95890bf8a7f282d5e9ea72582`** pre API, runner aj worke
 - #28/#29 sú zavreté a opravy v main. #30/#33/#36/#40/#57 majú naviazaný zlúčený kód, hoci issues zostávajú otvorené; neimplementovať ich znova iba podľa administratívneho stavu.
 - #43/#47 sú mimo tejto práce, #24 zavreté bez merge. Žiadny zásah do Booking/fyzioafit a cudzích kontajnerov.
 
+GitHub Dependabot API pri tejto kontrole potvrdilo **11 otvorených upozornení** (3high, 0moderate, 3low); nejde o nový npm audit ani dôkaz zneužiteľnosti na produkcii. [Aktuálny register](https://github.com/vorkei/GreenAAA/security/dependabot). Starý výrok o nulových upozorneniach z minulého merania sa nesmie prenášať na dnešok. Balíkové PR treba samostatne preveriť; nič sa tu neaktualizovalo.
+
 ## Lokálne spustenie
 
 Použi vlastný checkout a podporovanú verziu Node podľa package.json. Závislosti cez npm ci; frontend npm run dev; backend npm run server. Typecheck/test/build podľa AGENTS.md.
