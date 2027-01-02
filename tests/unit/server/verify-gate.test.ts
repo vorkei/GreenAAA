@@ -38,7 +38,7 @@ function scripted(texts: string[]) {
 
 const good = `export default function App(){ return <div>ok</div>; }\n`;
 const broken = `export default function App(){ return <div>{missingName}</div>; }\n`;
-const fixPatch = (before: string, after: string) => JSON.stringify({
+const fixPatch = (before: string, _after: string) => JSON.stringify({
   version: 1, summary: 'Oprava premennej.',
   changes: [{ path: 'src/App.tsx', action: 'modify', beforeSha256: sha(before), edits: [{ search: 'missingName', replace: '"x"' }] }],
 });
